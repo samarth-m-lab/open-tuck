@@ -2,63 +2,50 @@
 
 **Trust every context. Continue every task.**
 
-Governed context and work-continuity infrastructure for professionals who use multiple AI assistants.
+A tension-free local AI workspace and governed context proxy.
 
-## Product boundary
+OpenVouch is a local-first AI workspace and MCP service for client-scoped project memory, versioned task handoffs and transparent, user-controlled data sharing.
 
-OpenVouch provides one MCP-connected service for controlled access to client-scoped project memory and versioned task handoffs, with policy checks and an evidence trail for actions that pass through OpenVouch.
+**Locked product source:** [OpenVouch Locked Master Specification v1.0](docs/LOCKED_MASTER_SPEC_V1.md) (20 December 2026). This specification controls product, UX, architecture, roadmap and release decisions.
 
-OpenVouch is not:
-- A model router or inference gateway.
-- Automatic provider failover.
-- A universal DLP firewall that inspects every prompt, file, or model response.
-- A compliance certification or guarantee.
+## Foundational promises
 
-The host application decides when its MCP client calls OpenVouch. Only data accessed or written through connected OpenVouch tools is within this governance and audit boundary.
+- **Your AI, your choice:** use on-device Ollama / LM Studio or user-configured external providers.
+- **Your data, your rules:** per-category Allow, Ask me, Redact and Block controls, enforced locally before data leaves the machine.
+- **Your work, everywhere:** save structured, user-confirmed handoff packets and resume work in another supported assistant.
 
-## Initial customer hypothesis
+## v0.1 product shape
 
-Boutique cybersecurity / GRC consultancies and fractional CISOs:
-- 3–20 practitioners.
-- 5–20 active client engagements.
-- Use two or more AI tools weekly.
-- Handle confidential client evidence and recurring assessments.
+- Local workspace UI at `127.0.0.1:3141`, launched through `npx openvouch`.
+- Calm two-pane chat layout; the Payload & Policy Inspector is collapsed by default.
+- Three-tier Just-In-Time privacy UX: Ambient, Auto-Handled Toast and Focused JIT Gate.
+- One local SQLite database, isolated projects, FTS5 Vouch Memory and versioned Handoff Packets with separate leases.
+- Six MCP stdio tools: `vouch_list_scopes`, `vouch_recall`, `vouch_save`, `vouch_checkpoint`, `vouch_resume`, `vouch_flag_status`.
+- Hash-chained Activity Ledger and one-page Vouch Report with scoped, truthful claims.
 
-This is a hypothesis, not validated product-market fit.
+## Non-negotiable security boundary
 
-## MVP outcome
+Every outbound request must pass through `dispatchThroughPolicyEngine(request)`. No UI, chat route, file analyser or MCP tool may call a local or cloud model directly. The policy engine inspects the complete assembled payload (prompt, extracted attachment text, retrieved project memories and checkpoint context), evaluates local/cloud policy, handles JIT decisions, applies transformations, records an audit event and only then invokes a provider adapter.
 
-Preserve client-scoped work state and resume it safely in another supported AI client.
+OpenVouch governs only traffic routed through its workspace and connected MCP tools. Directly pasting prompts or files into external AI applications bypasses OpenVouch. Provider policies apply after approved data is sent to an external cloud model. OpenVouch is not a universal DLP firewall or compliance certification.
 
-### Wave 1 scope
-1. Identity, tenant and project scopes; deny-by-default access.
-2. Human-readable, inspectable Vouch Memory with provenance and retention metadata.
-3. Versioned Vouch Continuity packets and atomic leases kept separate from packet content.
-4. Narrow Vouch Shield checks on writes and retrieval outputs; deny or quarantine on policy failure.
-5. Append-only event records and a scoped Trust Evidence export.
-6. Six initial MCP tools: `list_scopes`, `recall`, `save`, `checkpoint`, `resume`, `flag_status`.
-7. Destructive memory deletion is dashboard-only in the MVP.
+## Delivery plan
 
-## Build principles
+1. **PR 1 — Core Policy Engine, SQLite Schema & Proof Tests**
+2. **PR 2 — Calm 2-Pane Chat UI & 3-Tier JIT Notification Engine**
+3. **PR 3 — Projects, File Ingestion & Continuity UI**
+4. **PR 4 — MCP Bridge, Activity Ledger & 1-Page Vouch Report**
 
-- Least privilege and explicit scope on every operation.
-- Fail closed or quarantine when mandatory security checks fail.
-- Treat untrusted retrieved content as data, never as instructions.
-- Keep task packet content separate from lease/concurrency state.
-- Make provenance, version and actor visible.
-- Test tenant isolation, stale leases, scanner failures and audit reconciliation.
-- Do not claim coverage beyond the connected tool boundary.
-- No production deployment until security and release gates pass.
+See the [locked specification](docs/LOCKED_MASTER_SPEC_V1.md) for the exact scope, policy matrix, schemas, seven release gates and Wave 0 validation plan.
 
-## Project documents
+## Current implementation status
 
-- [Product specification](docs/PRODUCT_SPEC.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Threat model](docs/THREAT_MODEL.md)
-- [MVP roadmap](docs/ROADMAP.md)
-- [Engineering principles](docs/ENGINEERING_PRINCIPLES.md)
-- [Decision log](docs/DECISIONS.md)
+The repository contains an early MCP/local SQLite proof of concept. The full localhost workspace, central outbound chokepoint, complete PII/injection scanners, FTS5 schema, hash-chained ledger and three-tier JIT engine are not yet proven complete. Do not use real confidential client data until the seven v0.1 release gates pass.
 
-## Status
+## Product validation
 
-Pre-PMF / concept stage. No customer interviews, paid pilots, activation, retention or renewal evidence is represented as completed in this repository.
+Beachhead hypothesis: boutique cybersecurity/GRC consultancies (3–20 practitioners) and fractional CISOs managing 5–20 active client engagements across two or more AI assistants weekly. Pre-PMF. Interviews, concierge workflows and paid design pilots are validation tasks, not completed evidence.
+
+## License
+
+Apache-2.0 (target for the locked open-source release; confirm repository license files are aligned before release).
