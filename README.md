@@ -2,9 +2,9 @@
 
 **Trust every context. Continue every task.**
 
-Governed context and work-continuity infrastructure for professionals who use multiple AI assistants.
+A privacy-first AI workspace and context-control layer: keep project context and work continuity across AI tools while deciding what data each destination may receive.\n\n> **Your AI workspace. Your rules.**\n\nThe current product direction is UI-first. Chat, files, projects, memory, model selection and user-controlled data-sharing policies are the intended experience. These are product goals, not claims that the features are already implemented.
 
-## Product boundary
+## Current product direction\n\n- [UI-first product direction and delivery sequence](docs/PRODUCT_DIRECTION_V2.md)\n- [Desktop workspace concept preview](docs/assets/openvouch-workspace-preview.svg)\n\nThe concept preview is illustrative. The current repository remains an early MCP/local-context MVP; the workspace UI, outbound privacy policy engine, model integrations and mobile companion are not yet implemented.\n\n## Product boundary
 
 OpenVouch provides one MCP-connected service for controlled access to client-scoped project memory and versioned task handoffs, with policy checks and an evidence trail for actions that pass through OpenVouch.
 
