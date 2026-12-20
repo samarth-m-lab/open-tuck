@@ -2,63 +2,78 @@
 
 **Trust every context. Continue every task.**
 
-Governed context and work-continuity infrastructure for professionals who use multiple AI assistants.
+OpenVouch is a local-first MCP server for project-scoped AI memory and versioned task handoffs. It helps an AI client save approved context, checkpoint unfinished work, and resume it in another MCP-compatible client.
 
-## Product boundary
+> **Boundary:** OpenVouch governs only data accessed or written through its connected MCP tools. It is not a universal prompt firewall, model router, or compliance certification.
 
-OpenVouch provides one MCP-connected service for controlled access to client-scoped project memory and versioned task handoffs, with policy checks and an evidence trail for actions that pass through OpenVouch.
+## Why OpenVouch?
 
-OpenVouch is not:
-- A model router or inference gateway.
-- Automatic provider failover.
-- A universal DLP firewall that inspects every prompt, file, or model response.
-- A compliance certification or guarantee.
+Switching between AI assistants often means reconstructing project context and unfinished work. OpenVouch gives connected clients a shared, explicitly scoped place for:
+- **Vouch Memory** — inspectable project facts and decisions.
+- **Vouch Continuity** — versioned handoff packets with next steps and verification state.
+- **Vouch Shield** — narrow secret-pattern checks on supported writes and retrievals.
+- **Trust Evidence** — event records for actions performed through OpenVouch.
 
-The host application decides when its MCP client calls OpenVouch. Only data accessed or written through connected OpenVouch tools is within this governance and audit boundary.
+## Quick start
 
-## Initial customer hypothesis
+Requirements: Node.js 20.19+ and npm.
 
-Boutique cybersecurity / GRC consultancies and fractional CISOs:
-- 3–20 practitioners.
-- 5–20 active client engagements.
-- Use two or more AI tools weekly.
-- Handle confidential client evidence and recurring assessments.
+```bash
+git clone https://github.com/samarth-m-lab/open-vouch.git
+cd open-vouch
+npm install
+cp .env.example .env
+npm run dev
+```
 
-This is a hypothesis, not validated product-market fit.
+The default local scope is `demo-client`. Configure additional local scopes with `OPENVOUCH_SCOPES` as a comma-separated list. The SQLite database is created at `./data/openvouch.sqlite` by default.
 
-## MVP outcome
+## MCP tools
 
-Preserve client-scoped work state and resume it safely in another supported AI client.
+| Tool | What it does |
+|---|---|
+| `list_scopes` | Lists scopes configured for this local instance |
+| `save` | Saves a scoped memory after narrow secret-pattern checks |
+| `recall` | Searches memory within one explicit scope |
+| `checkpoint` | Creates an immutable handoff version with concurrency checks |
+| `resume` | Retrieves the latest packet for a task and scope |
+| `flag_status` | Returns recent events for a task in a scope |
 
-### Wave 1 scope
-1. Identity, tenant and project scopes; deny-by-default access.
-2. Human-readable, inspectable Vouch Memory with provenance and retention metadata.
-3. Versioned Vouch Continuity packets and atomic leases kept separate from packet content.
-4. Narrow Vouch Shield checks on writes and retrieval outputs; deny or quarantine on policy failure.
-5. Append-only event records and a scoped Trust Evidence export.
-6. Six initial MCP tools: `list_scopes`, `recall`, `save`, `checkpoint`, `resume`, `flag_status`.
-7. Destructive memory deletion is dashboard-only in the MVP.
+### Example workflow
 
-## Build principles
+1. Configure a scope such as `client-acme`.
+2. Ask your MCP client to save approved engagement context using `save`.
+3. Before switching tools, call `checkpoint` with the goal, locked decisions, last completed step, open steps, artifact references and verification.
+4. In another MCP client connected to the same OpenVouch database, call `resume` with the same scope and task ID.
 
-- Least privilege and explicit scope on every operation.
-- Fail closed or quarantine when mandatory security checks fail.
-- Treat untrusted retrieved content as data, never as instructions.
-- Keep task packet content separate from lease/concurrency state.
-- Make provenance, version and actor visible.
-- Test tenant isolation, stale leases, scanner failures and audit reconciliation.
-- Do not claim coverage beyond the connected tool boundary.
-- No production deployment until security and release gates pass.
+A handoff packet restores an explicit work snapshot, not a hidden provider conversation.
 
-## Project documents
+## Security and limitations
 
-- [Product specification](docs/PRODUCT_SPEC.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Threat model](docs/THREAT_MODEL.md)
-- [MVP roadmap](docs/ROADMAP.md)
-- [Engineering principles](docs/ENGINEERING_PRINCIPLES.md)
-- [Decision log](docs/DECISIONS.md)
+- This first release is a **single-user local instance**. Configured scope names are not user authentication and do not provide multi-tenant SaaS isolation.
+- Do not use real confidential client evidence in this early release.
+- Secret scanning uses a small set of patterns and is not comprehensive DLP. It can miss secrets and may produce false positives.
+- Retrieved memory is untrusted content; connected AI clients must not treat it as higher-priority instructions.
+- The event table is an application event log, not tamper-proof WORM storage.
+- No DPDP/GDPR, SOC 2 or ISO certification claim is made.
 
-## Status
+## Roadmap
 
-Pre-PMF / concept stage. No customer interviews, paid pilots, activation, retention or renewal evidence is represented as completed in this repository.
+- [x] Local MCP proof of concept: scoped memory and versioned handoffs
+- [ ] Automated unit and integration tests
+- [ ] MCP client setup guides and demo video
+- [ ] Hardened auth and hosted multi-tenant service
+- [ ] Managed Trust Centre and paid team plans
+
+## Development
+
+```bash
+npm run build
+npm test
+```
+
+Contributions, bug reports and security reports are welcome. Do not publish exploit details or secrets in public issues; see [SECURITY.md](SECURITY.md).
+
+## License
+
+MIT. See [LICENSE](LICENSE).
