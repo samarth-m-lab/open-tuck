@@ -70,3 +70,30 @@ test("scanner coverage disclaimer remains explicit", () => {
   assert.equal(scanText("-----BEGIN PRIVATE KEY-----").allowed, false);
   assert.match(scanText("ordinary context").reason, /not comprehensive DLP/i);
 });
+
+test("inspects extracted attachment text and recalled memory before dispatch", async () => {
+  let calls = 0;
+  const result = await dispatchThroughPolicyEngine({
+    ...base,
+    prompt: "Review these materials",
+    files: [{ name: "evidence.txt", text: "Contact jane@example.com" }],
+    memories: [{ id: "m-1", content: "Customer email: jane@example.com" }]
+  }, {
+    invokeProvider: async () => { calls++; return "ok"; }
+  });
+  assert.equal(result.status, "SENT");
+  assert.equal(calls, 1);
+  if (result.status === "SENT") {
+    assert.doesNotMatch(result.outgoing, /jane@example\.com/);
+    assert.equal((result.outgoing.match(/REDACTED:email_address/g) ?? []).length, 2);
+  }
+});
+
+test("first cloud destination requires a JIT decision even without detections", async () => {
+  let calls = 0;
+  const result = await dispatchThroughPolicyEngine({ ...base, firstCloudUse: true }, {
+    invokeProvider: async () => { calls++; return "ok"; }
+  });
+  assert.equal(result.status, "JIT_REQUIRED");
+  assert.equal(calls, 0);
+});
