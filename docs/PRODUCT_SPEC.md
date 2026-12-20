@@ -1,96 +1,65 @@
 # OpenVouch Product Specification
 
-**Status:** Draft baseline  
-**Stage:** Pre-PMF / concept  
-**Source of truth:** OpenVouch Product & PMF Brief, dated 20 December 2026
+**Status:** Locked v1.0  
+**Authority:** [Locked Master Specification](LOCKED_MASTER_SPEC_V1.md)  
+**Date:** 20 December 2026
 
-## 1. Product statement
+This file is an index and implementation-facing summary. In any conflict, the locked master specification is authoritative.
 
-OpenVouch is a governed context store plus a portable work-state record. It exposes client/project-scoped memory and versioned task handoffs to supported AI clients through MCP tools. Policy checks and evidence records apply to actions that pass through OpenVouch.
+## Product
 
-## 2. The job to be done
+OpenVouch is a local-first AI workspace and MCP service that provides client-scoped project memory, versioned task handoffs and transparent, user-controlled data sharing.
 
-“When I return to a client engagement in a different AI tool, help me restore the correct project state—decisions, open work and evidence—without exposing another client’s context or starting from scratch.”
+## Foundational promises
 
-Initial buyer hypothesis: partner, practice lead or fractional CISO. Daily user: consultant or analyst.
+1. Your AI, your choice — on-device Ollama / LM Studio or user-configured external cloud providers.
+2. Your data, your rules — per-category Allow, Ask me, Redact and Block, enforced locally.
+3. Your work, everywhere — user-confirmed structured handoff packets resumed in another supported assistant.
 
-## 3. Product pillars
+## v0.1 user experience
 
-### 3.1 Vouch Memory
-A client/project vault for selected facts, decisions, constraints, references and approved summaries.
+- Calm two-pane localhost workspace at `127.0.0.1:3141).
+- Wide centre chat and left navigation.
+- Payload & Policy Inspector collapsed by default; opens on Inspect or a JIT gate.
+- Three JIT tiers: Ambient/Silent; Auto-Handled Toast; Focused JIT Gate.
+- Focused JIT card presents What, Where and How, exact outgoing text inspection, destination/egress status and Remember my choice scoped to project + destination.
+- Local vs External Cloud indicators must be visually distinct.
 
-Requirements:
-- Every record is associated with an explicit tenant and project scope.
-- Store source, author, created/updated time, retention metadata and provenance.
-- Users can inspect, correct and delete stored items through the appropriate interface.
-- Retrieval is explicit and scope-bound.
-- No cross-scope retrieval by default.
+## Policy defaults
 
-### 3.2 Vouch Continuity
-A structured, versioned checkpoint containing:
-- Task identifier and goal.
-- Locked decisions and constraints.
-- Last completed step.
-- Open steps and next actions.
-- Artifact references.
-- Verification evidence and status.
-- Monotonic version.
+| Category | Local | External cloud |
+|---|---|---|
+| API keys & secrets | REDACT | BLOCK |
+| Email address | ALLOW | REDACT |
+| Phone number | ALLOW | REDACT |
+| Personal names | ALLOW | ASK |
+| Financial / ID | ALLOW | ASK |
+| Project documents | ALLOW | ALLOW |
 
-Lease/concurrency state is a separate transactional record. A lease is not part of the handoff packet. A packet is an explicit snapshot and does not restore a hidden provider session.
+Detection basis, JIT behavior and policy precedence are specified in the locked master. Scanner failures fail closed. The full assembled payload must be inspected, including prompt, extracted file text, retrieved project memories and checkpoint context.
 
-### 3.3 Vouch Shield (narrow MVP)
-Policy checks on data written to or retrieved from OpenVouch:
-- Secret and PII scanning.
-- Scope and permission checks.
-- Deny or quarantine on policy failure.
-- Scanner failures fail closed or quarantine.
-- Record decisions and relevant evidence.
+## Architecture invariant
 
-This is not a universal prompt/file/model-response firewall. MCP host applications choose when to call connected tools.
+All outbound model calls pass through one function: `dispatchThroughPolicyEngine(request)`. Direct provider calls from UI, chat routes, file analysis or MCP tools are prohibited.
 
-### 3.4 Trust Evidence
-Append-only event records for OpenVouch actions, including actor, scope, action, decision and timestamp. A report is limited to the events recorded by OpenVouch and must not imply visibility into all AI use or prove legal compliance.
+## v0.1 modules and MCP surface
 
-## 4. Initial MCP tool contracts
+Six north-star modules: Vouch Memory, Vouch Shield, Vouch Continuity, Vouch Skills, Vouch Governance and Vouch Trust Centre.
 
-1. `list_scopes`: list only scopes the caller is authorised to discover.
-2. `recall`: retrieve context within an explicitly authorised scope.
-3. `save`: persist a context item after scope and policy checks.
-4. `checkpoint`: create a new version of a task handoff under concurrency control.
-5. `resume`: retrieve an authorised handoff packet and its referenced state.
-6. `flag_status`: surface policy/event status for an authorised item or task.
+Six MCP tools:
+- `vouch_list_scopes`
+- `vouch_recall`
+- `vouch_save`
+- `vouch_checkpoint`
+- `vouch_resume`
+- `vouch_flag_status`
 
-All tools require authenticated identity, explicit scope resolution, input validation, policy evaluation and audit handling. Tool output must not disclose cross-tenant existence or metadata.
+Destructive scope deletion is authenticated UI/CLI-only and never an agent-callable MCP tool in v0.1.
 
-## 5. MVP release gates
+## Release gates
 
-- Cross-tenant and cross-project isolation tests pass.
-- Missing/ambiguous scope is denied.
-- Stale leases cannot overwrite newer task state.
-- Version increments are monotonic and concurrency-safe.
-- Scanner outage/failure fails closed or quarantines.
-- Retrieval outputs receive required policy checks.
-- Trust report totals reconcile exactly to the underlying selected event set.
-- Deletion behaviour and retention semantics are tested.
-- No secrets or real customer evidence in fixtures, logs or demo environments.
+All seven gates in the locked master are mandatory: zero-bypass proof; true Ask-me interception; full payload inspection; hard project isolation; explicit cloud warning; verified continuity with stale-lease 409; honest hash-chained ledger without raw blocked secrets.
 
-## 6. Explicitly deferred
+## Explicit boundaries
 
-- Transparent inspection of every prompt, file and model response.
-- Automatic rate-limit detection and provider failover.
-- Full legal-hold and automated DPDP/GDPR data-subject workflows.
-- Envelope-encrypted token vault and external WORM anchoring.
-- Signed Skills marketplace and broad integration catalogue.
-- Compliance certification or legal-compliance guarantee.
-- Broader roles/ABAC and advanced governance until paid users demand them.
-
-## 7. Validation requirements
-
-Do not treat this specification as proof of demand. The brief recommends:
-- 15–20 interviews with the target segment.
-- Observe five real workflows.
-- Run a concierge handoff prototype.
-- Seek 3–5 paid design pilots.
-- Measure repeated cross-provider checkpoint/resume, time to reconstruct state, packet corrections, scope confidence, support burden and renewal intent.
-
-These are proposed internal validation gates, not completed activities or industry benchmarks.
+OpenVouch does not govern prompts/files sent directly to external applications, does not guarantee downstream provider handling, does not clone hidden sessions, and does not provide formal compliance certification. Trust reports cover recorded OpenVouch events only.
