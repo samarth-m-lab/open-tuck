@@ -71,3 +71,16 @@ test("runtime package and source files contain no stale OpenVouch/OPENVOUCH bran
     );
   }
 });
+
+test("Vercel web demo is self-contained, rebranded, and blocks GPTBot in robots.txt", () => {
+  const robots = readFileSync(join(ROOT, "demo", "robots.txt"), "utf8");
+  assert.match(robots, /User-agent:\s*GPTBot\s+Disallow:\s*\//i);
+  assert.match(robots, /User-agent:\s*Googlebot\s+Allow:\s*\//i);
+  assert.match(robots, /User-agent:\s*Bingbot\s+Allow:\s*\//i);
+  assert.match(robots, /User-agent:\s*OAI-SearchBot\s+Allow:\s*\//i);
+
+  const demoHtml = readFileSync(join(ROOT, "demo", "index.html"), "utf8");
+  assert.doesNotMatch(demoHtml, /openvouch|open-vouch|OPENVOUCH_/i);
+  assert.doesNotMatch(demoHtml, /<script[^>]+src="https?:/i);
+  assert.doesNotMatch(demoHtml, /<link[^>]+href="https?:/i);
+});
