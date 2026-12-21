@@ -39,6 +39,10 @@ Preserve client-scoped work state and resume it safely in another supported AI c
 6. Six initial MCP tools: `list_scopes`, `recall`, `save`, `checkpoint`, `resume`, `flag_status`.
 7. Destructive memory deletion is dashboard-only in the MVP.
 
+## Installation status
+
+The planned CLI package name is `opentuck` (`npx opentuck`). The npm package has not yet been published; do not treat the command as installable until the first verified release.
+
 ## Build principles
 
 - Least privilege and explicit scope on every operation.
@@ -58,10 +62,6 @@ Preserve client-scoped work state and resume it safely in another supported AI c
 - [MVP roadmap](docs/ROADMAP.md)
 - [Engineering principles](docs/ENGINEERING_PRINCIPLES.md)
 - [Decision log](docs/DECISIONS.md)
-
-## Repository note
-
-The repository slug remains `open-vouch` for now. The product name is **Open Tuck**. Update the GitHub repository name separately when repository-level settings are available.
 
 ## Status
 
