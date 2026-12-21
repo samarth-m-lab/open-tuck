@@ -17,10 +17,10 @@ Open Tuck does not bypass provider quotas, guarantee model availability, clone h
 Task packet: `docs/handoffs/2026-12-21-dual-mode-core-remote-first.md`  
 ADR: `docs/ADR_D-010_DUAL_MODE_CORE.md`  
 Branch: `feat/pr-a-principal-scope-authorization`  
-Base: `main`  
+Base: `feat/dual-mode-core-adr-d010` (stacked on PR #8)  
 Architecture ADR: Draft PR #8 — https://github.com/samarth-m-lab/open-tuck/pull/8  
 Implementation: Draft PR #9 — https://github.com/samarth-m-lab/open-tuck/pull/9  
-Status: Founder approved Dual-Mode Core. ADR/handoff docs are in draft PR #8. PR A code is in draft PR #9: trusted Principal model, per-principal scope checks and tests. GitHub Actions CI is running; no merge or deployment.
+Status: Founder approved Dual-Mode Core. ADR/handoff docs are in draft PR #8. PR A code is in draft PR #9: trusted Principal model, per-principal scope checks and tests. GitHub Actions build and tests passed on commits `db257b8` and `eb12751`; the final additional malformed-principal test and handoff-only commits are not yet covered by a reported CI run. Vercel preview is Ready. No merge or deployment.
 
 ## Approved direction
 
