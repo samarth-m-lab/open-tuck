@@ -31,6 +31,10 @@ Tauri v2 native packaging, multi-user ABAC, retention/legal holds, isolated enve
 
 Signed Vouch Skills aligned to MCP Skills and mobile companion apps only after core retention is proven.
 
+## Proposed post-v0.1 evolution
+
+Multi-model workspace, user-directed model handoffs and Maker–Checker review are recorded as proposed product evolution, not additions to the locked v0.1 scope. See [Multi-Model Workspace & Maker–Checker](MULTI_MODEL_WORKSPACE_MAKER_CHECKER.md) for the workflow, architecture constraints, staged delivery and validation questions.
+
 ## Mandatory v0.1 release gates
 
 1. Mock cloud calls prove masked emails are sent masked and blocked API keys trigger zero outbound calls.
