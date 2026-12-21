@@ -1,11 +1,11 @@
-# OpenVouch Threat Model
+# Open Tuck Threat Model
 
 **Scope:** MVP logical design  
 **Status:** Initial threat inventory; requires review as implementation details become concrete.
 
 ## 1. Security promise boundary
 
-OpenVouch can govern and record context accessed or written through its connected tools. It does not inspect every prompt, uploaded file, model response or unconnected integration. Direct user activity in an AI host may bypass OpenVouch entirely.
+Open Tuck can govern and record context accessed or written through its connected tools. It does not inspect every prompt, uploaded file, model response or unconnected integration. Direct user activity in an AI host may bypass Open Tuck entirely.
 
 ## 2. Assets
 
@@ -57,4 +57,4 @@ OpenVouch can govern and record context accessed or written through its connecte
 
 ## 6. Limits
 
-Secret/PII scanners are imperfect. Prompt injection cannot be fully prevented by scanning alone. Least privilege, untrusted-content handling, constrained tool contracts and human review remain necessary. Audit evidence only covers events emitted by OpenVouch.
+Secret/PII scanners are imperfect. Prompt injection cannot be fully prevented by scanning alone. Least privilege, untrusted-content handling, constrained tool contracts and human review remain necessary. Audit evidence only covers events emitted by Open Tuck.
