@@ -60,3 +60,31 @@ Option C — Dual-Mode Core, Remote Mode first. Local-Only Mode remains first-cl
 ## Receiving-agent instructions
 
 Read `docs/HANDOFF.md`, this file, then ADR D-010 and the locked architecture/product spec. Inspect the branch and actual diffs. Do not infer completion from this note. Preserve the six tools, single policy chokepoint and Local-Only Mode. Report uncertainties rather than silently deciding them.
+
+## Initial source-code audit (read-only; 2026-12-21)
+
+Inspected `src/index.ts`, `src/server.ts`, `src/store.ts`, `src/policy.ts`, `src/ui.ts` and `package.json` on `main`. This is a first-pass source inspection, not a complete security audit.
+
+### Confirmed observations
+- MCP is currently stdio-only and the six locked tool names are present in `src/index.ts`.
+- The local HTTP server explicitly rejects non-loopback bind hosts. This is an important Local-Only safety boundary and must not be weakened to expose it publicly.
+- The local UI/API has no user authentication. That is currently bounded by loopback binding; it must not be exposed as a remote service in its current form.
+- The UI dispatch route calls `dispatchThroughPolicyEngine`; the policy module contains the named single provider dispatch function. A complete call-graph/bypass audit remains required.
+- Scope access currently uses configured local scopes; there is no remote principal-to-membership authorisation model yet.
+- MCP checkpoint input includes a caller-supplied `owner_id`. Remote Mode must derive ownership/identity from the verified principal, not trust this field as authority.
+- `package.json` currently depends on `better-sqlite3@^11.10.0`; the reported Node 26 compatibility issue needs a reproducible matrix and a deliberate supported-runtime decision.
+- The visible local dispatch implementation currently uses an echo provider by default; real provider adapters remain a separate implementation item.
+- File ingestion is not yet present in the inspected server path.
+
+### Implications for PR A
+- Preserve the loopback-only guard for Local-Only Mode.
+- Introduce remote authentication/authorisation at a separate transport boundary; do not simply change the existing server bind host.
+- Resolve trusted user identity and permitted project scopes server-side; caller-supplied scope/owner fields must not grant authority.
+- Keep transport handlers thin and route operations through shared application services.
+- Map every provider call site and test that only the policy engine can invoke providers.
+- Treat StorageAdapter as a narrow, evidence-driven seam; do not perform a broad rewrite or force unsupported backend parity.
+
+### Verification status
+- Source files were fetched from GitHub `main` for inspection.
+- No local build, test suite, static analysis or adversarial test was run during this source review.
+
