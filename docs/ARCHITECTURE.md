@@ -1,12 +1,12 @@
-# OpenVouch Architecture
+# Open Tuck Architecture
 
 **Status:** Proposed logical architecture; implementation decisions remain subject to workflow validation.
 
 ## 1. System context
 
-AI host applications (for example Claude, ChatGPT and Cursor where supported) connect as MCP clients to the OpenVouch MCP service.
+AI host applications (for example Claude, ChatGPT and Cursor where supported) connect as MCP clients to the Open Tuck MCP service.
 
-The host retains control over when and how it invokes tools and consumes results. OpenVouch is not automatically in every prompt or file path.
+The host retains control over when and how it invokes tools and consumes results. Open Tuck is not automatically in every prompt or file path.
 
 ## 2. Logical components
 
@@ -17,7 +17,7 @@ The host retains control over when and how it invokes tools and consumes results
 5. **Policy pipeline** — scope checks, secret/PII scanning, content-risk handling and deny/quarantine decisions.
 6. **Persistence** — relational records, task packet versions, separate leases and optional vector index.
 7. **Evidence ledger** — append-only records for governed operations.
-8. **Trust export** — scoped, reproducible reporting over recorded OpenVouch events.
+8. **Trust export** — scoped, reproducible reporting over recorded Open Tuck events.
 
 ## 3. Data ownership boundaries
 
