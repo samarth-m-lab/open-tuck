@@ -63,3 +63,36 @@ The prototype uses alternate surface/yellow values and additional derived tint v
 7. Report what is implemented, what remains mock/demo-only, and any deviations from the reference.
 
 Do not merge, deploy, alter production configuration, or change security/runtime behaviour without explicit approval.
+
+
+## Additional reference — Governed AI Workspace
+
+**Source prototype:** [Governed AI Workspace](./governed-ai-workspace-reference.html)
+
+Treat this as a second, broader product/workflow reference alongside the Brand, Theme & Workspace Previewer. It communicates the intended workspace-first experience more completely:
+
+- A three-pane desktop workspace: project/navigation rail, central task/conversation canvas, and contextual memory/evidence inspector.
+- Project switching with explicit isolated scopes and visible scope context.
+- A unified assistant/model destination list spanning cloud APIs and local runtimes such as Ollama, with a provider privacy/inference passport.
+- Role-based agent routing (for example, maker, checker and auditor) independent of the underlying model provider.
+- Continuity checkpoints and handoff packets as first-class workflow objects.
+- A contextual Tuck Shield review surface showing intercepted data, a raw-versus-sanitized payload diff, and explicit pre-dispatch review.
+- An append-only evidence/activity view and export affordance.
+- Global search across project memory, checkpoints and agents; responsive navigation; dark/light theme switching.
+
+### How to use the two references together
+
+The Brand/Theme Previewer is the visual identity and compact shell reference. This Governed AI Workspace prototype is the richer information-architecture and workflow reference. Combine the strongest parts; do not implement two separate products or two competing shells. The actual application architecture and locked governing specification take precedence over either prototype.
+
+### Critical prototype caveats — do not copy demo behaviour as production truth
+
+This file is a static, client-side concept with seeded fixture data and simulated handlers. In particular:
+
+- The sample Acme/FinTrust projects, task history, memory counts, checkpoints, event IDs, hashes, lease tokens and evidence are illustrative fixtures, not real records.
+- The send, handoff, JIT dispatch, evidence reconciliation/export, project switching and toast flows are client-side demonstrations; they do not prove that a model was contacted, a policy engine ran, or an audit record was durably written.
+- Provider privacy/training/retention claims and verification dates are sample content. Never display them as verified without authoritative, current provider evidence and an explicit verification source/date.
+- An “On-Device: Active” label or “genuinely offline” claim must be driven by actual runtime/provider health and network-path verification. Do not infer offline status from a local model name or localhost UI.
+- The sample raw payload includes deliberately fake credential-like data. Do not persist real blocked secrets in logs, checkpoints, browser state or telemetry.
+- The prototype uses Tailwind CDN and inline JavaScript/HTML rendering. Do not transplant its implementation or introduce these dependencies without checking the repository's actual stack and security posture.
+
+Map each proposed surface to an existing capability or a clearly scoped implementation task. Where the backend does not yet support a workflow, show a truthful unavailable/coming-soon state rather than a fabricated success state. Keep the single outbound chokepoint, hard BLOCK, pre-dispatch ASK, fail-closed behaviour and deny-by-default project isolation intact.
