@@ -128,3 +128,13 @@ The MCP authorization spec requires bearer tokens on every HTTP request, forbids
 
 ### Next action
 Wait for latest GitHub Actions run on the PR head. Fetch job logs if it fails, fix issues, rerun, then review the complete diff and adversarial route coverage. Do not merge either PR without founder approval.
+
+## Latest checkpoint update
+
+- Latest PR A branch commit before this note: `b26b810714e3545037baf6193a376cbac0ef7417`.
+- PR #9 is open as a draft, based on the ADR branch for a stacked review: https://github.com/samarth-m-lab/open-tuck/pull/9
+- PR #8 remains a separate draft architecture/documentation PR: https://github.com/samarth-m-lab/open-tuck/pull/8
+- GitHub Actions CI run 50 was queued for the current PR A head at the time of inspection. Previous build/test runs 45 and 46 passed on their respective commits, but they do not substitute for run 50 on the current head.
+- Latest Vercel check for the primary Open Tuck preview was successful; the second preview was still pending at last inspection.
+- PR A is reviewable and mergeable according to GitHub metadata, but remains draft and unmerged.
+
