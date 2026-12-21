@@ -64,3 +64,11 @@ Append decisions with date, context, alternatives, outcome and consequences. Sup
 **Decision:** Multi-model Maker–Checker collaboration is a candidate post-v0.1 direction.  
 **Reason:** It may extend governed task continuity, but has not been validated and is not part of the frozen v0.1 architecture.  
 **Consequence:** Preserve it in a separate proposal. It cannot change the v0.1 six tools, local-first runtime or single policy chokepoint without a new decision.
+
+## D-010 — Dual-Mode Core; Remote Mode first
+**Date:** 2026-12-21  
+**Status:** Accepted in principle; implementation details gated  
+**Decision:** Adopt a Dual-Mode Core. Prioritise Remote Mode for browser/mobile and remote MCP access while preserving Local-Only Mode (SQLite + FTS5, localhost UI, MCP stdio) as a first-class mode.  
+**Reason:** The founder's immediate product requirement is cross-device and cross-model continuity, including the ability for another available, authorised model to resume a checkpoint when a provider/account is quota-limited or unavailable.  
+**Consequences:** Remote Mode requires explicit hosted-mode disclosure, authentication, server-derived project authorisation, tenant isolation, transport security, rate limiting, token lifecycle controls and proof that every model-bound request still passes through `dispatchThroughPolicyEngine(request)`. The six locked MCP tool IDs, immutable handoff packets, separate leases, fail-closed policy and audit invariants remain. This does not authorise autonomous model routing, silent provider failover, hidden session cloning, or a mandatory cloud dependency for Local-Only Mode. See [ADR D-010](ADR_D-010_DUAL_MODE_CORE.md). Hosting, database and OAuth-client compatibility details remain provisional pending evidence.
+
