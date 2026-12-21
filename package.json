@@ -9,7 +9,8 @@
     "url": "https://github.com/samarth-m-lab/open-tuck.git"
   },
   "bin": {
-    "opentuck": "dist/index.js"
+    "opentuck": "dist/index.js",
+    "opentuck-ui": "dist/cli-ui.js"
   },
   "files": [
     "dist",
@@ -24,8 +25,10 @@
   },
   "scripts": {
     "dev": "tsx src/index.ts",
+    "ui": "tsx src/cli-ui.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/index.js",
+    "start:ui": "node dist/cli-ui.js",
     "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {
