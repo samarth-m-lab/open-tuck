@@ -36,7 +36,7 @@ Status: Architecture direction approved by founder; ADR D-010, decision log and 
 - Authenticated workspace and remote MCP proposed at `app.opentuck.com` and `/mcp`.
 - Email magic link is the preferred initial website sign-in.
 - Supabase Auth + Postgres/RLS is the preferred pilot candidate, subject to compatibility, security, migration, backup, retention and cost review.
-- Current ChatGPT/Claude MCP remote client support and OAuth registration details must be verified with actual client flows before claiming compatibility.
+- Current ChatGPT custom MCP connections are documented as web-only, not supported in the ChatGPT mobile app. The Open Tuck workspace itself must be responsive and usable in mobile browsers. Verify Claude remote MCP support and all OAuth/client flows before claiming compatibility.
 
 ## Engineering rules
 
