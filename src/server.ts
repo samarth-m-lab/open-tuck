@@ -9,11 +9,21 @@ import {
 } from "./policy.js";
 import { ConflictError, Store } from "./store.js";
 import { renderWorkspaceHtml } from "./ui.js";
+import {
+  assertScopeAccess,
+  createLocalPrincipal,
+  requirePrincipal,
+  AuthenticationRequiredError,
+  ScopeAccessDeniedError,
+  type Principal
+} from "./authz.js";
 
 export type OpenTuckServerOptions = {
   store: Store;
   host?: string;
   port?: number;
+  /** Trusted identity resolver. Remote implementations must derive this from verified credentials. */
+  resolvePrincipal?: (req: IncomingMessage) => Principal | null | Promise<Principal | null>;
   invokeProvider?: (
     destination: { id: string; name: string; type: DestinationType },
     payload: string
@@ -83,6 +93,8 @@ function defaultLocalEchoProvider(
 
 function errorStatus(err: unknown): number {
   if (err instanceof ConflictError) return 409;
+  if (err instanceof AuthenticationRequiredError) return 401;
+  if (err instanceof ScopeAccessDeniedError) return 403;
   if (err instanceof Error && /Access denied/i.test(err.message)) return 403;
   return 400;
 }
@@ -98,6 +110,9 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
 
   const store = options.store;
   const invokeProvider = options.invokeProvider ?? defaultLocalEchoProvider;
+  // The default identity is trusted only because this server cannot bind beyond loopback.
+  const localPrincipal = createLocalPrincipal(store.listScopes().map(scope => scope.id));
+  const resolvePrincipal = options.resolvePrincipal ?? (() => localPrincipal);
 
   const server = createServer(async (req, res) => {
     const method = req.method ?? "GET";
@@ -125,7 +140,9 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
       }
 
       if (method === "GET" && pathname === "/api/scopes") {
-        sendJson(res, 200, { scopes: store.listScopes() });
+        const principal = requirePrincipal(await resolvePrincipal(req));
+        const allowed = new Set(principal.scopeIds);
+        sendJson(res, 200, { scopes: store.listScopes().filter(scope => allowed.has(scope.id)) });
         return;
       }
 
@@ -133,6 +150,7 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
         const scopeId = parsed.searchParams.get("scope_id") ?? "";
         const query = parsed.searchParams.get("query") ?? "";
         const limit = Number(parsed.searchParams.get("limit") ?? "20");
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
         const memories = store.recall(scopeId, query, Number.isFinite(limit) ? limit : 20);
         sendJson(res, 200, { scope_id: scopeId, memories });
         return;
@@ -149,10 +167,7 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
           sendJson(res, 400, { error: "scope_id, title, and content are required." });
           return;
         }
-        if (!store.hasScope(scopeId)) {
-          sendJson(res, 403, { error: "Access denied: scope is not available to this Open Tuck instance." });
-          return;
-        }
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
         const scan = scanText(title + "\n" + content);
         if (!scan.allowed) {
           store.recordAuditEvent(scopeId, "ui", "tier_3_focused_gate", "save_blocked", {
@@ -174,6 +189,7 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
           sendJson(res, 400, { error: "scope_id and memory id are required." });
           return;
         }
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
         const removed = store.purgeMemory(scopeId, memoryId);
         if (!removed) {
           sendJson(res, 404, { error: "Memory not found in this scope." });
@@ -195,10 +211,7 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
           sendJson(res, 400, { error: "scope_id, task_id, and goal are required." });
           return;
         }
-        if (!store.hasScope(scopeId)) {
-          sendJson(res, 403, { error: "Access denied: scope is not available to this Open Tuck instance." });
-          return;
-        }
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
         const input = {
           task_id: taskId,
           scope_id: scopeId,
@@ -230,6 +243,7 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
           sendJson(res, 400, { error: "scope_id and task_id are required." });
           return;
         }
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
         const packet = store.resume(scopeId, taskId);
         const lease = store.getLease(scopeId, taskId);
         sendJson(res, 200, { packet, lease });
@@ -242,6 +256,7 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
           sendJson(res, 400, { error: "scope_id is required." });
           return;
         }
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
         sendJson(res, 200, store.exportEvidence(scopeId));
         return;
       }
@@ -263,10 +278,7 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
           sendJson(res, 400, { error: "scope_id and prompt are required." });
           return;
         }
-        if (!store.hasScope(scopeId)) {
-          sendJson(res, 403, { error: "Access denied: scope is not available to this Open Tuck instance." });
-          return;
-        }
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
 
         const memories = recallQuery
           ? store.recall(scopeId, recallQuery, 5).map(m => ({ id: m.id, content: m.content }))
