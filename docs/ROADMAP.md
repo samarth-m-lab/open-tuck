@@ -1,4 +1,4 @@
-# OpenVouch Roadmap
+# Open Tuck Roadmap
 
 The sequence below follows the Product & PMF Brief (20 December 2026). Dates are intentionally not committed.
 
@@ -20,10 +20,10 @@ The sequence below follows the Product & PMF Brief (20 December 2026). Dates are
 
 Build only the end-to-end job:
 - Identity, tenant/project scopes and deny-by-default access.
-- Inspectable, provenance-aware Vouch Memory.
+- Inspectable, provenance-aware Tuck Memory.
 - Checkpoint/resume packet with immutable versions.
 - Atomic lease separate from packet content.
-- Narrow secret/PII checks on OpenVouch writes and retrieval outputs.
+- Narrow secret/PII checks on Open Tuck writes and retrieval outputs.
 - Append-only events and truthful Trust Evidence export.
 - Six MCP tools: list_scopes, recall, save, checkpoint, resume, flag_status.
 
