@@ -55,7 +55,7 @@ Six pillars:
 
 - PR #8 — ADR D-010 Dual-Mode Core and handoff protocol: https://github.com/samarth-m-lab/open-tuck/pull/8 (draft; unmerged).
 - PR #9 — trusted principal and project-scope authorisation foundation: https://github.com/samarth-m-lab/open-tuck/pull/9 (draft; unmerged).
-- New product-direction documentation is being prepared on branch docs/founder-expanded-workspace-vision, stacked on PR #9. Its PR status must be checked before relying on it.
+- PR #10 — ADR D-011 and expanded product vision: https://github.com/samarth-m-lab/open-tuck/pull/10 (draft, unmerged, stacked on PR #9). Branch: docs/founder-expanded-workspace-vision.
 - PR #9's prior checkpoint reports successful CI on intermediate commits, but the final malformed-principal test and later documentation changes were not verified by a reported latest-head CI run. Recheck actual current CI before claiming pass.
 - No merge, publish or production deployment is authorised.
 
@@ -72,6 +72,7 @@ Six pillars:
 ## Product vision handoff packet
 
 - Task packet: docs/handoffs/2026-12-21-founder-expanded-workspace-vision.md
+- Documentation PR: https://github.com/samarth-m-lab/open-tuck/pull/10 (draft; no runtime code changed).
 - Receiving agent must inspect GitHub, produce the product/spec conflict matrix and staged architecture proposal, and make no runtime changes until founder review.
 
 ## Current engineering workstream
