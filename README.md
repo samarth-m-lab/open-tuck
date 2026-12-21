@@ -36,7 +36,7 @@ This remains a hypothesis, not validated product-market fit.
 ## v0.1 target
 
 A single-command local workspace (planned CLI: `npx opentuck`) serving:
-- Local web UI at `127.0.0.1:3141).
+- Local web UI at `127.0.0.1:3141`.
 - Six-tool MCP stdio server.
 - One local SQLite database with FTS5.
 - Isolated Projects, Tuck Memory and Tuck Continuity.
