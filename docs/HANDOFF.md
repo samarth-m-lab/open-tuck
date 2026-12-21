@@ -18,8 +18,8 @@ Task packet: `docs/handoffs/2026-12-21-dual-mode-core-remote-first.md`
 ADR: `docs/ADR_D-010_DUAL_MODE_CORE.md`  
 Branch: `feat/dual-mode-core-adr-d010`  
 Base: `main`  
-PR: Not created yet.  
-Status: Architecture direction approved by founder; ADR and handoff documentation are being established. Implementation has not started.
+PR: Draft PR #8 — https://github.com/samarth-m-lab/open-tuck/pull/8  
+Status: Architecture direction approved by founder; ADR D-010, decision log and handoff documentation are committed on the feature branch. Draft PR #8 is open for review. Initial read-only source audit recorded in the task packet. Implementation has not started.
 
 ## Approved direction
 
@@ -54,4 +54,4 @@ The agent previously attempting to create this branch hit an individual usage qu
 
 ## Immediate next action
 
-Complete and review ADR D-010 plus this handoff protocol on the branch. Then prepare PR A as a narrow, inspectable security-foundations/core-seams change. Do not implement Remote MCP or deploy until the ADR's open technical questions have evidence-backed answers and the relevant PR is approved.
+Review draft PR #8. After the ADR/documentation direction is accepted, prepare PR A as a narrow, inspectable security-foundations/core-seams change. Do not implement Remote MCP or deploy until open technical questions have evidence-backed answers and the relevant PR is approved.
