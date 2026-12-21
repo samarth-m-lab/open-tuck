@@ -100,3 +100,31 @@ Sources:
 
 The MCP authorization spec requires bearer tokens on every HTTP request, forbids tokens in query strings, and requires resource/audience validation; implement standards-compliant protected-resource discovery and token validation rather than a custom header-only shortcut.
 - https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization
+
+
+## PR A implementation checkpoint (2026-12-21)
+
+**Implementation PR:** https://github.com/samarth-m-lab/open-tuck/pull/9  
+**Branch:** `feat/pr-a-principal-scope-authorization`  
+**Base:** `feat/dual-mode-core-adr-d010` (stacked on draft architecture PR #8)  
+**Latest commit at checkpoint:** `4446ec162ee4b3adfc75e7ded50ad4eae48d5acd`
+
+### Changes made
+- Added `src/authz.ts`: Principal type, 401/403 errors, local-process principal constructor, principal shape validation and explicit scope authorization.
+- Updated `src/server.ts`: all scoped UI/API operations resolve a trusted principal and check the requested scope against that principal's grants. `/api/scopes` returns only scopes granted to that principal.
+- Kept the server's loopback-only bind guard unchanged. The default principal is derived inside the local process and is safe only under that boundary.
+- Added `test/authz.test.ts` and expanded `test/server.test.ts` to cover missing identity and per-principal scope denial across all scoped API endpoints.
+
+### Security limits / not implemented
+- No remote authentication, OAuth, remote MCP transport, hosted DB, or public endpoint is implemented.
+- A future remote principal resolver must validate credentials, token issuer/audience/expiry and server-side project membership. Never construct a Principal from request body/query values.
+- The local UI checkpoint's `owner_id` remains a lease/client label, not a user identity. Remote transport must derive lease ownership from authenticated client context.
+- This PR does not alter MCP tool names or provider dispatch logic.
+
+### CI
+- GitHub Actions runs 45 and 46 were observed queued/in progress during this checkpoint. Final result not yet verified.
+- Vercel preview checks reported success for intermediate commits; these are not a substitute for TypeScript build and test results.
+- No local build/test was run in this environment.
+
+### Next action
+Wait for latest GitHub Actions run on the PR head. Fetch job logs if it fails, fix issues, rerun, then review the complete diff and adversarial route coverage. Do not merge either PR without founder approval.
