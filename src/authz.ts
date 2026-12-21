@@ -43,7 +43,13 @@ export function createLocalPrincipal(scopeIds: readonly string[]): Principal {
 }
 
 export function requirePrincipal(principal: Principal | null | undefined): Principal {
-  if (!principal || !principal.subject || !Array.isArray(principal.scopeIds)) {
+  if (
+    !principal ||
+    typeof principal.subject !== "string" ||
+    principal.subject.trim().length === 0 ||
+    !Array.isArray(principal.scopeIds) ||
+    !principal.scopeIds.every(scopeId => typeof scopeId === "string" && scopeId.length > 0)
+  ) {
     throw new AuthenticationRequiredError();
   }
   return principal;
