@@ -1,12 +1,12 @@
-# OpenVouch Product Specification
+# Open Tuck Product Specification
 
 **Status:** Draft baseline  
 **Stage:** Pre-PMF / concept  
-**Source of truth:** OpenVouch Product & PMF Brief, dated 20 December 2026
+**Source of truth:** Open Tuck Product & PMF Brief, dated 20 December 2026
 
 ## 1. Product statement
 
-OpenVouch is a governed context store plus a portable work-state record. It exposes client/project-scoped memory and versioned task handoffs to supported AI clients through MCP tools. Policy checks and evidence records apply to actions that pass through OpenVouch.
+Open Tuck is a governed context store plus a portable work-state record. It exposes client/project-scoped memory and versioned task handoffs to supported AI clients through MCP tools. Policy checks and evidence records apply to actions that pass through Open Tuck.
 
 ## 2. The job to be done
 
@@ -16,7 +16,7 @@ Initial buyer hypothesis: partner, practice lead or fractional CISO. Daily user:
 
 ## 3. Product pillars
 
-### 3.1 Vouch Memory
+### 3.1 Tuck Memory
 A client/project vault for selected facts, decisions, constraints, references and approved summaries.
 
 Requirements:
@@ -26,7 +26,7 @@ Requirements:
 - Retrieval is explicit and scope-bound.
 - No cross-scope retrieval by default.
 
-### 3.2 Vouch Continuity
+### 3.2 Tuck Continuity
 A structured, versioned checkpoint containing:
 - Task identifier and goal.
 - Locked decisions and constraints.
@@ -38,8 +38,8 @@ A structured, versioned checkpoint containing:
 
 Lease/concurrency state is a separate transactional record. A lease is not part of the handoff packet. A packet is an explicit snapshot and does not restore a hidden provider session.
 
-### 3.3 Vouch Shield (narrow MVP)
-Policy checks on data written to or retrieved from OpenVouch:
+### 3.3 Tuck Shield (narrow MVP)
+Policy checks on data written to or retrieved from Open Tuck:
 - Secret and PII scanning.
 - Scope and permission checks.
 - Deny or quarantine on policy failure.
@@ -49,7 +49,7 @@ Policy checks on data written to or retrieved from OpenVouch:
 This is not a universal prompt/file/model-response firewall. MCP host applications choose when to call connected tools.
 
 ### 3.4 Trust Evidence
-Append-only event records for OpenVouch actions, including actor, scope, action, decision and timestamp. A report is limited to the events recorded by OpenVouch and must not imply visibility into all AI use or prove legal compliance.
+Append-only event records for Open Tuck actions, including actor, scope, action, decision and timestamp. A report is limited to the events recorded by Open Tuck and must not imply visibility into all AI use or prove legal compliance.
 
 ## 4. Initial MCP tool contracts
 
