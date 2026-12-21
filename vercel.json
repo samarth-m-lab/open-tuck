@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "demo",
+  "installCommand": "echo 'Static Open Tuck browser demo — no install needed'",
   "buildCommand": "",
   "cleanUrls": true,
   "headers": [
