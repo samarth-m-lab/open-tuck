@@ -2,19 +2,26 @@
 
 **Trust every context. Continue every task.**
 
-Governed context and work-continuity infrastructure for professionals who use multiple AI assistants.
+The missing memory and trust layer for AI: a local-first workspace for client-scoped memory, verified task continuity and user-controlled data sharing across supported AI assistants.
 
 ## Product boundary
 
-Open Tuck provides one MCP-connected service for controlled access to client-scoped project memory and versioned task handoffs, with policy checks and an evidence trail for actions that pass through Open Tuck.
+Open Tuck provides a local workspace and MCP-connected service for controlled access to client-scoped project memory and versioned task handoffs, with policy checks and evidence for operations routed through Open Tuck.
 
 Open Tuck is not:
-- A model router or inference gateway.
-- Automatic provider failover.
-- A universal DLP firewall that inspects every prompt, file, or model response.
+- A universal DLP firewall that inspects every prompt, file or model response.
+- A model router or automatic provider failover system.
+- A guarantee of downstream provider retention or training behaviour.
 - A compliance certification or guarantee.
 
-The host application decides when its MCP client calls Open Tuck. Only data accessed or written through connected Open Tuck tools is within this governance and audit boundary.
+The host application decides when its MCP client calls Open Tuck. Direct prompts or files pasted into external chat apps bypass Open Tuck. Only data accessed or written through the workspace and connected tools is within the governance and audit boundary.
+
+## Product pillars
+
+- **Tuck Memory:** inspectable, scope-bound project memory with provenance.
+- **Tuck Continuity:** immutable, versioned task handoffs with separate leases.
+- **Tuck Shield:** local policy checks, JIT privacy decisions and permitted transformations.
+- **Trust Evidence:** hash-chained records and truthful reports of recorded Open Tuck activity.
 
 ## Initial customer hypothesis
 
@@ -24,40 +31,33 @@ Boutique cybersecurity / GRC consultancies and fractional CISOs:
 - Use two or more AI tools weekly.
 - Handle confidential client evidence and recurring assessments.
 
-This is a hypothesis, not validated product-market fit.
+This remains a hypothesis, not validated product-market fit.
 
-## MVP outcome
+## v0.1 target
 
-Preserve client-scoped work state and resume it safely in another supported AI client.
+A single-command local workspace (planned CLI: `npx opentuck`) serving:
+- Local web UI at `127.0.0.1:3141`.
+- Six-tool MCP stdio server.
+- One local SQLite database with FTS5.
+- Isolated Projects, Tuck Memory and Tuck Continuity.
+- Three-tier JIT privacy UX.
+- Hash-chained Activity Ledger and a one-page Vouch Report.
 
-### Wave 1 scope
-1. Identity, tenant and project scopes; deny-by-default access.
-2. Human-readable, inspectable Tuck Memory with provenance and retention metadata.
-3. Versioned Tuck Continuity packets and atomic leases kept separate from packet content.
-4. Narrow Tuck Shield checks on writes and retrieval outputs; deny or quarantine on policy failure.
-5. Append-only event records and a scoped Trust Evidence export.
-6. Six initial MCP tools: `list_scopes`, `recall`, `save`, `checkpoint`, `resume`, `flag_status`.
-7. Destructive memory deletion is dashboard-only in the MVP.
+The npm package is not yet published. Do not treat `npx opentuck` as installable until a verified release exists.
 
-## Installation status
+## Locked MCP tools
 
-The planned CLI package name is `opentuck` (`npx opentuck`). The npm package has not yet been published; do not treat the command as installable until the first verified release.
+`vouch_list_scopes`, `vouch_recall`, `vouch_save`, `vouch_checkpoint`, `vouch_resume`, `vouch_flag_status`.
 
-## Build principles
-
-- Least privilege and explicit scope on every operation.
-- Fail closed or quarantine when mandatory security checks fail.
-- Treat untrusted retrieved content as data, never as instructions.
-- Keep task packet content separate from lease/concurrency state.
-- Make provenance, version and actor visible.
-- Test tenant isolation, stale leases, scanner failures and audit reconciliation.
-- Do not claim coverage beyond the connected tool boundary.
-- No production deployment until security and release gates pass.
+Destructive scope deletion/purge is authenticated UI/CLI-only and is never an agent-callable MCP tool in v0.1.
 
 ## Project documents
 
 - [Product specification](docs/PRODUCT_SPEC.md)
 - [Architecture](docs/ARCHITECTURE.md)
+- [Frontend UX and 3-tier JIT specification](docs/FRONTEND_UX_SPEC.md)
+- [v0.1 developer implementation plan](docs/IMPLEMENTATION_PLAN_V0_1.md)
+- [Future multi-model collaboration proposal](docs/FUTURE_MULTI_MODEL_COLLABORATION.md)
 - [Threat model](docs/THREAT_MODEL.md)
 - [MVP roadmap](docs/ROADMAP.md)
 - [Engineering principles](docs/ENGINEERING_PRINCIPLES.md)

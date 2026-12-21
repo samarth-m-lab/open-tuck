@@ -1,96 +1,114 @@
 # Open Tuck Product Specification
 
-**Status:** Draft baseline  
+**Status:** Locked v0.1 product baseline, with validation still required  
 **Stage:** Pre-PMF / concept  
-**Source of truth:** Open Tuck Product & PMF Brief, dated 20 December 2026
+**Source of truth:** Open Tuck Master Specification v1.0; product naming does not change its technical contracts.
 
 ## 1. Product statement
 
-Open Tuck is a governed context store plus a portable work-state record. It exposes client/project-scoped memory and versioned task handoffs to supported AI clients through MCP tools. Policy checks and evidence records apply to actions that pass through Open Tuck.
+Open Tuck is a local-first AI workspace and Model Context Protocol (MCP) service that gives supported AI assistants controlled access to client-scoped project memory and versioned task handoffs. It combines persistent work continuity with transparent, user-controlled data sharing.
 
-## 2. The job to be done
+## 2. Foundational promises
+
+- **Your AI, your choice:** use on-device local models or user-configured external cloud providers.
+- **Your data, your rules:** granular per-category sharing controls (ALLOW, ASK, REDACT, BLOCK) enforced locally before data leaves the machine.
+- **Your work, everywhere:** save structured Handoff Packets in one supported assistant and resume verified work in another through explicit, user-confirmed checkpoints.
+
+## 3. Job to be done
 
 “When I return to a client engagement in a different AI tool, help me restore the correct project state—decisions, open work and evidence—without exposing another client’s context or starting from scratch.”
 
 Initial buyer hypothesis: partner, practice lead or fractional CISO. Daily user: consultant or analyst.
 
-## 3. Product pillars
+## 4. Product pillars
 
-### 3.1 Tuck Memory
-A client/project vault for selected facts, decisions, constraints, references and approved summaries.
+### 4.1 Tuck Memory
+A client/project vault for selected facts, decisions, constraints, references and approved summaries. Every record is scope-bound, inspectable and carries source/provenance metadata. Retrieval is explicit and scoped; no cross-scope retrieval by default.
 
-Requirements:
-- Every record is associated with an explicit tenant and project scope.
-- Store source, author, created/updated time, retention metadata and provenance.
-- Users can inspect, correct and delete stored items through the appropriate interface.
-- Retrieval is explicit and scope-bound.
-- No cross-scope retrieval by default.
+### 4.2 Tuck Continuity
+A structured, versioned checkpoint containing task identifier and goal, locked decisions and constraints, last completed step, open steps, artifact references, verification evidence/status and monotonic version.
 
-### 3.2 Tuck Continuity
-A structured, versioned checkpoint containing:
-- Task identifier and goal.
-- Locked decisions and constraints.
-- Last completed step.
-- Open steps and next actions.
-- Artifact references.
-- Verification evidence and status.
-- Monotonic version.
+Lease/concurrency state is a separate transactional record. A packet is an explicit snapshot and does not restore a hidden provider session.
 
-Lease/concurrency state is a separate transactional record. A lease is not part of the handoff packet. A packet is an explicit snapshot and does not restore a hidden provider session.
+### 4.3 Tuck Shield
+Local policy checks on the complete payload before provider dispatch:
+- Secret and PII detection.
+- Prompt-injection risk detection/quarantine.
+- Project/scope and destination checks.
+- ALLOW, ASK, REDACT and BLOCK policy actions.
+- Deny or quarantine on mandatory policy/scanner failure.
 
-### 3.3 Tuck Shield (narrow MVP)
-Policy checks on data written to or retrieved from Open Tuck:
-- Secret and PII scanning.
-- Scope and permission checks.
-- Deny or quarantine on policy failure.
-- Scanner failures fail closed or quarantine.
-- Record decisions and relevant evidence.
+This is not a universal prompt/file/model-response firewall. Direct use of external chat applications can bypass Open Tuck.
 
-This is not a universal prompt/file/model-response firewall. MCP host applications choose when to call connected tools.
+### 4.4 Trust Evidence
+Append-only SHA-256 hash-chained events for operations routed through Open Tuck, including timestamp, scope, destination, JIT tier, action and safe details. A report is limited to recorded events and must not imply visibility into all AI use or prove legal compliance.
 
-### 3.4 Trust Evidence
-Append-only event records for Open Tuck actions, including actor, scope, action, decision and timestamp. A report is limited to the events recorded by Open Tuck and must not imply visibility into all AI use or prove legal compliance.
+## 5. Three-tier JIT privacy UX
 
-## 4. Initial MCP tool contracts
+The default workspace is a calm two-pane layout (left navigation + wide center work area). The Payload & Policy Inspector is a right-hand slide-over, collapsed by default.
 
-1. `list_scopes`: list only scopes the caller is authorised to discover.
-2. `recall`: retrieve context within an explicitly authorised scope.
-3. `save`: persist a context item after scope and policy checks.
-4. `checkpoint`: create a new version of a task handoff under concurrency control.
-5. `resume`: retrieve an authorised handoff packet and its referenced state.
-6. `flag_status`: surface policy/event status for an authorised item or task.
+- **Tier 1 — Ambient:** clean/local allowed message; no interruption, quiet pill such as “Stayed on device · Ollama”.
+- **Tier 2 — Auto-handled:** policy automatically redacts an approved category/destination; send transformed content and show a non-blocking toast/pill with Inspect.
+- **Tier 3 — Focused JIT gate:** ASK, BLOCK or first use of an external cloud destination pauses before dispatch and shows What · Where · How, exact outgoing diff and equal-weight user actions.
 
-All tools require authenticated identity, explicit scope resolution, input validation, policy evaluation and audit handling. Tool output must not disclose cross-tenant existence or metadata.
+Remember my choice is scoped to the current project + destination + data category. A remembered preference cannot override a hard BLOCK for secrets. The exact UI requirements are in [FRONTEND_UX_SPEC.md](FRONTEND_UX_SPEC.md).
 
-## 5. MVP release gates
+## 6. Default category policy matrix
 
-- Cross-tenant and cross-project isolation tests pass.
+| Category | Detection | Local default | External cloud default |
+|---|---|---:|---:|
+| API keys & secrets | Pattern + entropy | REDACT | BLOCK |
+| Email | High-confidence pattern | ALLOW | REDACT |
+| Phone | High-confidence pattern | ALLOW | REDACT |
+| Personal names | Heuristic | ALLOW | ASK |
+| Financial / ID | PAN, card Luhn, account IDs | ALLOW | ASK |
+| Project documents | Attached files and scoped memory | ALLOW | ALLOW |
+
+The defaults are configurable per category, project and destination type. Scanner confidence and limitations must be visible. Scanner errors fail closed or quarantine.
+
+## 7. Initial MCP tool contracts
+
+The locked v0.1 tool identifiers are:
+1. `vouch_list_scopes`: list only scopes the active session may discover.
+2. `vouch_recall`: FTS5 search within one explicit scope; scan retrieved output before returning.
+3. `vouch_save`: run secret/PII/injection checks; return saved, sanitized, quarantined or blocked.
+4. `vouch_checkpoint`: save a monotonic packet version under a separate transactional lease; stale lease returns 409.
+5. `vouch_resume`: load the latest verified packet plus authorised scoped context.
+6. `vouch_flag_status`: report whether a prior write was approved, sanitized, quarantined or blocked.
+
+All tools require validated identity/session, explicit scope resolution, input validation, policy evaluation and audit handling. Destructive scope purge is authenticated UI/CLI-only, never an agent-callable tool in v0.1.
+
+## 8. v0.1 technical constraints
+
+- Single local SQLite database with FTS5.
+- Local workspace at `127.0.0.1:3141`.
+- MCP stdio transport.
+- All model-bound traffic passes through the single `dispatchThroughPolicyEngine(request)` chokepoint.
+- Inspect the complete assembled payload: prompt + attachment text + recalled memories + checkpoint context.
+- Hash-chained audit records must not store raw blocked secrets.
+- No mandatory cloud database, cloud service or API key for local-only use.
+
+## 9. Release gates
+
+- Cross-project isolation returns zero records from other scopes.
 - Missing/ambiguous scope is denied.
-- Stale leases cannot overwrite newer task state.
-- Version increments are monotonic and concurrency-safe.
-- Scanner outage/failure fails closed or quarantines.
-- Retrieval outputs receive required policy checks.
-- Trust report totals reconcile exactly to the underlying selected event set.
-- Deletion behaviour and retention semantics are tested.
-- No secrets or real customer evidence in fixtures, logs or demo environments.
+- Stale leases cannot overwrite newer packet versions; return 409.
+- ASK pauses before dispatch and requires an explicit user decision.
+- BLOCK causes zero outbound provider calls for blocked unredacted payloads.
+- Attachments and recalled memory receive the same policy checks as typed prompts.
+- First cloud use visibly warns and re-evaluates project rules.
+- Audit hash-chain tampering is detected; report totals reconcile to selected events.
+- No raw blocked secrets in logs, events, screenshots or test fixtures.
 
-## 6. Explicitly deferred
+## 10. Explicitly deferred
 
-- Transparent inspection of every prompt, file and model response.
-- Automatic rate-limit detection and provider failover.
-- Full legal-hold and automated DPDP/GDPR data-subject workflows.
-- Envelope-encrypted token vault and external WORM anchoring.
-- Signed Skills marketplace and broad integration catalogue.
+- Autonomous Maker–Checker orchestration and model routing.
+- Automatic provider failover or hidden session cloning.
+- Universal DLP or visibility into direct external chat usage.
+- Team/enterprise ABAC, legal holds, external WORM anchoring and hosted Trust Centre.
+- Signed Skills marketplace and mobile companion app.
 - Compliance certification or legal-compliance guarantee.
-- Broader roles/ABAC and advanced governance until paid users demand them.
 
-## 7. Validation requirements
+## 11. Validation requirements
 
-Do not treat this specification as proof of demand. The brief recommends:
-- 15–20 interviews with the target segment.
-- Observe five real workflows.
-- Run a concierge handoff prototype.
-- Seek 3–5 paid design pilots.
-- Measure repeated cross-provider checkpoint/resume, time to reconstruct state, packet corrections, scope confidence, support burden and renewal intent.
-
-These are proposed internal validation gates, not completed activities or industry benchmarks.
+The product remains pre-PMF. Validate with target users through interviews, observed workflows, concierge handoffs and paid design pilots. Do not treat this specification as evidence of demand.
