@@ -88,3 +88,15 @@ Inspected `src/index.ts`, `src/server.ts`, `src/store.ts`, `src/policy.ts`, `src
 - Source files were fetched from GitHub `main` for inspection.
 - No local build, test suite, static analysis or adversarial test was run during this source review.
 
+
+
+## Compatibility research update (2026-12-21)
+
+OpenAI's current official custom MCP connection guidance states that custom MCP servers can be connected in ChatGPT on the web, but not in the ChatGPT mobile app. Therefore the first phone experience must be the Open Tuck responsive web workspace in a mobile browser. Do not promise direct ChatGPT mobile-app MCP integration until official support changes and is tested. This does not block mobile browser access to Open Tuck itself.
+
+Sources:
+- https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt
+- https://developers.openai.com/api/docs/guides/custom-mcp-server
+
+The MCP authorization spec requires bearer tokens on every HTTP request, forbids tokens in query strings, and requires resource/audience validation; implement standards-compliant protected-resource discovery and token validation rather than a custom header-only shortcut.
+- https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization
