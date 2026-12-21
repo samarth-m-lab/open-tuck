@@ -74,6 +74,41 @@ test("API rejects missing trusted principal even when caller supplies an allowed
         })
       });
       assert.equal(save.status, 401);
+
+      const remove = await fetch(url + "/api/memories/not-real?scope_id=client-a", {
+        method: "DELETE"
+      });
+      assert.equal(remove.status, 401);
+
+      const checkpoint = await fetch(url + "/api/checkpoint", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          scope_id: "client-a",
+          task_id: "task-auth",
+          owner_id: "attacker-selected",
+          expected_version: 0,
+          goal: "Must be denied"
+        })
+      });
+      assert.equal(checkpoint.status, 401);
+
+      const resume = await fetch(url + "/api/resume?scope_id=client-a&task_id=task-auth");
+      assert.equal(resume.status, 401);
+
+      const evidence = await fetch(url + "/api/evidence?scope_id=client-a");
+      assert.equal(evidence.status, 401);
+
+      const dispatch = await fetch(url + "/api/dispatch", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          scope_id: "client-a",
+          prompt: "Must be denied",
+          destination_type: "local"
+        })
+      });
+      assert.equal(dispatch.status, 401);
     },
     () => null
   );
