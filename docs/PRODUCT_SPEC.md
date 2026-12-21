@@ -2,7 +2,7 @@
 
 **Status:** Locked v0.1 product baseline, with validation still required  
 **Stage:** Pre-PMF / concept  
-**Source of truth:** Open Tuck Master Specification v1.0 (formerly OpenVouch; product rename does not change its technical contracts).
+**Source of truth:** Open Tuck Master Specification v1.0; product naming does not change its technical contracts.
 
 ## 1. Product statement
 
