@@ -72,7 +72,6 @@ Destructive scope deletion/purge is authenticated UI/CLI-only and is never an ag
 - [Future multi-model collaboration proposal](docs/FUTURE_MULTI_MODEL_COLLABORATION.md)
 - [Threat model](docs/THREAT_MODEL.md)
 - [MVP roadmap](docs/ROADMAP.md)
-- [Engineering principles](docs/ENGINEERING_PRINCIPLES.md)
 - [Decision log](docs/DECISIONS.md)
 
 ## Status
