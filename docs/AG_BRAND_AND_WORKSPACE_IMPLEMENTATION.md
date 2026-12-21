@@ -1,26 +1,44 @@
-# Antigravity Handoff — Open Tuck Brand, Theme & Workspace
+# Antigravity Handoff — Open Tuck Visual Direction
 
-**Status:** Design implementation brief  
-**Source prototype:** [Brand, Theme & Workspace Previewer](./brand-theme-workspace-previewer.html)  
+**Status:** Visual exploration brief  
+**Visual references:**
+- [Brand, Theme & Workspace Previewer](./brand-theme-workspace-previewer.html)
+- [Governed AI Workspace mockup](./governed-ai-workspace-reference.html)
 **Base:** current `main` at d39c564aad56c44e18c3d7ff8ed267ec368be86e
 
-## Objective
+## Purpose — read this first
 
-Use the attached HTML prototype as the visual and interaction reference for implementing the Open Tuck product UI. This is a design reference, not production application code. Inspect the existing repository architecture and current UI before changing anything.
+Both HTML files are **visual mockups only**. They are supplied as visual inspiration to communicate a possible look and feel for Open Tuck. They are not product specifications, architecture documents, functional requirements, workflow definitions, or implementation blueprints.
 
-## Implement
+Use them to explore and inform:
+- Visual hierarchy, composition, spacing, typography, colour and surface treatments.
+- Workspace layout possibilities, including navigation, central work area and contextual side panels.
+- How projects, models, agents, memory, checkpoints and security-related information might be visually represented.
+- Interaction styling, transitions, responsive behaviour and the overall product feel.
 
-1. Establish the Carbon & Zinc visual foundation with Cobalt, Indigo and Yellow accents.
-2. Implement coherent dark and light themes using shared CSS custom properties. Keep the dark theme as the default.
-3. Apply the Tucked Fold identity consistently in app shell, sidebar, favicon and relevant empty/loading states. Reuse canonical repository assets in `assets/logo-dark.svg`, `assets/logo-light.svg`, and `assets/favicon.svg`; do not create competing logo variants.
-4. Translate the prototype's calm two-pane workspace into the actual app architecture: navigation/left rail, isolated project switcher, main conversation canvas, continuity/checkpoint affordance, destination/model status, and contextual inspector.
-5. Implement the JIT What / Where / How review surface as a real UI affordance only where supported by existing product functionality. Keep actions and state honest; never simulate a successful policy decision or transmission in production.
-6. Preserve responsive behaviour, keyboard access, focus visibility, semantic HTML, reduced-motion preferences and accessible contrast.
-7. Use Inter for UI and JetBrains Mono for technical identifiers, hashes, lease tokens, MCP tools and payload diffs. Use Lucide-style monochrome chrome icons consistent with the prototype.
+Do not infer from either mockup that a depicted feature, workflow, data model, control, integration or state is approved or exists. Do not reproduce the mockup's demo flows simply because they are clickable. The second mockup is not a richer product specification; it is another visual reference.
+
+## Source-of-truth hierarchy
+
+1. The current locked Open Tuck governing product specification and accepted repository decisions define product scope, behaviour, architecture and security requirements.
+2. The actual codebase defines the existing implementation, technical constraints and available capabilities.
+3. These two HTML mockups provide visual inspiration only.
+
+If a mockup conflicts with the governing specification, repository architecture or implemented behaviour, ignore the mockup. Do not add features or change product semantics to match a visual example. Identify any design idea that would require a product decision and ask before treating it as scope.
+
+## Visual direction to explore
+
+- A restrained Carbon & Zinc foundation with Cobalt, Indigo and Yellow accents.
+- Coherent dark and light themes, using shared design tokens; dark may be explored as the default unless the product's current settings specify otherwise.
+- The Tucked Fold identity applied consistently where appropriate. Reuse canonical repository assets in `assets/logo-dark.svg`, `assets/logo-light.svg`, and `assets/favicon.svg`; do not create competing logo variants.
+- A workspace composition that feels focused and capable rather than dashboard-heavy. The mockups show alternative ways to arrange navigation, work canvas and contextual information; treat these as layout ideas, not mandated panes.
+- Inter for UI and JetBrains Mono for technical identifiers, hashes, lease tokens, MCP tools and payload diffs, if compatible with the existing stack.
+- Lucide-style monochrome chrome icons, if compatible with the existing stack.
+- Responsive behaviour, keyboard access, visible focus, semantic HTML, reduced-motion preferences and accessible contrast.
 
 ## Canonical design-token precedence
 
-The locked repository brand scheme is authoritative. The prototype contains some exploratory values that differ; do not silently copy those over the locked tokens.
+The locked repository brand scheme is authoritative. The mockups contain exploratory values that may differ; do not silently copy those over the locked tokens.
 
 | Token | Dark | Light |
 |---|---|---|
@@ -38,61 +56,39 @@ The locked repository brand scheme is authoritative. The prototype contains some
 | hard block | #EF4444 | #DC2626 |
 | unverified | #71717A | #71717A |
 
-The prototype uses alternate surface/yellow values and additional derived tint variables. Keep useful derived variables, but derive them from the canonical values above. Maintain semantic roles: cobalt = primary interaction; indigo = continuity/checkpoints/handoffs; yellow = tuck spark/JIT attention; green = local/verified; amber = external/cloud/ASK; red = hard block/quarantine; grey = unverified.
+Maintain semantic roles: cobalt = primary interaction; indigo = continuity/checkpoints/handoffs; yellow = tuck spark/JIT attention; green = local/verified; amber = external/cloud/ASK; red = hard block/quarantine; grey = unverified. Derived tints may be created from these canonical values.
 
 ## Non-negotiable product and security constraints
 
+These constraints come from the locked Open Tuck governing specification and repository decisions — **not from either visual mockup**. They remain binding regardless of the visual direction chosen.
+
 - Do not weaken or bypass the policy engine or its single outbound chokepoint, `dispatchThroughPolicyEngine(request)`.
 - Preserve dual-mode local-only and remote operation.
-- The UI must never imply that local inference is offline unless network independence is actually verified.
+- Never imply that local inference is offline unless network independence is actually verified.
 - Distinguish on-device, genuinely offline, user/organisation-hosted remote, and third-party hosted inference.
 - A hard BLOCK cannot be overridden by a user-facing confirmation.
 - ASK must pause before dispatch; scanner/policy failures must fail closed or quarantine.
 - Preserve deny-by-default project isolation, scoped leases, immutable checkpoints, append-only/hash-chained audit, and the rule that raw blocked secrets are not persisted.
-- Do not implement mock data as real functionality. Clearly label fixtures and demo-only states.
-- Do not add React-only dependencies or icon packages until the actual app stack and dependency need are confirmed.
+- Never represent fixture data or a visual demonstration as a real model call, policy decision, dispatch, checkpoint or audit record.
+- Do not add dependencies or change the application stack based solely on a mockup.
 
-## Execution plan
+## Expected approach
 
-1. Audit app entry points, styling system, routing, assets, existing components, tests and current product state.
-2. Produce a concise mapping from prototype sections to real components and identify any architecture gaps.
-3. Implement in small, reviewable commits/PRs; avoid broad rewrites.
-4. Add/update tests for theme switching, responsive layout, accessibility and relevant UI states.
-5. Run the existing test, lint, typecheck and build commands. Report exact commands and outcomes.
-6. Provide screenshots or a preview URL for dark/light desktop and mobile.
-7. Report what is implemented, what remains mock/demo-only, and any deviations from the reference.
+1. Inspect the current repository, governing specification, app architecture, design system and existing UI before proposing changes.
+2. Treat the mockups as moodboards/reference material. Extract visual principles, not feature requirements.
+3. Propose a visual direction and map it to the existing application structure. Clearly separate visual changes from any proposed product or backend work.
+4. Do not implement a depicted feature or workflow unless it is already supported by the governing specification and the task is explicitly in scope.
+5. Preserve responsive behaviour, accessibility and existing tests.
+6. If implementation is requested, make small, reviewable changes and report exact commands and outcomes.
+7. Do not merge, deploy, alter production configuration, or change security/runtime behaviour without explicit approval.
 
-Do not merge, deploy, alter production configuration, or change security/runtime behaviour without explicit approval.
+## Mockup limitations
 
+Both files are static visual concepts and may contain seeded fixture data, simulated handlers, placeholder states or illustrative provider claims. Their contents do not establish that:
+- Any named project, task, memory, checkpoint, event, hash, lease or evidence record exists.
+- A send, handoff, dispatch, export, project switch or toast corresponds to a real backend operation.
+- A provider's privacy, training, retention or verification claims are current or verified.
+- A local model is genuinely offline or network-independent.
+- A visual control is approved product scope.
 
-## Additional reference — Governed AI Workspace
-
-**Source prototype:** [Governed AI Workspace](./governed-ai-workspace-reference.html)
-
-Treat this as a second, broader product/workflow reference alongside the Brand, Theme & Workspace Previewer. It communicates the intended workspace-first experience more completely:
-
-- A three-pane desktop workspace: project/navigation rail, central task/conversation canvas, and contextual memory/evidence inspector.
-- Project switching with explicit isolated scopes and visible scope context.
-- A unified assistant/model destination list spanning cloud APIs and local runtimes such as Ollama, with a provider privacy/inference passport.
-- Role-based agent routing (for example, maker, checker and auditor) independent of the underlying model provider.
-- Continuity checkpoints and handoff packets as first-class workflow objects.
-- A contextual Tuck Shield review surface showing intercepted data, a raw-versus-sanitized payload diff, and explicit pre-dispatch review.
-- An append-only evidence/activity view and export affordance.
-- Global search across project memory, checkpoints and agents; responsive navigation; dark/light theme switching.
-
-### How to use the two references together
-
-The Brand/Theme Previewer is the visual identity and compact shell reference. This Governed AI Workspace prototype is the richer information-architecture and workflow reference. Combine the strongest parts; do not implement two separate products or two competing shells. The actual application architecture and locked governing specification take precedence over either prototype.
-
-### Critical prototype caveats — do not copy demo behaviour as production truth
-
-This file is a static, client-side concept with seeded fixture data and simulated handlers. In particular:
-
-- The sample Acme/FinTrust projects, task history, memory counts, checkpoints, event IDs, hashes, lease tokens and evidence are illustrative fixtures, not real records.
-- The send, handoff, JIT dispatch, evidence reconciliation/export, project switching and toast flows are client-side demonstrations; they do not prove that a model was contacted, a policy engine ran, or an audit record was durably written.
-- Provider privacy/training/retention claims and verification dates are sample content. Never display them as verified without authoritative, current provider evidence and an explicit verification source/date.
-- An “On-Device: Active” label or “genuinely offline” claim must be driven by actual runtime/provider health and network-path verification. Do not infer offline status from a local model name or localhost UI.
-- The sample raw payload includes deliberately fake credential-like data. Do not persist real blocked secrets in logs, checkpoints, browser state or telemetry.
-- The prototype uses Tailwind CDN and inline JavaScript/HTML rendering. Do not transplant its implementation or introduce these dependencies without checking the repository's actual stack and security posture.
-
-Map each proposed surface to an existing capability or a clearly scoped implementation task. Where the backend does not yet support a workflow, show a truthful unavailable/coming-soon state rather than a fabricated success state. Keep the single outbound chokepoint, hard BLOCK, pre-dispatch ASK, fail-closed behaviour and deny-by-default project isolation intact.
+Do not transplant their HTML, CSS, JavaScript, Tailwind CDN usage or implementation patterns into the application without independently checking the repository's stack and security posture. Where a visual concept cannot be supported by current product behaviour, do not fabricate functionality to make the screen look complete.
