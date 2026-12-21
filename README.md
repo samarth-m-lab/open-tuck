@@ -1,54 +1,78 @@
 # Open Tuck
 
-**User-controlled trust, memory, and continuity infrastructure for multi-model AI workflows.**
+**Trust every context. Continue every task.**
 
-- Repository: `samarth-m-lab/open-tuck`
-- Website: https://opentuck.com
-- Intended npm package / CLI: `opentuck` / `npx opentuck` *(not yet published; do not claim npm reservation or release)*
-- Default local database: `~/.opentuck/opentuck.db`
+The missing memory and trust layer for AI: a local-first workspace for client-scoped memory, verified task continuity and user-controlled data sharing across supported AI assistants.
 
-> **Boundary:** Open Tuck governs only data accessed or dispatched through `dispatchThroughPolicyEngine(request)` and its connected MCP tools. It is not a universal endpoint DLP product, cloud SaaS, model router, or compliance certification.
+## Product boundary
 
-## Three Pillars
+Open Tuck provides a local workspace and MCP-connected service for controlled access to client-scoped project memory and versioned task handoffs, with policy checks and evidence for operations routed through Open Tuck.
 
-- **Tuck Memory** — Persistent, project-scoped local memory backed by SQLite + FTS5.
-- **Tuck Continuity** — Immutable, versioned `handoff_packets` with separate `task_leases` so work resumes cleanly across AI clients without copy-paste.
-- **Tuck Shield** — Single outbound policy chokepoint (`dispatchThroughPolicyEngine`) enforcing fail-closed scanning, redaction, hard blocks, and 3-tier JIT privacy controls.
-- **Trust Evidence** — Append-only, SHA-256 hash-chained `audit_events` that never store raw blocked secrets.
+Open Tuck is not:
+- A universal DLP firewall that inspects every prompt, file or model response.
+- A model router or automatic provider failover system.
+- A guarantee of downstream provider retention or training behaviour.
+- A compliance certification or guarantee.
 
-## Locked Default Policy Matrix
+The host application decides when its MCP client calls Open Tuck. Direct prompts or files pasted into external chat apps bypass Open Tuck. Only data accessed or written through the workspace and connected tools is within the governance and audit boundary.
 
-| Data category | Local | External cloud |
-| --- | --- | --- |
-| API keys / secrets | `REDACT` | `BLOCK` |
-| Email | `ALLOW` | `REDACT` |
-| Phone | `ALLOW` | `REDACT` |
-| Personal names | `ALLOW` | `ASK` |
-| Financial / ID | `ALLOW` | `ASK` |
-| Project documents | `ALLOW` | `ALLOW` |
-| Prompt injection | `ASK` | `ASK` |
+## Product pillars
 
-## Six Locked MCP Tools (v0.1)
+- **Tuck Memory:** inspectable, scope-bound project memory with provenance.
+- **Tuck Continuity:** immutable, versioned task handoffs with separate leases.
+- **Tuck Shield:** local policy checks, JIT privacy decisions and permitted transformations.
+- **Trust Evidence:** hash-chained records and truthful reports of recorded Open Tuck activity.
 
-Destructive memory deletion is dashboard-only and never exposed to MCP tools.
+## Initial customer hypothesis
 
-1. `vouch_list_scopes` — list configured project scopes.
-2. `vouch_recall` — FTS5 search strictly constrained to one explicit `scope_id`.
-3. `vouch_save` — save memory after secret-pattern checks.
-4. `vouch_checkpoint` — append an immutable, versioned handoff packet with separate lease checks.
-5. `vouch_resume` — resume the latest authorized handoff packet for a task and scope.
-6. `vouch_flag_status` — inspect recent audit events and hash-chain integrity for a task.
+Boutique cybersecurity / GRC consultancies and fractional CISOs:
+- 3–20 practitioners.
+- 5–20 active client engagements.
+- Use two or more AI tools weekly.
+- Handle confidential client evidence and recurring assessments.
 
-These `vouch_*` identifiers are intentional API contracts. Do not rename them.
+This remains a hypothesis, not validated product-market fit.
 
-## Environment Variables
+## v0.1 target
+
+A single-command local workspace (planned CLI: `npx opentuck`) serving:
+- Local web UI at `127.0.0.1:3141`.
+- Six-tool MCP stdio server.
+- One local SQLite database with FTS5.
+- Isolated Projects, Tuck Memory and Tuck Continuity.
+- Three-tier JIT privacy UX.
+- Hash-chained Activity Ledger and a one-page Vouch Report.
+
+The npm package is not yet published. Do not treat `npx opentuck` as installable until a verified release exists.
+
+## Locked MCP tools
+
+`vouch_list_scopes`, `vouch_recall`, `vouch_save`, `vouch_checkpoint`, `vouch_resume`, `vouch_flag_status`.
+
+Destructive scope deletion/purge is authenticated UI/CLI-only and is never an agent-callable MCP tool in v0.1.
+
+## Project documents
+
+- [Product specification](docs/PRODUCT_SPEC.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Frontend UX and 3-tier JIT specification](docs/FRONTEND_UX_SPEC.md)
+- [v0.1 developer implementation plan](docs/IMPLEMENTATION_PLAN_V0_1.md)
+- [Future multi-model collaboration proposal](docs/FUTURE_MULTI_MODEL_COLLABORATION.md)
+- [Threat model](docs/THREAT_MODEL.md)
+- [MVP roadmap](docs/ROADMAP.md)
+- [Engineering principles](docs/ENGINEERING_PRINCIPLES.md)
+- [Decision log](docs/DECISIONS.md)
+
+## Status
+
+Pre-PMF / concept stage. No customer interviews, paid pilots, activation, retention or renewal evidence is represented as completed in this repository.
+
+## Environment Variables & Development
 
 ```env
 OPENTUCK_SCOPES=demo-client
 OPENTUCK_DB=~/.opentuck/opentuck.db
 ```
-
-## Development
 
 ```bash
 npm install
@@ -56,4 +80,4 @@ npm run build
 npm test
 ```
 
-See `docs/` for the full product specification, UX specification, threat model, architecture, and roadmap.
+> **Note on npm 12 & native bindings:** `better-sqlite3` uses native install scripts (`prebuild-install || node-gyp rebuild --release`). On npm 12, approve its install script via `npm install-scripts approve better-sqlite3` if blocked.

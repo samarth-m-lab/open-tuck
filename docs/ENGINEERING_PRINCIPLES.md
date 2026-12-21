@@ -18,7 +18,7 @@ Packet content is versioned and immutable. Leases are separate transactional sta
 Mandatory scanner/policy failure means deny or quarantine, not allow. Record the decision and make the reason actionable without leaking protected data.
 
 ## 6. Evidence must reconcile
-Every governed operation must produce the required event. Event exports must be reproducible and exactly reconcile to their event set. Do not imply coverage outside OpenVouch.
+Every governed operation must produce the required event. Event exports must be reproducible and exactly reconcile to their event set. Do not imply coverage outside Open Tuck.
 
 ## 7. Change control
 - Inspect existing files and dependencies before editing.
