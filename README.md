@@ -1,4 +1,15 @@
-# Open Tuck
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/logo-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/logo-light.svg" />
+    <img alt="Open Tuck" src="./assets/logo-dark.svg" width="56" />
+  </picture>
+</p>
+<h1 align="center">Open Tuck</h1>
+<p align="center">
+  <strong>One workspace. Every AI assistant.</strong><br/>
+  Shared project context. Coordinated work. Visible privacy controls.
+</p>
 
 **Trust every context. Continue every task.**
 
@@ -56,11 +67,11 @@ Destructive scope deletion/purge is authenticated UI/CLI-only and is never an ag
 - [Product specification](docs/PRODUCT_SPEC.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Frontend UX and 3-tier JIT specification](docs/FRONTEND_UX_SPEC.md)
+- [Brand and UI system](docs/BRAND_SYSTEM.md)
 - [v0.1 developer implementation plan](docs/IMPLEMENTATION_PLAN_V0_1.md)
 - [Future multi-model collaboration proposal](docs/FUTURE_MULTI_MODEL_COLLABORATION.md)
 - [Threat model](docs/THREAT_MODEL.md)
 - [MVP roadmap](docs/ROADMAP.md)
-- [Engineering principles](docs/ENGINEERING_PRINCIPLES.md)
 - [Decision log](docs/DECISIONS.md)
 
 ## Status

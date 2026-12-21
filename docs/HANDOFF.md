@@ -12,6 +12,7 @@ Open Tuck is a **workspace-first, orchestration-native governed AI workspace**.
 The workspace owns the project, its knowledge, decisions, tasks, permissions, history and evidence. Providers/agents are replaceable execution systems.
 
 Read first:
+- Governing product vision: docs/GOVERNING_PRODUCT_VISION_v1.1.pdf
 - Product direction: docs/PRODUCT_VISION.md
 - Product decision: docs/ADR_D-011_WORKSPACE_FIRST_PRODUCT_DIRECTION.md
 - Architecture direction: docs/ADR_D-010_DUAL_MODE_CORE.md
@@ -33,7 +34,7 @@ Personal models are first-class assistant options. Support locally running model
 
 ## Non-negotiable truth and safety boundaries
 
-- Provider OAuth/account login, API keys, MCP, plugins, IDE agents and local models are distinct connection types with different entitlements and capabilities. Consumer web login does not automatically grant API access or consumer subscription use through Open Tuck.
+- Provider OAuth/account login, API keys, MCP, plugins, IDE agents, local runtimes, offline models, self-hosted endpoints and user-configured personal models are distinct connection types with different entitlements and capabilities. Personal models are first-class assistant connections. Distinguish on-device, genuinely offline, user/organisation-hosted and third-party hosted inference; disclose network/data paths and capability limits, and label unknowns “Not verified”. Consumer web login does not automatically grant API access or consumer subscription use through Open Tuck.
 - Do not infer provider training or retention behaviour from brand or plan alone. Show source, verification date and confidence; use “Not verified” where unknown.
 - Open Tuck governs only data routed through its controlled integration path. Direct provider prompts/uploads and unconnected integrations may bypass it. No universal DLP claim.
 - Start with user-directed agent assignment and handoff. No silent failover, quota bypass, hidden session cloning or guaranteed provider availability.
@@ -72,6 +73,13 @@ Personal models are first-class assistant options. Support locally running model
 5. Map every provider execution route to the single policy chokepoint; identify any integration that cannot be governed by it and label the boundary.
 6. Keep the existing PR A principal/scope foundation bounded and reviewable. Do not fold the entire workspace product into PR A.
 7. Create no implementation PR for chat/orchestration until the gap matrix and architecture proposal are reviewed. No merge/deploy/publish without founder approval.
+
+## Governing product vision v1.1
+
+- `docs/GOVERNING_PRODUCT_VISION_v1.1.pdf` is the founder-approved governing PDF.
+- `docs/PRODUCT_VISION.md` is the searchable companion text. Both must remain aligned.
+- Open Tuck is the sole product identity. OpenVouch is an earlier name, not a separate product or subsystem. Reuse useful concepts only where they fit the Open Tuck vision.
+- Personal, local, offline and self-hosted models are first-class assistant connection types, subject to truthful capability, network and data-path disclosures.
 
 ## Product vision handoff packet
 
