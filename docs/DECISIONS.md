@@ -34,7 +34,7 @@ Append decisions with date, context, alternatives, outcome and consequences. Sup
 **Date:** 2026-12-21  
 **Status:** Current  
 **Decision:** The product name is Open Tuck. Product pillars are named Tuck Memory, Tuck Continuity and Tuck Shield.  
-**Reason:** The OpenVouch domain was unavailable; the user secured OpenTuck.com and selected Open Tuck as the product name.  
+**Reason:** The original name/domain option was unavailable; the user secured OpenTuck.com and selected Open Tuck as the product name.  
 **Consequence:** Product-facing documentation and the GitHub repository use Open Tuck / open-tuck. This naming decision does not change the locked architecture, security boundary, MCP tools or MVP scope.
 
 ## D-006 — CLI package identity
