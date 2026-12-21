@@ -32,3 +32,14 @@ test("empty configured scope list grants no scope", () => {
   const principal = createLocalPrincipal([]);
   assert.throws(() => assertScopeAccess(principal, "client-a"), ScopeAccessDeniedError);
 });
+
+test("malformed trusted principal is rejected", () => {
+  assert.throws(
+    () => assertScopeAccess({ subject: " ", kind: "user", scopeIds: ["client-a"] }, "client-a"),
+    AuthenticationRequiredError
+  );
+  assert.throws(
+    () => assertScopeAccess({ subject: "user-1", kind: "user", scopeIds: [null] } as never, "client-a"),
+    AuthenticationRequiredError
+  );
+});
