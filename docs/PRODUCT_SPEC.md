@@ -81,7 +81,7 @@ All tools require validated identity/session, explicit scope resolution, input v
 ## 8. v0.1 technical constraints
 
 - Single local SQLite database with FTS5.
-- Local workspace at `127.0.0.1:3141).
+- Local workspace at `127.0.0.1:3141`.
 - MCP stdio transport.
 - All model-bound traffic passes through the single `dispatchThroughPolicyEngine(request)` chokepoint.
 - Inspect the complete assembled payload: prompt + attachment text + recalled memories + checkpoint context.
