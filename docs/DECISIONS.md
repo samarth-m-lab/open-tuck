@@ -12,8 +12,8 @@ Append decisions with date, context, alternatives, outcome and consequences. Sup
 ## D-002 — MCP is a connected-tool boundary, not a universal gateway
 **Date:** 2026-12-20  
 **Status:** Baseline  
-**Decision:** Product and marketing language must state that OpenVouch governs and logs data accessed or written through connected OpenVouch tools.  
-**Reason:** The host application mediates tool invocation; other prompts, uploads and integrations can bypass OpenVouch.  
+**Decision:** Product and marketing language must state that Open Tuck governs and logs data accessed or written through connected Open Tuck tools.  
+**Reason:** The host application mediates tool invocation; other prompts, uploads and integrations can bypass Open Tuck.  
 **Consequence:** No universal DLP or total AI visibility claims.
 
 ## D-003 — Task packet and lease are separate
@@ -29,3 +29,11 @@ Append decisions with date, context, alternatives, outcome and consequences. Sup
 **Decision:** Treat customer segment, wedge and pricing as hypotheses until interviews, observed use, paid pilots and retention evidence exist.  
 **Reason:** No such validation evidence is present in the supplied brief.  
 **Consequence:** Do not market product-market fit or defensibility as established.
+
+
+## D-005 — Product renamed to Open Tuck
+**Date:** 2026-12-21  
+**Status:** Current  
+**Decision:** The product name is Open Tuck. Product pillars are named Tuck Memory, Tuck Continuity and Tuck Shield.  
+**Reason:** The OpenVouch domain was unavailable; the user secured OpenTuck.com and selected Open Tuck as the product name.  
+**Consequence:** Product-facing documentation uses Open Tuck. The GitHub repository slug may remain `open-vouch` temporarily; rename it separately when repository settings are available. This naming decision does not change the locked architecture, security boundary, MCP tools or product scope.
