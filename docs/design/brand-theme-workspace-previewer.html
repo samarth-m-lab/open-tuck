@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="dark" data-intensity="subtle">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Open Tuck — Brand, Theme &amp; Workspace Previewer</title>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* ==========================================================================
+       OPEN TUCK DESIGN TOKENS
+       Carbon & Zinc Foundation + Cobalt, Indigo & Playful Yellow Triad
+       ========================================================================== */
+    :root,
+    [data-mode="dark"] {
+      /* Monochrome Carbon & Zinc Foundation */
+      --bg-canvas: #0A0B0E;
+      --bg-surface: #141417;
+      --bg-elevated: #18181B;
+      --border-subtle: #27272A;
+      --border-strong: #3F3F46;
+      --text-primary: #FAFAFA;
+      --text-secondary: #A1A1AA;
+      --text-muted: #71717A;
+
+      /* Accent Triad (Dark Mode) */
+      --cobalt: #3B82F6;
+      --cobalt-fg: #FFFFFF;
+      --cobalt-bg: rgba(59, 130, 246, 0.12);
+      --cobalt-border: rgba(59, 130, 246, 0.30);
+
+      --indigo: #6366F1;
+      --indigo-bg: rgba(99, 102, 241, 0.12);
+      --indigo-border: rgba(99, 102, 241, 0.30);
+
+      --yellow: #FACC15;
+      --yellow-bg: rgba(250, 204, 21, 0.12);
+      --yellow-border: rgba(250, 204, 21, 0.32);
+
+      /* Semantic Trust Tokens (Dark Mode) */
+      --emerald: #10B981;
+      --emerald-bg: rgba(16, 185, 129, 0.12);
+      --emerald-border: rgba(16, 185, 129, 0.30);
+
+      --red: #EF4444;
+      --red-bg: rgba(239, 68, 68, 0.12);
+      --red-border: rgba(239, 68, 68, 0.30);
+
+      --unknown: #71717A;
+      --unknown-bg: rgba(113, 113, 122, 0.14);
+      --unknown-border: rgba(113, 113, 122, 0.30);
+    }
+
+    [data-mode="light"] {
+      /* Monochrome Carbon & Zinc Foundation */
+      --bg-canvas: #FAFAFA;
+      --bg-surface: #FFFFFF;
+      --bg-elevated: #F4F4F5;
+      --border-subtle: #E4E4E7;
+      --border-strong: #D4D4D8;
+      --text-primary: #0A0B0E;
+      --text-secondary: #52525B;
+      --text-muted: #71717A;
+
+      /* Accent Triad (Light Mode) */
+      --cobalt: #2563EB;
+      --cobalt-fg: #FFFFFF;
+      --cobalt-bg: rgba(37, 99, 235, 0.09);
+      --cobalt-border: rgba(37, 99, 235, 0.28);
+
+      --indigo: #4F46E5;
+      --indigo-bg: rgba(79, 70, 229, 0.09);
+      --indigo-border: rgba(79, 70, 229, 0.28);
+
+      --yellow: #EAB308;
+      --yellow-bg: rgba(234, 179, 8, 0.12);
+      --yellow-border: rgba(234, 179, 8, 0.36);
+
+      /* Semantic Trust Tokens (Light Mode) */
+      --emerald: #059669;
+      --emerald-bg: rgba(5, 150, 105, 0.09);
+      --emerald-border: rgba(5, 150, 105, 0.28);
+
+      --red: #DC2626;
+      --red-bg: rgba(220, 38, 38, 0.09);
+      --red-border: rgba(220, 38, 38, 0.28);
+
+      --unknown: #71717A;
+      --unknown-bg: rgba(113, 113, 122, 0.10);
+      --unknown-border: rgba(113, 113, 122, 0.26);
+    }
+
+    /* Intensity Mode: Subtle Tint vs Playful Triad */
+    [data-intensity="subtle"] {
+      --primary-btn-bg: var(--text-primary);
+      --primary-btn-fg: var(--bg-canvas);
+      --checkpoint-bg: var(--bg-elevated);
+      --checkpoint-border: var(--border-subtle);
+      --checkpoint-text: var(--text-primary);
+      --active-nav-bg: var(--bg-elevated);
+      --active-nav-border: var(--border-subtle);
+      --active-nav-text: var(--text-primary);
+    }
+
+    [data-intensity="playful"] {
+      --primary-btn-bg: var(--cobalt);
+      --primary-btn-fg: var(--cobalt-fg);
+      --checkpoint-bg: var(--indigo-bg);
+      --checkpoint-border: var(--indigo-border);
+      --checkpoint-text: var(--indigo);
+      --active-nav-bg: var(--cobalt-bg);
+      --active-nav-border: var(--cobalt-border);
+      --active-nav-text: var(--cobalt);
+    }
+
+    /* Base Styling */
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .bg-canvas { background-color: var(--bg-canvas); }
+    .bg-surface { background-color: var(--bg-surface); }
+    .bg-elevated { background-color: var(--bg-elevated); }
+    .border-subtle { border-color: var(--border-subtle); }
+    .border-strong { border-color: var(--border-strong); }
+    .text-primary { color: var(--text-primary); }
+    .text-secondary { color: var(--text-secondary); }
+    .text-muted { color: var(--text-muted); }
+
+    .btn-primary-dyn {
+      background-color: var(--primary-btn-bg);
+      color: var(--primary-btn-fg);
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+    .btn-primary-dyn:hover { opacity: 0.9; }
+
+    .btn-ghost {
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .btn-ghost:hover {
+      border-color: var(--border-strong);
+      background-color: var(--bg-elevated);
+    }
+
+    /* Slide-over Inspector */
+    .inspector-drawer {
+      transform: translateX(100%);
+      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .inspector-drawer.open {
+      transform: translateX(0);
+    }
+
+    /* Toast animation */
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-anim { animation: toastIn 0.18s ease-out; }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ========================================================================
+       1. TOP CONTROL BAR (STICKY)
+       ======================================================================== -->
+  <header class="sticky top-0 z-40 border-b border-subtle backdrop-blur-md" style="background-color: color-mix(in srgb, var(--bg-canvas) 88%, transparent);">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      
+      <!-- Brand Header + Yellow-tinted v0.1 pill -->
+      <div class="flex items-center gap-2.5">
+        <div id="topbar-logo" class="w-6 h-6 flex items-center justify-center shrink-0"></div>
+        <span class="font-semibold text-[16px] tracking-[-0.025em]">Open Tuck</span>
+        <span class="font-mono text-[10.5px] font-semibold px-2 py-0.5 rounded-full" style="background: var(--yellow-bg); color: var(--yellow); border: 1px solid var(--yellow-border);">v0.1</span>
+      </div>
+
+      <!-- Center Controls: Logo Selector + Logo Style + Intensity -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Logo Selector -->
+        <div class="flex items-center p-1 rounded-xl border border-subtle bg-surface gap-0.5" role="tablist" aria-label="Logo selector">
+          <button onclick="setLogo('tucked-fold')" id="logo-btn-tucked-fold" class="px-2.5 py-1 rounded-lg text-[11.5px] font-medium transition-all">Tucked Fold</button>
+          <button onclick="setLogo('open-gate')" id="logo-btn-open-gate" class="px-2.5 py-1 rounded-lg text-[11.5px] font-medium transition-all">Open Gate</button>
+          <button onclick="setLogo('nested-scope')" id="logo-btn-nested-scope" class="px-2.5 py-1 rounded-lg text-[11.5px] font-medium transition-all">Nested Scope</button>
+        </div>
+
+        <!-- Logo Style Toggle (Monochrome vs Yellow Tuck Spark) -->
+        <button onclick="toggleLogoStyle()" id="btn-logo-style" class="btn-ghost inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11.5px] font-medium" title="Toggle Monochrome vs Yellow Tuck Spark">
+          <span id="logo-style-dot" class="w-2 h-2 rounded-full" style="background: var(--yellow);"></span>
+          <span id="logo-style-label">Yellow Tuck Spark</span>
+        </button>
+
+        <!-- Accent Intensity Toggle (Subtle Tint vs Playful Triad) -->
+        <button onclick="toggleIntensity()" id="btn-intensity" class="btn-ghost inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11.5px] font-medium" title="Toggle Subtle Tint vs Playful Triad">
+          <span class="flex items-center -space-x-1">
+            <span class="w-2 h-2 rounded-full" style="background: var(--cobalt);"></span>
+            <span class="w-2 h-2 rounded-full" style="background: var(--indigo);"></span>
+            <span class="w-2 h-2 rounded-full" style="background: var(--yellow);"></span>
+          </span>
+          <span id="intensity-label">Subtle Tint</span>
+        </button>
+
+        <!-- Dark / Light Mode Toggle -->
+        <button onclick="toggleMode()" class="btn-ghost inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11.5px] font-medium" title="Toggle Dark / Light Mode">
+          <span id="mode-icon"></span>
+          <span id="mode-label">Dark</span>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       MAIN CONTENT
+       ======================================================================== -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-11">
+
+    <!-- ======================================================================
+         2. PALETTE & SWATCH STRIP (CLICK TO COPY HEX)
+         ====================================================================== -->
+    <section>
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-3.5">
+        <div>
+          <h2 class="text-xs font-mono uppercase tracking-wider text-muted">01 · Palette &amp; Semantic Trust Strip</h2>
+          <p class="text-xs text-secondary mt-0.5">Carbon &amp; Zinc foundation with Cobalt, Indigo, and a playful Yellow spark. Click any swatch to copy its hex.</p>
+        </div>
+        <span class="font-mono text-[11px] text-muted">Click swatch to copy</span>
+      </div>
+
+      <div id="swatch-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         3. LIVE 2-PANE OPEN TUCK WORKSPACE PREVIEW
+         ====================================================================== -->
+    <section>
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-3.5">
+        <div>
+          <h2 class="text-xs font-mono uppercase tracking-wider text-muted">02 · Live 2-Pane Open Tuck Workspace Preview</h2>
+          <p class="text-xs text-secondary mt-0.5">Calm, tension-free workspace. Trigger the 3 JIT tiers below to preview Cobalt, Indigo, and Yellow tint roles.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="font-mono text-[11px] px-2 py-0.5 rounded-full" style="background: var(--cobalt-bg); color: var(--cobalt); border: 1px solid var(--cobalt-border);">MCP: Connected</span>
+          <span class="font-mono text-[11px] text-muted">127.0.0.1:3141</span>
+        </div>
+      </div>
+
+      <!-- 2-Pane App Shell -->
+      <div class="relative rounded-2xl border border-subtle bg-canvas overflow-hidden flex flex-col md:flex-row min-h-[590px] shadow-2xl">
+        
+        <!-- LEFT RAIL -->
+        <aside class="w-full md:w-[232px] shrink-0 border-b md:border-b-0 md:border-r border-subtle bg-surface flex flex-col justify-between p-3.5 gap-5">
+          <div class="space-y-5">
+            <!-- Brand Header -->
+            <div class="flex items-center justify-between px-1.5 pt-0.5">
+              <div class="flex items-center gap-2">
+                <div id="sidebar-logo" class="w-5 h-5 flex items-center justify-center shrink-0"></div>
+                <span class="font-semibold text-[14.5px] tracking-[-0.02em]">Open Tuck</span>
+              </div>
+              <span class="font-mono text-[10px] px-1.5 py-0.5 rounded" style="background: var(--yellow-bg); color: var(--yellow);">tucked</span>
+            </div>
+
+            <!-- Navigation -->
+            <nav class="space-y-0.5" aria-label="Workspace navigation">
+              <button class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors" style="background: var(--active-nav-bg); color: var(--active-nav-text); border: 1px solid var(--active-nav-border);">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                Chat
+              </button>
+              <button class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-secondary hover:text-primary hover:bg-elevated transition-colors">
+                <svg class="w-3.5 h-3.5 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><line x1="3" y1="12" x2="9" y2="12"/><line x1="15" y1="12" x2="21" y2="12"/></svg>
+                Memory &amp; Handoffs
+              </button>
+              <button class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-secondary hover:text-primary hover:bg-elevated transition-colors">
+                <svg class="w-3.5 h-3.5 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                Privacy Centre
+              </button>
+              <button class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-secondary hover:text-primary hover:bg-elevated transition-colors">
+                <svg class="w-3.5 h-3.5 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                Activity
+              </button>
+            </nav>
+
+            <!-- Isolated Project Switcher -->
+            <div class="pt-3 border-t border-subtle">
+              <div class="px-2 mb-1.5 text-[10px] font-mono uppercase tracking-wider text-muted">Isolated Projects</div>
+              <div class="space-y-1">
+                <button onclick="selectProject('Client: Acme', 'v7')" id="proj-acme" class="proj-item w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium bg-elevated text-primary border border-subtle text-left">
+                  <span class="truncate">Client: Acme</span>
+                  <span class="font-mono text-[10px] px-1.5 py-0.5 rounded" style="background: var(--indigo-bg); color: var(--indigo);">v7</span>
+                </button>
+                <button onclick="selectProject('Open Tuck Core', 'v3')" id="proj-core" class="proj-item w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium text-secondary hover:text-primary hover:bg-elevated transition-colors text-left">
+                  <span class="truncate">Open Tuck Core</span>
+                  <span class="font-mono text-[10px] text-muted">v3</span>
+                </button>
+                <button onclick="selectProject('Research', 'v1')" id="proj-research" class="proj-item w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium text-secondary hover:text-primary hover:bg-elevated transition-colors text-left">
+                  <span class="truncate">Research</span>
+                  <span class="font-mono text-[10px] text-muted">v1</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Unmistakable Bottom Destination Pill -->
+          <div class="pt-3 border-t border-subtle">
+            <div id="dest-pill" class="p-2.5 rounded-xl flex items-start gap-2.5 transition-all">
+              <span id="dest-dot" class="w-2 h-2 rounded-full mt-1 shrink-0"></span>
+              <div class="min-w-0 flex-1">
+                <div id="dest-title" class="text-xs font-semibold truncate">On-Device · Ollama</div>
+                <div id="dest-sub" class="text-[10.5px] text-secondary mt-0.5">Stays on your laptop</div>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- MAIN CALM CHAT CANVAS -->
+        <div class="flex-1 flex flex-col min-w-0 bg-canvas relative">
+          
+          <!-- Workspace Topbar -->
+          <div class="px-4 sm:px-5 py-3 border-b border-subtle bg-surface flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span id="active-project-name" class="font-semibold text-sm truncate">Client: Acme</span>
+              <span class="font-mono text-[10.5px] px-2 py-0.5 rounded-full" style="background: var(--indigo-bg); color: var(--indigo); border: 1px solid var(--indigo-border);">@reviewer</span>
+              <span class="hidden sm:inline-flex font-mono text-[10.5px] px-2 py-0.5 rounded-full" style="background: var(--unknown-bg); color: var(--unknown); border: 1px solid var(--unknown-border);">Retention: Not verified</span>
+            </div>
+
+            <button onclick="toggleInspector(true)" class="btn-ghost inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium">
+              <svg class="w-3.5 h-3.5" style="color: var(--cobalt);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              Inspector
+            </button>
+          </div>
+
+          <!-- Active Indigo Continuity Checkpoint Banner -->
+          <div class="px-4 sm:px-5 py-2.5 border-b border-subtle flex flex-wrap items-center justify-between gap-2 transition-colors" style="background: var(--checkpoint-bg); border-color: var(--checkpoint-border);">
+            <div class="flex items-center gap-2 text-xs min-w-0">
+              <span class="inline-flex items-center gap-1 font-mono text-[10.5px] font-semibold px-2 py-0.5 rounded-md shrink-0" style="background: var(--indigo-bg); color: var(--indigo); border: 1px solid var(--indigo-border);">
+                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><line x1="3" y1="12" x2="9" y2="12"/><line x1="15" y1="12" x2="21" y2="12"/></svg>
+                Checkpoint v7
+              </span>
+              <span class="font-medium truncate">Acme Q4 Review · Resumed from Cursor</span>
+            </div>
+            <span class="font-mono text-[10.5px] text-secondary">Context <span style="color: var(--yellow);">tucked safely</span></span>
+          </div>
+
+          <!-- Chat Thread -->
+          <div id="chat-thread" class="flex-1 p-5 space-y-5 overflow-y-auto">
+            <!-- Rendered dynamically by JS -->
+          </div>
+
+          <!-- Bottom Composer + Inline Tier 3 JIT Gate -->
+          <div class="p-4 sm:p-5 border-t border-subtle bg-surface space-y-3">
+            
+            <!-- TIER 3 JIT GATE CARD -->
+            <div id="jit-gate-card" class="hidden rounded-xl border bg-elevated overflow-hidden shadow-lg" style="border-color: var(--yellow-border);">
+              <div class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b" style="background: var(--yellow-bg); border-color: var(--yellow-border);">
+                <div>
+                  <div class="flex items-center gap-2 text-xs font-semibold">
+                    <svg class="w-4 h-4 shrink-0" style="color: var(--yellow);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    <span>Before this leaves your device</span>
+                  </div>
+                  <div class="text-[11px] text-secondary mt-0.5">Caught an <span class="font-medium text-primary">‘oh… tuck’</span> moment before it left your laptop.</div>
+                </div>
+                <span class="font-mono text-[10px] font-semibold px-2 py-0.5 rounded-full bg-canvas" style="color: var(--yellow); border: 1px solid var(--yellow-border);">Tier 3 · JIT Gate</span>
+              </div>
+
+              <div class="p-4 space-y-2.5 text-xs">
+                <div class="grid grid-cols-[56px_1fr] gap-2 items-baseline">
+                  <span class="font-mono text-[10px] font-semibold text-muted tracking-wider">WHAT</span>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="font-medium">1 personal name</span>
+                    <code class="font-mono text-[11px] px-1.5 py-0.5 rounded" style="background: var(--yellow-bg); color: var(--yellow);">("Rohan Verma")</code>
+                    <span class="text-muted">·</span>
+                    <span class="font-medium">1 API key</span>
+                    <code class="font-mono text-[11px] px-1.5 py-0.5 rounded" style="background: var(--red-bg); color: var(--red);">(sk-live-••••91f2)</code>
+                  </div>
+                </div>
+                <div class="grid grid-cols-[56px_1fr] gap-2 items-baseline">
+                  <span class="font-mono text-[10px] font-semibold text-muted tracking-wider">WHERE</span>
+                  <div>
+                    <span class="font-semibold" style="color: var(--yellow);">External Cloud · Anthropic Claude</span>
+                    <span class="text-secondary"> (leaves your laptop)</span>
+                  </div>
+                </div>
+                <div class="grid grid-cols-[56px_1fr] gap-2 items-baseline">
+                  <span class="font-mono text-[10px] font-semibold text-muted tracking-wider">HOW</span>
+                  <div class="text-secondary">API key blocked (stripped locally) · Name set to <span class="font-mono text-[11px] text-primary">"Ask me"</span></div>
+                </div>
+              </div>
+
+              <!-- Footer: Remember Checkbox + Equal-weight Buttons -->
+              <div class="px-4 py-3 border-t border-subtle bg-surface flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <label class="inline-flex items-center gap-2 text-[11.5px] text-secondary cursor-pointer select-none">
+                  <input type="checkbox" id="jit-remember" class="rounded w-3.5 h-3.5" style="accent-color: var(--cobalt);" />
+                  <span>Remember choice for <strong class="text-primary font-medium">Acme &rarr; Claude</strong></span>
+                </label>
+
+                <div class="flex items-center flex-wrap gap-2">
+                  <button onclick="resolveJit('cancel')" class="btn-ghost px-3 py-1.5 rounded-lg text-xs font-medium">Cancel</button>
+                  <button onclick="resolveJit('mask')" class="btn-primary-dyn px-3 py-1.5 rounded-lg text-xs font-medium">Mask Name &amp; Send</button>
+                  <button onclick="resolveJit('once')" class="px-3 py-1.5 rounded-lg text-xs font-medium transition-opacity hover:opacity-90" style="background: var(--yellow-bg); color: var(--yellow); border: 1px solid var(--yellow-border);">Allow Name Once</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3 Clickable JIT Tier Demo Buttons -->
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-[10.5px] text-muted mr-1">Demo Triggers:</span>
+              <button onclick="triggerTier(1)" id="demo-tier-1" class="px-2.5 py-1.5 rounded-lg text-[11.5px] font-medium border border-subtle bg-elevated hover:border-strong transition-all">
+                Tier 1: Clean Local
+              </button>
+              <button onclick="triggerTier(2)" id="demo-tier-2" class="px-2.5 py-1.5 rounded-lg text-[11.5px] font-medium border border-subtle bg-elevated hover:border-strong transition-all">
+                Tier 2: Auto-Mask Email
+              </button>
+              <button onclick="triggerTier(3)" id="demo-tier-3" class="px-2.5 py-1.5 rounded-lg text-[11.5px] font-medium border border-subtle bg-elevated hover:border-strong transition-all">
+                Tier 3: Name + API Key (JIT Gate)
+              </button>
+            </div>
+
+            <!-- Input Bar -->
+            <div class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-subtle bg-elevated">
+              <input type="text" readonly value="Message Client: Acme... (Protected by dispatchThroughPolicyEngine)" class="flex-1 bg-transparent text-xs text-muted focus:outline-none cursor-default" />
+              <button onclick="triggerTier(1)" class="btn-primary-dyn px-3 py-1 rounded-lg text-xs font-medium">Send</button>
+            </div>
+          </div>
+
+          <!-- COLLAPSED SLIDE-OVER PAYLOAD INSPECTOR -->
+          <div id="inspector-drawer" class="inspector-drawer absolute top-0 right-0 bottom-0 w-full sm:w-[350px] bg-surface border-l border-strong shadow-2xl z-20 flex flex-col">
+            <div class="px-4 py-3.5 border-b border-subtle flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <svg class="w-4 h-4" style="color: var(--cobalt);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span class="text-xs font-semibold">Payload Diff Inspector</span>
+              </div>
+              <button onclick="toggleInspector(false)" class="w-6 h-6 rounded-md border border-subtle bg-elevated flex items-center justify-center text-secondary hover:text-primary">&times;</button>
+            </div>
+
+            <div class="flex-1 p-4 space-y-4 overflow-y-auto text-xs">
+              <!-- Matched Policy Rule -->
+              <div class="p-3 rounded-xl border border-subtle bg-elevated space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="font-mono text-[10px] uppercase tracking-wider text-muted">Matched Policy Rule</span>
+                  <span class="font-mono text-[10px] px-2 py-0.5 rounded-full" style="background: var(--cobalt-bg); color: var(--cobalt);">Client: Acme → Cloud</span>
+                </div>
+                <div class="text-secondary leading-relaxed">
+                  <code class="font-mono text-[11px] text-primary">secrets: BLOCK</code> ·
+                  <code class="font-mono text-[11px] text-primary">email: REDACT</code> ·
+                  <code class="font-mono text-[11px] text-primary">names: ASK</code>
+                </div>
+              </div>
+
+              <!-- Detector Basis & Confidence -->
+              <div class="p-3 rounded-xl border bg-elevated space-y-2" style="border-color: var(--yellow-border);">
+                <div class="font-mono text-[10px] uppercase tracking-wider text-muted">Detector Basis &amp; Confidence</div>
+                <div class="flex items-center justify-between text-[11.5px]">
+                  <span>API Key (<code class="font-mono">sk-live-…</code>)</span>
+                  <span class="font-mono text-[10px] px-1.5 py-0.5 rounded" style="background: var(--red-bg); color: var(--red);">Regex+Entropy · High</span>
+                </div>
+                <div class="flex items-center justify-between text-[11.5px]">
+                  <span>Email (<code class="font-mono">john.doe@…</code>)</span>
+                  <span class="font-mono text-[10px] px-1.5 py-0.5 rounded" style="background: var(--yellow-bg); color: var(--yellow);">Pattern · High</span>
+                </div>
+                <div class="flex items-center justify-between text-[11.5px]">
+                  <span>Name (<code class="font-mono">Rohan Verma</code>)</span>
+                  <span class="font-mono text-[10px] px-1.5 py-0.5 rounded" style="background: var(--yellow-bg); color: var(--yellow);">Heuristic · Review</span>
+                </div>
+              </div>
+
+              <!-- Exact Outgoing Text Diff -->
+              <div class="space-y-1.5">
+                <div class="font-mono text-[10px] uppercase tracking-wider text-muted">Exact Outgoing Payload (JetBrains Mono)</div>
+                <div class="p-3 rounded-xl border border-subtle bg-canvas font-mono text-[11px] leading-relaxed text-secondary">
+                  Prepare Q4 handoff for <span class="px-1 py-0.5 rounded font-semibold" style="background: var(--yellow-bg); color: var(--yellow);">[NAME_1]</span> (<span class="px-1 py-0.5 rounded font-semibold" style="background: var(--yellow-bg); color: var(--yellow);">[EMAIL_1]</span>) and verify staging key <span class="px-1 py-0.5 rounded font-semibold" style="background: var(--red-bg); color: var(--red);">[STRIPPED_SECRET]</span>.
+                </div>
+              </div>
+
+              <!-- Verified Hash Receipt -->
+              <div class="p-3 rounded-xl border bg-elevated space-y-1" style="border-color: var(--emerald-border);">
+                <div class="flex items-center justify-between">
+                  <span class="font-mono text-[10px] uppercase tracking-wider text-muted">Audit Ledger Receipt</span>
+                  <span class="font-mono text-[10px]" style="color: var(--emerald);">Verified</span>
+                </div>
+                <div class="font-mono text-[11px] text-primary">sha256: 7e2a9c41f08b3d…</div>
+                <div class="text-[11px] text-muted">Raw blocked secrets are never persisted.</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         4. LOGO SCALE & FAVICON STRESS TEST (DARK & LIGHT SIDE BY SIDE)
+         ====================================================================== -->
+    <section>
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-3.5">
+        <div>
+          <h2 class="text-xs font-mono uppercase tracking-wider text-muted">03 · Logo Scale &amp; Favicon Stress Test</h2>
+          <p class="text-xs text-secondary mt-0.5">Judge <strong id="stress-logo-label" class="text-primary font-medium">The Tucked Fold</strong> at 48px, 24px, and 16px inside realistic Dark and Light browser tabs.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        
+        <!-- Dark Browser Card -->
+        <div class="rounded-2xl border p-5 space-y-5" style="background-color: #0A0B0E; border-color: #27272A; color: #FAFAFA;">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[11px] uppercase tracking-wider" style="color: #A1A1AA;">Dark Mode · #0A0B0E</span>
+            <div class="flex items-center gap-2">
+              <div class="stress-slot w-5 h-5"></div>
+              <span class="font-semibold text-sm tracking-[-0.02em]">Open Tuck</span>
+            </div>
+          </div>
+
+          <div class="py-5 px-4 rounded-xl border flex items-end justify-around gap-4" style="background-color: #141417; border-color: #27272A;">
+            <div class="flex flex-col items-center gap-2">
+              <div class="stress-slot w-12 h-12"></div>
+              <span class="font-mono text-[10px]" style="color: #A1A1AA;">48px</span>
+            </div>
+            <div class="flex flex-col items-center gap-2">
+              <div class="stress-slot w-6 h-6"></div>
+              <span class="font-mono text-[10px]" style="color: #A1A1AA;">24px</span>
+            </div>
+            <div class="flex flex-col items-center gap-2">
+              <div class="stress-slot w-4 h-4"></div>
+              <span class="font-mono text-[10px]" style="color: #A1A1AA;">16px</span>
+            </div>
+          </div>
+
+          <!-- Realistic Dark Browser Tab -->
+          <div class="rounded-xl border overflow-hidden" style="background-color: #141417; border-color: #27272A;">
+            <div class="px-3 pt-2 flex items-center gap-2" style="background-color: #0A0B0E;">
+              <div class="flex items-center gap-1.5 mr-2 pb-2">
+                <span class="w-2.5 h-2.5 rounded-full" style="background-color: #27272A;"></span>
+                <span class="w-2.5 h-2.5 rounded-full" style="background-color: #27272A;"></span>
+                <span class="w-2.5 h-2.5 rounded-full" style="background-color: #27272A;"></span>
+              </div>
+              <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-t-lg border-t border-x text-[11px] font-mono" style="background-color: #141417; border-color: #27272A; color: #FAFAFA;">
+                <div class="stress-slot w-4 h-4 shrink-0"></div>
+                <span class="truncate">opentuck.com · Workspace</span>
+              </div>
+            </div>
+            <div class="h-2" style="background-color: #141417;"></div>
+          </div>
+        </div>
+
+        <!-- Light Browser Card -->
+        <div class="rounded-2xl border p-5 space-y-5" style="background-color: #FAFAFA; border-color: #E4E4E7; color: #0A0B0E;">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[11px] uppercase tracking-wider" style="color: #52525B;">Light Mode · #FAFAFA</span>
+            <div class="flex items-center gap-2">
+              <div class="stress-slot w-5 h-5"></div>
+              <span class="font-semibold text-sm tracking-[-0.02em]">Open Tuck</span>
+            </div>
+          </div>
+
+          <div class="py-5 px-4 rounded-xl border flex items-end justify-around gap-4" style="background-color: #FFFFFF; border-color: #E4E4E7;">
+            <div class="flex flex-col items-center gap-2">
+              <div class="stress-slot w-12 h-12"></div>
+              <span class="font-mono text-[10px]" style="color: #52525B;">48px</span>
+            </div>
+            <div class="flex flex-col items-center gap-2">
+              <div class="stress-slot w-6 h-6"></div>
+              <span class="font-mono text-[10px]" style="color: #52525B;">24px</span>
+            </div>
+            <div class="flex flex-col items-center gap-2">
+              <div class="stress-slot w-4 h-4"></div>
+              <span class="font-mono text-[10px]" style="color: #52525B;">16px</span>
+            </div>
+          </div>
+
+          <!-- Realistic Light Browser Tab -->
+          <div class="rounded-xl border overflow-hidden" style="background-color: #FFFFFF; border-color: #E4E4E7;">
+            <div class="px-3 pt-2 flex items-center gap-2" style="background-color: #F4F4F5;">
+              <div class="flex items-center gap-1.5 mr-2 pb-2">
+                <span class="w-2.5 h-2.5 rounded-full" style="background-color: #D4D4D8;"></span>
+                <span class="w-2.5 h-2.5 rounded-full" style="background-color: #D4D4D8;"></span>
+                <span class="w-2.5 h-2.5 rounded-full" style="background-color: #D4D4D8;"></span>
+              </div>
+              <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-t-lg border-t border-x text-[11px] font-mono" style="background-color: #FFFFFF; border-color: #E4E4E7; color: #0A0B0E;">
+                <div class="stress-slot w-4 h-4 shrink-0"></div>
+                <span class="truncate">opentuck.com · Workspace</span>
+              </div>
+            </div>
+            <div class="h-2" style="background-color: #FFFFFF;"></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         5. DEVELOPER HANDOFF PANEL
+         ====================================================================== -->
+    <section>
+      <div class="rounded-2xl border border-subtle bg-surface p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-semibold">Developer Handoff</h2>
+            <span class="font-mono text-[10.5px] px-2 py-0.5 rounded-full" style="background: var(--cobalt-bg); color: var(--cobalt);">Ready for Antigravity</span>
+          </div>
+          <p class="text-xs text-secondary">Export clean CSS custom properties (Dark &amp; Light) matching your active intensity setting, or grab the active 24×24 SVG mark.</p>
+        </div>
+
+        <div class="flex items-center flex-wrap gap-2.5 shrink-0">
+          <button onclick="copyActiveSvg()" class="btn-ghost inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium">
+            <svg class="w-3.5 h-3.5 text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            Copy Active SVG
+          </button>
+          <button onclick="copyTokensCss()" class="btn-primary-dyn inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-medium">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Copy tokens.css
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /* ========================================================================
+       STATE
+       ======================================================================== */
+    let activeMode = 'dark';         // 'dark' | 'light'
+    let activeIntensity = 'subtle';  // 'subtle' | 'playful'
+    let activeLogoStyle = 'yellow';  // 'yellow' | 'mono'
+    let activeLogoId = 'tucked-fold';// 'tucked-fold' | 'open-gate' | 'nested-scope'
+    let activeTier = 3;              // 1 | 2 | 3
+
+    /* ========================================================================
+       SVG GENERATOR (SUPPORTS MONOCHROME MARK VS YELLOW TUCK SPARK)
+       ======================================================================== */
+    const LOGO_NAMES = {
+      'tucked-fold': 'The Tucked Fold',
+      'open-gate': 'The Open Gate',
+      'nested-scope': 'The Nested Scope'
+    };
+
+    function getLogoSvg(id, isYellowSpark) {
+      const sparkColor = isYellowSpark ? '#FACC15' : 'currentColor';
+      if (id === 'tucked-fold') {
+        return `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+  <path d="M4 7C4 5.34315 5.34315 4 7 4H14.2L20 9.8V17C20 18.6569 18.6569 20 17 20H7C5.34315 20 4 18.6569 4 17V7Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M14 4.2L19.8 10H15.5C14.6716 10 14 9.32843 14 8.5V4.2Z" fill="${sparkColor}"/>
+  <path d="M14 4.2V8.5C14 9.32843 14.6716 10 15.5 10H19.8" stroke="${sparkColor}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="7.75" y="13.75" width="8.5" height="2.25" rx="1.125" fill="currentColor"/>
+</svg>`;
+      }
+      if (id === 'open-gate') {
+        return `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+  <path d="M9 4.5H6C4.89543 4.5 4 5.39543 4 6.5V17.5C4 18.6046 4.89543 19.5 6 19.5H9" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M15 4.5H18C19.1046 4.5 20 5.39543 20 6.5V17.5C20 18.6046 19.1046 19.5 18 19.5H15" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="10.75" y="6.5" width="2.5" height="11" rx="1.25" fill="${sparkColor}"/>
+</svg>`;
+      }
+      return `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+  <path d="M14.5 4H7C5.34315 4 4 5.34315 4 7V17C4 18.6569 5.34315 20 7 20H17C18.6569 20 20 18.6569 20 17V9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="8.5" y="8.5" width="7" height="7" rx="1.75" fill="${sparkColor}"/>
+</svg>`;
+    }
+
+    /* ========================================================================
+       CONTROL BAR HANDLERS
+       ======================================================================== */
+    function renderLogos() {
+      const svg = getLogoSvg(activeLogoId, activeLogoStyle === 'yellow');
+      document.getElementById('topbar-logo').innerHTML = svg;
+      document.getElementById('sidebar-logo').innerHTML = svg;
+      document.getElementById('stress-logo-label').textContent = LOGO_NAMES[activeLogoId];
+
+      document.querySelectorAll('.stress-slot').forEach(el => {
+        el.innerHTML = svg;
+      });
+
+      ['tucked-fold', 'open-gate', 'nested-scope'].forEach(id => {
+        const btn = document.getElementById('logo-btn-' + id);
+        if (id === activeLogoId) {
+          btn.style.backgroundColor = 'var(--primary-btn-bg)';
+          btn.style.color = 'var(--primary-btn-fg)';
+        } else {
+          btn.style.backgroundColor = 'transparent';
+          btn.style.color = 'var(--text-secondary)';
+        }
+      });
+
+      const dot = document.getElementById('logo-style-dot');
+      const label = document.getElementById('logo-style-label');
+      if (activeLogoStyle === 'yellow') {
+        dot.style.background = 'var(--yellow)';
+        label.textContent = 'Yellow Tuck Spark';
+      } else {
+        dot.style.background = 'var(--text-primary)';
+        label.textContent = 'Monochrome Mark';
+      }
+    }
+
+    function setLogo(id) {
+      activeLogoId = id;
+      renderLogos();
+    }
+
+    function toggleLogoStyle() {
+      activeLogoStyle = activeLogoStyle === 'yellow' ? 'mono' : 'yellow';
+      renderLogos();
+    }
+
+    function toggleIntensity() {
+      activeIntensity = activeIntensity === 'subtle' ? 'playful' : 'subtle';
+      document.documentElement.setAttribute('data-intensity', activeIntensity);
+      document.getElementById('intensity-label').textContent = activeIntensity === 'subtle' ? 'Subtle Tint' : 'Playful Triad';
+      renderLogos();
+    }
+
+    function toggleMode() {
+      activeMode = activeMode === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-mode', activeMode);
+      updateModeUI();
+      renderSwatches();
+      renderLogos();
+    }
+
+    function updateModeUI() {
+      const iconEl = document.getElementById('mode-icon');
+      const labelEl = document.getElementById('mode-label');
+      if (activeMode === 'dark') {
+        iconEl.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+        labelEl.textContent = 'Dark';
+      } else {
+        iconEl.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
+        labelEl.textContent = 'Light';
+      }
+    }
+
+    /* ========================================================================
+       SWATCH STRIP (CLICK TO COPY HEX)
+       ======================================================================== */
+    function renderSwatches() {
+      const isDark = activeMode === 'dark';
+      const swatches = [
+        { name: 'Carbon',         role: 'Canvas',      hex: isDark ? '#0A0B0E' : '#FAFAFA' },
+        { name: 'Zinc',           role: 'Surface',     hex: isDark ? '#141417' : '#FFFFFF' },
+        { name: 'Cobalt',         role: 'Interactive', hex: isDark ? '#3B82F6' : '#2563EB' },
+        { name: 'Indigo',         role: 'Continuity',  hex: isDark ? '#6366F1' : '#4F46E5' },
+        { name: 'Playful Yellow', role: 'Tuck Spark',  hex: isDark ? '#FACC15' : '#EAB308' },
+        { name: 'Emerald',        role: 'On-Device',   hex: isDark ? '#10B981' : '#059669' },
+        { name: 'Red',            role: 'Hard Block',  hex: isDark ? '#EF4444' : '#DC2626' }
+      ];
+
+      document.getElementById('swatch-grid').innerHTML = swatches.map(s => `
+        <button onclick="copyHex('${s.hex}', '${s.name}')" class="group rounded-xl border border-subtle bg-surface p-2.5 text-left hover:border-strong transition-all flex flex-col gap-2">
+          <div class="h-9 w-full rounded-lg border border-subtle transition-transform group-hover:scale-[1.02]" style="background-color: ${s.hex};"></div>
+          <div>
+            <div class="text-xs font-semibold truncate">${s.name}</div>
+            <div class="flex items-center justify-between mt-0.5">
+              <span class="text-[10px] text-muted">${s.role}</span>
+              <span class="font-mono text-[10.5px] text-secondary">${s.hex}</span>
+            </div>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    /* ========================================================================
+       WORKSPACE 3-TIER JIT LOGIC
+       ======================================================================== */
+    function triggerTier(tier) {
+      activeTier = tier;
+
+      // Highlight active demo trigger button
+      [1, 2, 3].forEach(t => {
+        const btn = document.getElementById('demo-tier-' + t);
+        if (t === tier) {
+          btn.style.borderColor = t === 1 ? 'var(--emerald-border)' : 'var(--yellow-border)';
+          btn.style.backgroundColor = t === 1 ? 'var(--emerald-bg)' : 'var(--yellow-bg)';
+          btn.style.color = t === 1 ? 'var(--emerald)' : 'var(--yellow)';
+        } else {
+          btn.style.borderColor = 'var(--border-subtle)';
+          btn.style.backgroundColor = 'var(--bg-elevated)';
+          btn.style.color = 'var(--text-primary)';
+        }
+      });
+
+      // Update Destination Pill
+      const pill = document.getElementById('dest-pill');
+      const dot = document.getElementById('dest-dot');
+      const title = document.getElementById('dest-title');
+      const sub = document.getElementById('dest-sub');
+
+      if (tier === 1) {
+        pill.style.background = 'var(--emerald-bg)';
+        pill.style.border = '1px solid var(--emerald-border)';
+        dot.style.background = 'var(--emerald)';
+        title.textContent = 'On-Device · Ollama';
+        sub.textContent = 'Stays on your laptop';
+      } else {
+        pill.style.background = 'var(--yellow-bg)';
+        pill.style.border = '1px solid var(--yellow-border)';
+        dot.style.background = 'var(--yellow)';
+        title.textContent = 'External Cloud · Claude';
+        sub.textContent = 'Leaves device';
+      }
+
+      // Toggle Tier 3 JIT Gate Card
+      document.getElementById('jit-gate-card').classList.toggle('hidden', tier !== 3);
+
+      // Render Thread
+      const thread = document.getElementById('chat-thread');
+      if (tier === 1) {
+        thread.innerHTML = `
+          <div class="flex gap-3 max-w-2xl">
+            <div class="w-7 h-7 rounded-lg border border-subtle bg-surface flex items-center justify-center text-[11px] font-semibold shrink-0 mt-0.5">U</div>
+            <div class="space-y-1.5 min-w-0">
+              <div class="flex items-center gap-2 text-xs">
+                <span class="font-semibold">You</span>
+                <span class="font-mono text-[10.5px] text-muted">11:38</span>
+              </div>
+              <div class="p-3.5 rounded-xl border border-subtle bg-surface text-[13px] leading-relaxed">
+                Summarize the two open NIST CSF 2.0 MFA exceptions from Checkpoint v7.
+              </div>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono" style="background: var(--emerald-bg); color: var(--emerald); border: 1px solid var(--emerald-border);">
+                <span class="w-1.5 h-1.5 rounded-full" style="background: var(--emerald);"></span>
+                Stayed on device · Ollama
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-3 max-w-2xl">
+            <div class="w-7 h-7 rounded-lg border border-subtle bg-elevated flex items-center justify-center text-[11px] font-mono font-semibold shrink-0 mt-0.5">OT</div>
+            <div class="space-y-1.5 min-w-0">
+              <div class="flex items-center gap-2 text-xs">
+                <span class="font-semibold">Ollama (Llama 3.3)</span>
+                <span class="font-mono text-[10.5px] text-muted">11:38</span>
+              </div>
+              <div class="p-3.5 rounded-xl border border-subtle bg-surface text-[13px] leading-relaxed text-secondary">
+                From <strong class="text-primary font-medium">Checkpoint v7</strong>: 12 of 14 controls are verified. Two staging hosts (<code class="font-mono text-xs text-primary">staging-db-01</code>, <code class="font-mono text-xs text-primary">staging-db-02</code>) still require hardware-key MFA before sign-off.
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (tier === 2) {
+        thread.innerHTML = `
+          <div class="flex gap-3 max-w-2xl">
+            <div class="w-7 h-7 rounded-lg border border-subtle bg-surface flex items-center justify-center text-[11px] font-semibold shrink-0 mt-0.5">U</div>
+            <div class="space-y-1.5 min-w-0">
+              <div class="flex items-center gap-2 text-xs">
+                <span class="font-semibold">You</span>
+                <span class="font-mono text-[10.5px] text-muted">11:41</span>
+              </div>
+              <div class="p-3.5 rounded-xl border border-subtle bg-surface text-[13px] leading-relaxed">
+                Draft a concise status update for <code class="font-mono text-xs">john.doe@acme.com</code> covering our Q4 access-control review.
+              </div>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono" style="background: var(--yellow-bg); color: var(--yellow); border: 1px solid var(--yellow-border);">
+                <span class="w-1.5 h-1.5 rounded-full" style="background: var(--yellow);"></span>
+                Masked 1 email before sending to Claude ·
+                <button onclick="toggleInspector(true)" class="underline underline-offset-2 font-semibold hover:opacity-80">[Inspect]</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-3 max-w-2xl">
+            <div class="w-7 h-7 rounded-lg border border-subtle bg-elevated flex items-center justify-center text-[11px] font-mono font-semibold shrink-0 mt-0.5">CL</div>
+            <div class="space-y-1.5 min-w-0">
+              <div class="flex items-center gap-2 text-xs">
+                <span class="font-semibold">Anthropic Claude</span>
+                <span class="font-mono text-[10.5px] text-muted">11:41</span>
+              </div>
+              <div class="p-3.5 rounded-xl border border-subtle bg-surface text-[13px] leading-relaxed text-secondary">
+                Here is your status update for <code class="font-mono text-xs text-primary">[EMAIL_1]</code> summarizing the 12 verified controls and the two remaining staging MFA exceptions.
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        thread.innerHTML = `
+          <div class="flex gap-3 max-w-2xl">
+            <div class="w-7 h-7 rounded-lg border border-subtle bg-surface flex items-center justify-center text-[11px] font-semibold shrink-0 mt-0.5">U</div>
+            <div class="space-y-1.5 min-w-0">
+              <div class="flex items-center gap-2 text-xs">
+                <span class="font-semibold">You</span>
+                <span class="font-mono text-[10.5px] text-muted">Paused by JIT Gate</span>
+              </div>
+              <div class="p-3.5 rounded-xl border border-subtle bg-surface text-[13px] leading-relaxed">
+                Prepare the handoff note for <span class="font-medium">Rohan Verma</span> and check whether staging key <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-elevated">sk-live-••••91f2</code> was rotated in the audit repo.
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function resolveJit(action) {
+      const remembered = document.getElementById('jit-remember').checked;
+      if (action === 'cancel') {
+        showToast('Cancelled — nothing left your device.');
+      } else if (action === 'mask') {
+        showToast('API key stripped, Name masked → [NAME_1], sent to Claude.' + (remembered ? ' Rule saved.' : ''));
+      } else {
+        showToast('API key stripped, Name allowed once, SHA-256 receipt logged.' + (remembered ? ' Rule saved.' : ''));
+      }
+    }
+
+    function selectProject(name, ver) {
+      document.getElementById('active-project-name').textContent = name;
+      showToast(`Switched isolated scope to ${name} (${ver})`);
+    }
+
+    function toggleInspector(open) {
+      document.getElementById('inspector-drawer').classList.toggle('open', open);
+    }
+
+    /* ========================================================================
+       CLIPBOARD & TOAST UTILITIES (IFRAME-SAFE)
+       ======================================================================== */
+    function copyText(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'toast-anim pointer-events-auto px-3.5 py-2.5 rounded-xl border border-strong bg-surface text-xs font-medium shadow-xl flex items-center gap-2';
+      el.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0" style="background: var(--yellow);"></span><span>${message}</span>`;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    function copyHex(hex, name) {
+      copyText(hex);
+      showToast(`Copied ${name} (${hex})`);
+    }
+
+    function copyActiveSvg() {
+      const svg = getLogoSvg(activeLogoId, activeLogoStyle === 'yellow');
+      copyText(svg);
+      showToast(`Copied ${LOGO_NAMES[activeLogoId]} SVG (${activeLogoStyle === 'yellow' ? 'Yellow Tuck Spark' : 'Monochrome'})`);
+    }
+
+    function copyTokensCss() {
+      const css = `/* Open Tuck — Carbon & Zinc + Cobalt, Indigo & Playful Yellow (${activeIntensity} intensity) */
+:root, [data-mode="dark"] {
+  --bg-canvas: #0A0B0E;
+  --bg-surface: #141417;
+  --bg-elevated: #18181B;
+  --border-subtle: #27272A;
+  --border-strong: #3F3F46;
+  --text-primary: #FAFAFA;
+  --text-secondary: #A1A1AA;
+  --text-muted: #71717A;
+  --cobalt: #3B82F6;
+  --indigo: #6366F1;
+  --yellow: #FACC15;
+  --yellow-bg: rgba(250, 204, 21, 0.12);
+  --emerald: #10B981;
+  --red: #EF4444;
+  --unknown: #71717A;
+  --primary-btn-bg: ${activeIntensity === 'playful' ? '#3B82F6' : '#FAFAFA'};
+  --primary-btn-fg: ${activeIntensity === 'playful' ? '#FFFFFF' : '#0A0B0E'};
+}
+
+[data-mode="light"] {
