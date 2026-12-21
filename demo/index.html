@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Open Tuck — Private AI Memory &amp; Continuity Demo</title>
   <meta name="description" content="Try Open Tuck directly in your browser. Keep project context separate, hide sensitive data before it leaves your device, and switch between AI tools without copying and pasting." />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2318181b'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700' font-size='14'>OT</text></svg>" />
+  <link rel="icon" type="image/png" href="/opentuck-favicon.png" />
   <style>
     :root {
       --bg: #f6f6f3;
@@ -77,9 +77,14 @@
     .btn.chip.active { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
     .topbar { padding: 12px 16px; }
     .logo {
-      width: 34px; height: 34px; border-radius: 11px;
-      background: var(--primary); color: var(--primary-fg);
-      display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex-shrink: 0;
+      width: 34px; height: 34px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .logo img { display: block; width: 34px; height: 34px; object-fit: contain; }
+    .logo .logo-light { display: none; }
+    @media (prefers-color-scheme: light) {
+      .logo .logo-dark { display: none; }
+      .logo .logo-light { display: block; }
     }
     .demo-banner {
       padding: 9px 14px; font-size: 12px; display: flex; flex-wrap: wrap;
@@ -148,7 +153,7 @@
   <div class="wrap">
     <header class="card topbar row between">
       <div class="row">
-        <div class="logo" aria-hidden="true">OT</div>
+        <div class="logo" aria-hidden="true"><img class="logo-dark" src="/opentuck-logo-dark.png" alt="" /><img class="logo-light" src="/opentuck-logo-light.png" alt="" /></div>
         <div>
           <div class="row">
             <strong>Open Tuck</strong>
