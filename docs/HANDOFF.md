@@ -13,13 +13,14 @@ Open Tuck does not bypass provider quotas, guarantee model availability, clone h
 
 ## Current active workstream
 
-**Dual-Mode Core / Remote Mode first**  
+**PR A — Trusted principal and scope authorization foundation**  
 Task packet: `docs/handoffs/2026-12-21-dual-mode-core-remote-first.md`  
 ADR: `docs/ADR_D-010_DUAL_MODE_CORE.md`  
-Branch: `feat/dual-mode-core-adr-d010`  
-Base: `main`  
-PR: Draft PR #8 — https://github.com/samarth-m-lab/open-tuck/pull/8  
-Status: Architecture direction approved by founder; ADR D-010, decision log and handoff documentation are committed on the feature branch. Draft PR #8 is open for review. Initial read-only source audit recorded in the task packet. Implementation has not started.
+Branch: `feat/pr-a-principal-scope-authorization`  
+Base: `feat/dual-mode-core-adr-d010` (stacked on PR #8)  
+Architecture ADR: Draft PR #8 — https://github.com/samarth-m-lab/open-tuck/pull/8  
+Implementation: Draft PR #9 — https://github.com/samarth-m-lab/open-tuck/pull/9  
+Status: Founder approved Dual-Mode Core. ADR/handoff docs are in draft PR #8. PR A code is in draft PR #9: trusted Principal model, per-principal scope checks and tests. GitHub Actions build and tests passed on commits `db257b8` and `eb12751`; the final additional malformed-principal test and handoff-only commits are not yet covered by a reported CI run. Vercel preview is Ready. No merge or deployment.
 
 ## Approved direction
 
@@ -54,4 +55,4 @@ The agent previously attempting to create this branch hit an individual usage qu
 
 ## Immediate next action
 
-Review draft PR #8. After the ADR/documentation direction is accepted, prepare PR A as a narrow, inspectable security-foundations/core-seams change. Do not implement Remote MCP or deploy until open technical questions have evidence-backed answers and the relevant PR is approved.
+Review PR #8 and PR #9. Wait for GitHub Actions build/tests. If they pass, inspect the complete PR diff and address review findings. Next implement authenticated remote identity/token validation in a separate PR; do not weaken loopback-only local server or claim ChatGPT mobile-app MCP support.

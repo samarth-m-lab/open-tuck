@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createOpenTuckServer } from "../src/server.js";
 import { Store } from "../src/store.js";
+import type { OpenTuckServerOptions } from "../src/server.js";
 
 async function withServer<T>(
   scopes: string[],
@@ -12,7 +13,8 @@ async function withServer<T>(
     url: string;
     store: Store;
     getProviderCalls: () => Array<{ dest: string; payload: string }>;
-  }) => Promise<T>
+  }) => Promise<T>,
+  resolvePrincipal?: OpenTuckServerOptions["resolvePrincipal"]
 ): Promise<T> {
   const dir = mkdtempSync(join(tmpdir(), "opentuck-ui-test-"));
   const store = new Store(join(dir, "opentuck.db"), scopes);
@@ -21,6 +23,7 @@ async function withServer<T>(
     store,
     host: "127.0.0.1",
     port: 0,
+    resolvePrincipal,
     invokeProvider: async (destination, payload) => {
       calls.push({ dest: destination.id, payload });
       return "ok:" + destination.id;
@@ -48,6 +51,86 @@ test("refuses to bind Open Tuck UI to non-loopback host 0.0.0.0", () => {
     store.close();
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+
+test("API rejects missing trusted principal even when caller supplies an allowed scope", async () => {
+  await withServer(
+    ["client-a"],
+    async ({ url }) => {
+      const scopes = await fetch(url + "/api/scopes");
+      assert.equal(scopes.status, 401);
+
+      const recall = await fetch(url + "/api/memories?scope_id=client-a");
+      assert.equal(recall.status, 401);
+
+      const save = await fetch(url + "/api/memories", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          scope_id: "client-a",
+          title: "Unauthenticated write",
+          content: "This must not be stored."
+        })
+      });
+      assert.equal(save.status, 401);
+
+      const remove = await fetch(url + "/api/memories/not-real?scope_id=client-a", {
+        method: "DELETE"
+      });
+      assert.equal(remove.status, 401);
+
+      const checkpoint = await fetch(url + "/api/checkpoint", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          scope_id: "client-a",
+          task_id: "task-auth",
+          owner_id: "attacker-selected",
+          expected_version: 0,
+          goal: "Must be denied"
+        })
+      });
+      assert.equal(checkpoint.status, 401);
+
+      const resume = await fetch(url + "/api/resume?scope_id=client-a&task_id=task-auth");
+      assert.equal(resume.status, 401);
+
+      const evidence = await fetch(url + "/api/evidence?scope_id=client-a");
+      assert.equal(evidence.status, 401);
+
+      const dispatch = await fetch(url + "/api/dispatch", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          scope_id: "client-a",
+          prompt: "Must be denied",
+          destination_type: "local"
+        })
+      });
+      assert.equal(dispatch.status, 401);
+    },
+    () => null
+  );
+});
+
+test("API enforces per-principal scope grants, not caller-selected scope IDs", async () => {
+  await withServer(
+    ["client-a", "client-b"],
+    async ({ url }) => {
+      const scopes = (await (await fetch(url + "/api/scopes")).json()) as {
+        scopes: Array<{ id: string }>;
+      };
+      assert.deepEqual(scopes.scopes.map(scope => scope.id), ["client-a"]);
+
+      const allowed = await fetch(url + "/api/memories?scope_id=client-a");
+      assert.equal(allowed.status, 200);
+
+      const denied = await fetch(url + "/api/memories?scope_id=client-b");
+      assert.equal(denied.status, 403);
+    },
+    () => ({ subject: "user-1", kind: "user", scopeIds: ["client-a"] })
+  );
 });
 
 test("serves beginner-friendly workspace UI with Simple/Developer toggle", async () => {
