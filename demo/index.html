@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Open Tuck — Private AI Memory &amp; Continuity Demo</title>
+  <meta name="description" content="Try Open Tuck directly in your browser. Keep project context separate, hide sensitive data before it leaves your device, and switch between AI tools without copying and pasting." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2318181b'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700' font-size='14'>OT</text></svg>" />
+  <style>
+    :root {
+      --bg: #f6f6f3;
+      --card: #ffffff;
+      --border: #e4e4de;
+      --fg: #18181b;
+      --muted: #52525b;
+      --primary: #18181b;
+      --primary-fg: #ffffff;
+      --soft: #efefea;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --err: #b91c1c;
+      --err-bg: #fee2e2;
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #101012;
+        --card: #19191e;
+        --border: #2a2a33;
+        --fg: #f4f4f5;
+        --muted: #a1a1aa;
+        --primary: #f4f4f5;
+        --primary-fg: #101012;
+        --soft: #23232a;
+        --ok: #4ade80;
+        --ok-bg: #142c1e;
+        --warn: #fbbf24;
+        --warn-bg: #2e2411;
+        --err: #f87171;
+        --err-bg: #2f1717;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .between { justify-content: space-between; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 500; padding: 4px 10px;
+      border-radius: 999px; border: 1px solid var(--border); background: var(--bg);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); display: inline-block; }
+    .dot.warn { background: var(--warn); }
+    .dot.err { background: var(--err); }
+    button, input, textarea, select { font: inherit; color: var(--fg); }
+    .btn {
+      font-size: 13px; font-weight: 500; padding: 8px 13px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--card); cursor: pointer;
+    }
+    .btn:hover { background: var(--soft); }
+    .btn.primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+    .btn.primary:hover { opacity: 0.9; }
+    .btn.sm { font-size: 12px; padding: 6px 11px; border-radius: 10px; }
+    .btn.chip.active { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+    .topbar { padding: 12px 16px; }
+    .logo {
+      width: 34px; height: 34px; border-radius: 11px;
+      background: var(--primary); color: var(--primary-fg);
+      display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex-shrink: 0;
+    }
+    .demo-banner {
+      padding: 9px 14px; font-size: 12px; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--soft); border: 1px solid var(--border); border-radius: 12px;
+    }
+    .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .step { padding: 10px 14px; display: flex; align-items: center; gap: 10px; font-size: 13px; }
+    .step-num {
+      width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+      background: var(--primary); color: var(--primary-fg);
+      display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px;
+    }
+    .grid { display: grid; grid-template-columns: 270px 1fr; gap: 14px; align-items: start; }
+    .grid.with-drawer { grid-template-columns: 250px 1fr 330px; }
+    @media (max-width: 960px) {
+      .steps { grid-template-columns: 1fr; }
+      .grid, .grid.with-drawer { grid-template-columns: 1fr; }
+    }
+    .section { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .muted { color: var(--muted); font-size: 12px; }
+    .scope-btn {
+      width: 100%; text-align: left; padding: 9px 12px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--bg); cursor: pointer;
+    }
+    .scope-btn.active { border: 2px solid var(--primary); background: var(--card); }
+    .input {
+      width: 100%; padding: 8px 11px; border-radius: 11px;
+      border: 1px solid var(--border); background: var(--bg); font-size: 13px;
+    }
+    textarea.input { resize: vertical; min-height: 76px; }
+    .safety-card { border-radius: 16px; border: 2px solid var(--warn); background: var(--bg); overflow: hidden; }
+    .safety-card.blocked { border-color: var(--err); }
+    .safety-head { padding: 10px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .safety-badge { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); }
+    .safety-card.blocked .safety-badge { background: var(--err-bg); color: var(--err); }
+    .safety-grid { padding: 12px 14px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; font-size: 12px; }
+    @media (max-width: 640px) { .safety-grid { grid-template-columns: 1fr; } }
+    .safety-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+    .safety-foot { padding: 10px 14px; border-top: 1px solid var(--border); background: var(--card); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .banner {
+      padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--bg); font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .msg { padding: 11px 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--bg); font-size: 14px; white-space: pre-wrap; word-break: break-word; }
+    .msg.user { background: var(--soft); }
+    .list-item {
+      padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg); font-size: 12px; display: flex; justify-content: space-between; align-items: start; gap: 8px;
+    }
+    pre.payload {
+      margin: 0; padding: 11px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--bg); font-size: 12px; white-space: pre-wrap; word-break: break-word;
+    }
+    .hidden { display: none !important; }
+    .dev-only { display: none; }
+    body.dev-mode .dev-only { display: block; }
+    .seg { display: inline-flex; padding: 3px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); gap: 2px; }
+    .seg button { font-size: 12px; padding: 5px 10px; border: 0; border-radius: 9px; background: transparent; cursor: pointer; color: var(--muted); font-weight: 500; }
+    .seg button.active { background: var(--primary); color: var(--primary-fg); }
+    footer { padding: 10px 4px 20px; font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="card topbar row between">
+      <div class="row">
+        <div class="logo" aria-hidden="true">OT</div>
+        <div>
+          <div class="row">
+            <strong>Open Tuck</strong>
+            <span class="pill"><span class="dot" id="flowDot"></span><span id="flowText">Protected &amp; ready</span></span>
+          </div>
+          <div class="muted">Your private AI notebook — switch AIs without copying &amp; pasting.</div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="seg" role="group" aria-label="Display mode">
+          <button type="button" id="simpleModeBtn" class="active">Simple view</button>
+          <button type="button" id="devModeBtn">Developer details</button>
+        </div>
+        <button type="button" class="btn sm" id="toggleInspectorBtn">See what gets sent</button>
+      </div>
+    </header>
+
+    <div class="demo-banner">
+      <span><strong>Interactive browser demo:</strong> Everything runs 100% inside your browser. Zero messages leave your device and nothing is stored on a server.</span>
+      <a href="https://github.com/samarth-m-lab/open-tuck" target="_blank" rel="noopener noreferrer" class="btn sm">Run locally on GitHub →</a>
+    </div>
+
+    <section class="steps">
+      <div class="card step"><span class="step-num">1</span><div><strong>Pick a project</strong><div class="muted">Folders stay strictly separate</div></div></div>
+      <div class="card step"><span class="step-num">2</span><div><strong>Chat with peace of mind</strong><div class="muted">Private info is caught before sending</div></div></div>
+      <div class="card step"><span class="step-num">3</span><div><strong>Switch AI anytime</strong><div class="muted">Save your spot &amp; resume cleanly</div></div></div>
+    </section>
+
+    <section class="card section" style="padding:11px 14px;">
+      <div class="row between">
+        <span class="muted"><strong style="color:var(--fg);">Try a sample:</strong> click one to see Open Tuck in action</span>
+        <div class="row">
+          <button type="button" class="btn sm chip" data-sample="safe">Safe message</button>
+          <button type="button" class="btn sm chip" data-sample="email">Has an email</button>
+          <button type="button" class="btn sm chip" data-sample="id">Has an ID number</button>
+          <button type="button" class="btn sm chip" data-sample="secret">Has a password/key</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid" id="mainGrid">
+      <aside style="display:flex;flex-direction:column;gap:14px;">
+        <div class="card section">
+          <div class="row between"><span class="label">My Projects</span><span class="muted">Private</span></div>
+          <button type="button" class="scope-btn active" data-scope="acme-launch">
+            <strong>Acme Website Launch</strong>
+            <div class="muted">2 saved notes · isolated</div>
+            <div class="dev-only mono muted">scope_id: acme-launch</div>
+          </button>
+          <button type="button" class="scope-btn" data-scope="personal-finance">
+            <strong>Personal Finance</strong>
+            <div class="muted">1 saved note · locked out</div>
+            <div class="dev-only mono muted">scope_id: personal-finance</div>
+          </button>
+        </div>
+
+        <div class="card section">
+          <div class="row between"><span class="label">Saved Progress</span><span class="muted" id="stepBadge">Step 1</span></div>
+          <div class="muted">Switch between Claude, ChatGPT &amp; more without copying and pasting.</div>
+          <div class="row">
+            <select class="input" id="clientSelect" style="flex:1;">
+              <option value="Claude">Claude</option>
+              <option value="ChatGPT">ChatGPT</option>
+              <option value="Gemini">Gemini</option>
+              <option value="Cursor">Cursor</option>
+            </select>
+            <button type="button" class="btn primary sm" id="checkpointBtn">Save spot</button>
+          </div>
+          <button type="button" class="btn sm" id="resumeBtn">Switch AI &amp; resume</button>
+          <div class="muted" id="continuityMsg" style="color:var(--ok);"></div>
+          <div class="dev-only mono muted" id="continuityDev">handoff_packets: task-1 v1 · lease: Claude</div>
+        </div>
+      </aside>
+
+      <main class="card section">
+        <div class="row between" style="border-bottom:1px solid var(--border);padding-bottom:10px;">
+          <div>
+            <strong id="activeScopeTitle">Acme Website Launch</strong>
+            <div class="muted" id="destSubtitle">Using your laptop AI — nothing leaves this device.</div>
+          </div>
+          <select class="input" id="destSelect" style="width:auto;">
+            <option value="local">Stays on laptop (Ollama)</option>
+            <option value="cloud">Online AI (Claude)</option>
+          </select>
+        </div>
+
+        <div id="messagesArea" style="display:flex;flex-direction:column;gap:10px;min-height:150px;">
+          <div class="muted" id="emptyState">
+            Type any message below or click a sample above. Switch destination to <strong>Online AI (Claude)</strong> to see emails auto-hidden, IDs paused for approval, and secret keys hard-blocked.
+          </div>
+        </div>
+
+        <div id="autoRedactBanner" class="banner hidden">
+          <span><strong>We hid private info for you</strong> before sending to the online AI.</span>
+          <button type="button" class="btn sm" id="bannerInspectBtn">See what was sent</button>
+        </div>
+
+        <div id="safetyCard" class="safety-card hidden">
+          <div class="safety-head">
+            <span class="safety-badge" id="safetyBadge">Quick check</span>
+            <strong id="safetyTitle">Check before sending</strong>
+          </div>
+          <div class="safety-grid">
+            <div class="safety-box"><div class="label">What we spotted</div><div id="safetyWhat" style="margin-top:4px;"></div></div>
+            <div class="safety-box"><div class="label">Where it's going</div><div id="safetyWhere" style="margin-top:4px;"></div></div>
+            <div class="safety-box"><div class="label">What you can do</div><div id="safetyHow" style="margin-top:4px;"></div></div>
+          </div>
+          <div class="safety-foot">
+            <span class="muted" id="safetyFootnote">Nothing has been sent yet.</span>
+            <div class="row" id="safetyButtons"></div>
+          </div>
+        </div>
+
+        <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;flex-direction:column;gap:8px;">
+          <textarea class="input" id="promptInput" placeholder="Write a message (try an email, phone, PAN ID ABCDE1234F, or fake API key)…"></textarea>
+          <div class="row between">
+            <div class="muted">
+              Browser-only demo <span class="dev-only mono">(mirrors src/policy.ts · dispatchThroughPolicyEngine)</span>
+            </div>
+            <div class="row">
+              <button type="button" class="btn sm" id="saveNoteBtn">Save as note</button>
+              <button type="button" class="btn primary sm" id="sendBtn">Send safely</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="dev-only mono muted" style="border-top:1px solid var(--border);padding-top:8px;">
+          Locked MCP tools: vouch_list_scopes · vouch_recall · vouch_save · vouch_checkpoint · vouch_resume · vouch_flag_status
+        </div>
+      </main>
+
+      <aside class="card section hidden" id="inspectorDrawer">
+        <div class="row between" style="border-bottom:1px solid var(--border);padding-bottom:8px;">
+          <div>
+            <strong>Check what gets sent</strong>
+            <div class="muted">Total transparency, zero surprises</div>
+          </div>
+          <button type="button" class="btn sm" id="closeInspectorBtn">Close</button>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <div class="row between"><span class="label">Outgoing message</span><span class="muted" id="inspectorStatus">Ready</span></div>
+          <pre class="payload mono" id="inspectorPayload">Send a message to inspect the exact policy-checked text.</pre>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <div class="row between"><span class="label">Saved notes</span><span class="muted" id="notesCount">0</span></div>
+          <div id="memoriesList" style="display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <div class="row between"><span class="label">Safety log (SHA-256)</span><span class="muted" id="chainBadge">Verified</span></div>
+          <div id="auditList" style="display:flex;flex-direction:column;gap:6px;"></div>
+          <div class="muted">Blocked passwords and keys are never saved in this log.</div>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="row between">
+      <span>Open Tuck · <a href="https://github.com/samarth-m-lab/open-tuck" target="_blank" rel="noopener noreferrer">samarth-m-lab/open-tuck</a> · MIT License</span>
+      <span>Intended CLI: <span class="mono">npx opentuck</span> (local-first, unpublished preview)</span>
+    </footer>
+  </div>
+
+  <script>
+    const SAMPLES = {
+      safe: { dest: "local", text: "Help me write a short Friday launch checklist for our homepage." },
+      email: { dest: "cloud", text: "Draft a quick status email to jane@example.com about Friday's launch." },
+      id: { dest: "cloud", text: "Check whether tax ID ABCDE1234F is formatted properly on this invoice." },
+      secret: { dest: "cloud", text: "Debug why deploy failed with ghp_1234567890abcdefghij1234567890" }
+    };
+
+    const SCOPES = {
+      "acme-launch": {
+        label: "Acme Website Launch",
+        notes: [
+          { title: "Launch date", content: "Target launch is Friday." },
+          { title: "Design goal", content: "Simple view first, Developer details one click away." }
+        ]
+      },
+      "personal-finance": {
+        label: "Personal Finance",
+        notes: [
+          { title: "Tax prep", content: "Collect quarterly invoices before end of month." }
+        ]
+      }
+    };
+
+    const SECRET_RE = [
+      /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/gi,
+      /\bgh[pousr]_[A-Za-z0-9_]{20,}\b/g,
+      /\bAKIA[0-9A-Z]{16}\b/g,
+      /(?:api[_-]?key|secret|token)\s*[:=]\s*["']?[A-Za-z0-9_\-]{20,}/gi,
+      /\bsk-(?:live|proj)-[A-Za-z0-9_-]{12,}\b/g
+    ];
+    const EMAIL_RE = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
+    const PHONE_RE = /(?<!\w)(?:\+?\d[\d ().-]{7,}\d)(?!\w)/g;
+    const PAN_RE = /\b[A-Z]{5}[0-9]{4}[A-Z]\b/gi;
+
+    const state = {
+      scopeId: "acme-launch",
+      version: 1,
+      activeClient: "Claude",
+      inspectorOpen: false,
+      prevHash: "GENESIS",
+      seq: 0,
+      events: []
+    };
+
+    const $ = id => document.getElementById(id);
+
+    async function sha256(str) {
+      if (window.crypto && crypto.subtle) {
+        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+      }
+      return Math.abs(Array.from(str).reduce((h, c) => ((h << 5) - h + c.charCodeAt(0)) | 0, 0)).toString(16);
+    }
+
+    async function logEvent(action, tier) {
+      state.seq += 1;
+      const hash = await sha256(state.prevHash + "|" + state.seq + "|" + action + "|" + state.scopeId);
+      state.prevHash = hash;
+      state.events.unshift({ seq: state.seq, action, tier, hash: hash.slice(0, 8) + "…" });
+      renderAudit();
+    }
+
+    function detect(text) {
+      const found = [];
+      const add = (re, category, label) => {
+        for (const m of text.matchAll(new RegExp(re.source, re.flags))) {
+          if (m.index !== undefined && m[0]) {
+            found.push({ category, label, match: m[0], start: m.index, end: m.index + m[0].length });
+          }
+        }
+      };
+      SECRET_RE.forEach(re => add(re, "api_keys_secrets", "Password or API secret key"));
+      add(EMAIL_RE, "email_address", "Email address");
+      add(PHONE_RE, "phone_number", "Phone number");
+      add(PAN_RE, "financial_id", "ID number (PAN-like)");
+      return found.sort((a, b) => a.start - b.start || b.end - a.end);
+    }
+
+    function redact(text, items) {
+      const sorted = [...items].sort((a, b) => b.start - a.start);
+      let out = text;
+      let lastStart = Infinity;
+      for (const item of sorted) {
+        if (item.end > lastStart) continue;
+        out = out.slice(0, item.start) + "[REDACTED:" + item.category + "]" + out.slice(item.end);
+        lastStart = item.start;
+      }
+      return out;
+    }
+
+    function setFlow(label, mode) {
+      $("flowText").textContent = label;
+      $("flowDot").className = "dot" + (mode === "warn" ? " warn" : mode === "err" ? " err" : "");
+    }
+
+    function setInspector(open) {
+      state.inspectorOpen = open;
+      $("inspectorDrawer").classList.toggle("hidden", !open);
+      $("mainGrid").classList.toggle("with-drawer", open);
+      $("toggleInspectorBtn").textContent = open ? "Hide details" : "See what gets sent";
+    }
+
+    function renderNotes() {
+      const notes = SCOPES[state.scopeId].notes;
+      $("notesCount").textContent = String(notes.length);
+      $("memoriesList").innerHTML = notes.map(n =>
+        "<div class='list-item'><div><strong>" + n.title + "</strong><div class='muted'>" + n.content + "</div></div></div>"
+      ).join("");
+    }
+
+    function renderAudit() {
+      $("chainBadge").textContent = "Verified (" + state.events.length + ")";
+      $("auditList").innerHTML = state.events.slice(0, 6).map(e =>
+        "<div class='list-item mono'><span>#" + e.seq + " " + e.action + "</span><span class='muted'>" + e.hash + "</span></div>"
+      ).join("");
+    }
+
+    function addBubble(text, who) {
+      $("emptyState").classList.add("hidden");
+      const el = document.createElement("div");
+      el.className = "msg" + (who === "user" ? " user" : "");
+      el.textContent = text;
+      $("messagesArea").appendChild(el);
+    }
+
+    function showSafetyCard(mode, labels, destLabel, promptText) {
+      const card = $("safetyCard");
+      const blocked = mode === "BLOCKED";
+      card.classList.remove("hidden");
+      card.classList.toggle("blocked", blocked);
+      $("safetyBadge").textContent = blocked ? "Stopped for safety" : "Quick check";
+      $("safetyTitle").textContent = blocked
+        ? "We stopped this so your secret key stays safe"
+        : "Want us to hide sensitive info before sending?";
+      $("safetyWhat").textContent = labels.join(", ");
+      $("safetyWhere").textContent = destLabel + (blocked ? " (0 bytes sent)" : " (leaves your laptop)");
+      $("safetyHow").textContent = blocked
+        ? "Remove the secret first or switch to your private Laptop AI."
+        : "Hide it for safety, send once, or cancel.";
+      $("safetyFootnote").textContent = blocked
+        ? "We did NOT send it and did NOT save the secret anywhere."
+        : "Nothing has been sent yet.";
+
+      const btns = $("safetyButtons");
+      btns.innerHTML = "";
+      if (blocked) {
+        const b = document.createElement("button");
+        b.className = "btn primary sm";
+        b.textContent = "Okay, let me edit it";
+        b.onclick = () => { card.classList.add("hidden"); $("promptInput").focus(); };
+        btns.appendChild(b);
+      } else {
+        const cancel = document.createElement("button");
+        cancel.className = "btn sm";
+        cancel.textContent = "Cancel";
+        cancel.onclick = () => { card.classList.add("hidden"); setFlow("Cancelled · Stayed private", "ok"); };
+        const once = document.createElement("button");
+        once.className = "btn sm";
+        once.textContent = "Send once";
+        once.onclick = () => dispatch(promptText, "send_once");
+        const mask = document.createElement("button");
+        mask.className = "btn primary sm";
+        mask.textContent = "Hide it & send";
+        mask.onclick = () => dispatch(promptText, "mask_and_send");
+        btns.append(cancel, once, mask);
+      }
+    }
+
+    async function dispatch(promptText, jitDecision) {
+      if (!promptText.trim()) return;
+      const destType = $("destSelect").value;
+      const destLabel = destType === "local" ? "Laptop AI (Ollama)" : "Claude (Online)";
+      $("safetyCard").classList.add("hidden");
+      $("autoRedactBanner").classList.add("hidden");
+
+      const detections = detect(promptText);
+      const secrets = detections.filter(d => d.category === "api_keys_secrets");
+      const emailsPhones = detections.filter(d => d.category === "email_address" || d.category === "phone_number");
+      const asks = detections.filter(d => d.category === "financial_id");
+
+      // Locked policy matrix: Cloud secrets = BLOCK (non-overridable)
+      if (destType === "cloud" && secrets.length > 0) {
+        $("inspectorPayload").textContent = "[BLOCKED — Nothing left your laptop]";
+        $("inspectorStatus").textContent = "Blocked for safety";
+        setFlow("Stopped to keep you safe", "err");
+        await logEvent("blocked (no raw secret)", "tier_3");
+        showSafetyCard("BLOCKED", secrets.map(d => d.label), destLabel, promptText);
+        return;
+      }
+
+      if (destType === "cloud" && asks.length > 0 && !jitDecision) {
+        $("inspectorPayload").textContent = "(Paused — waiting for your choice before sending)";
+        $("inspectorStatus").textContent = "Waiting for you";
+        setFlow("Waiting for your okay", "warn");
+        await logEvent("jit_paused_ask", "tier_3");
+        showSafetyCard("ASK", asks.map(d => d.label), destLabel, promptText);
+        return;
+      }
+
+      const toRedact = destType === "local"
+        ? secrets
+        : [...emailsPhones, ...(jitDecision === "mask_and_send" ? asks : [])];
+      const outgoing = redact(promptText, toRedact);
+
+      addBubble(promptText, "user");
+      addBubble(
+        destType === "local"
+          ? "Handled quietly on your laptop (" + destLabel + "). No data left your device."
+          : "Simulated " + destLabel + " reply. Policy-checked message sent: \"" + outgoing + "\"",
+        "ai"
+      );
+      $("promptInput").value = "";
+      $("inspectorPayload").textContent = outgoing;
+
+      if (toRedact.length > 0) {
+        $("autoRedactBanner").classList.remove("hidden");
+        $("inspectorStatus").textContent = "Hidden & sent";
+        setFlow("Private info hidden · Sent", "warn");
+        await logEvent("sent_redacted", "tier_2");
+      } else {
+        $("inspectorStatus").textContent = "Sent safely";
+        setFlow("Protected & ready", "ok");
+        await logEvent("sent", "tier_1");
+      }
+    }
+
+    document.querySelectorAll("[data-sample]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const s = SAMPLES[btn.dataset.sample];
+        $("destSelect").value = s.dest;
+        $("destSubtitle").textContent = s.dest === "local"
+          ? "Using your laptop AI — nothing leaves this device."
+          : "Using Claude online — emails, phones, and keys are protected automatically.";
+        $("promptInput").value = s.text;
+        document.querySelectorAll("[data-sample]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        dispatch(s.text);
+      });
+    });
+
+    document.querySelectorAll("[data-scope]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.scopeId = btn.dataset.scope;
+        document.querySelectorAll("[data-scope]").forEach(b => b.classList.toggle("active", b === btn));
+        $("activeScopeTitle").textContent = SCOPES[state.scopeId].label;
+        renderNotes();
+      });
+    });
+
+    $("sendBtn").addEventListener("click", () => dispatch($("promptInput").value));
+    $("saveNoteBtn").addEventListener("click", async () => {
+      const content = $("promptInput").value.trim();
+      if (!content) return;
+      if (detect(content).some(d => d.category === "api_keys_secrets")) {
+        setFlow("Stopped — secret not saved", "err");
+        $("continuityMsg").textContent = "Secret key detected — not saved to notes.";
+        await logEvent("save_blocked", "tier_3");
+        return;
+      }
+      SCOPES[state.scopeId].notes.unshift({ title: content.slice(0, 28), content });
+      $("promptInput").value = "";
+      $("continuityMsg").textContent = "Saved note in " + SCOPES[state.scopeId].label + ".";
+      setFlow("Note saved privately", "ok");
+      renderNotes();
+      await logEvent("memory_save", "tier_1");
+    });
+
+    $("checkpointBtn").addEventListener("click", async () => {
+      state.version += 1;
+      state.activeClient = $("clientSelect").value;
+      $("stepBadge").textContent = "Step " + state.version;
+      $("continuityMsg").textContent = "Saved Step " + state.version + " for " + state.activeClient + ".";
+      $("continuityDev").textContent = "handoff_packets: task-1 v" + state.version + " · lease: " + state.activeClient;
+      await logEvent("checkpoint_v" + state.version, "tier_1");
+    });
+
+    $("resumeBtn").addEventListener("click", async () => {
+      state.activeClient = $("clientSelect").value;
+      $("continuityMsg").textContent = "Resumed Step " + state.version + " in " + state.activeClient + " — no copy-paste.";
+      $("continuityDev").textContent = "handoff_packets: task-1 v" + state.version + " · lease: " + state.activeClient;
+      await logEvent("resume_" + state.activeClient.toLowerCase(), "tier_1");
+    });
+
+    $("destSelect").addEventListener("change", () => {
+      $("destSubtitle").textContent = $("destSelect").value === "local"
+        ? "Using your laptop AI — nothing leaves this device."
+        : "Using Claude online — emails, phones, and keys are protected automatically.";
+    });
+    $("toggleInspectorBtn").addEventListener("click", () => setInspector(!state.inspectorOpen));
+    $("closeInspectorBtn").addEventListener("click", () => setInspector(false));
+    $("bannerInspectBtn").addEventListener("click", () => setInspector(true));
+    $("simpleModeBtn").addEventListener("click", () => {
+      document.body.classList.remove("dev-mode");
+      $("simpleModeBtn").classList.add("active");
+      $("devModeBtn").classList.remove("active");
+    });
+    $("devModeBtn").addEventListener("click", () => {
+      document.body.classList.add("dev-mode");
+      $("devModeBtn").classList.add("active");
+      $("simpleModeBtn").classList.remove("active");
+    });
+
+    renderNotes();
+    logEvent("workspace_ready", "tier_1");
+  </script>
+</body>
+</html>
