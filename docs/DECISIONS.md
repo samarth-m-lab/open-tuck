@@ -4,10 +4,10 @@ Append decisions with date, context, alternatives, outcome and consequences. Sup
 
 ## D-001 — Continuity wedge before platform breadth
 **Date:** 2026-12-20  
-**Status:** Baseline  
+**Status:** Superseded as complete product strategy by D-011; continuity remains a core pillar  
 **Decision:** Build around client-scoped work continuity: inspectable memory plus versioned handoff packets, narrow policy checks and scoped evidence.  
-**Reason:** This is the single job described in the PMF brief and provides a testable end-to-end workflow.  
-**Consequence:** Generic model routing, broad connectors and advanced governance are deferred.
+**Reason:** This is the single job described in the original PMF brief and provides a testable foundational workflow.  
+**Consequence:** The continuity mechanisms remain foundational, but the target product is now the broader workspace defined in D-011.
 
 ## D-002 — MCP is a connected-tool boundary, not a universal gateway
 **Date:** 2026-12-20  
@@ -40,21 +40,21 @@ Append decisions with date, context, alternatives, outcome and consequences. Sup
 ## D-006 — CLI package identity
 **Date:** 2026-12-21  
 **Status:** Proposed; publication pending  
-**Decision:** Use `opentuck` as the intended npm package name and `npx opentuck` as the intended installation command.  
+**Decision:** Use opentuck as the intended npm package name and npx opentuck as the intended installation command.  
 **Reason:** A concise package identity aligned with the product brand.  
 **Consequence:** Verify npm name eligibility and account ownership before publishing. The command must be labelled planned until a package is actually published.
 
 ## D-007 — Local-first SQLite/FTS5 is the v0.1 persistence baseline
 **Date:** 2026-12-21  
 **Status:** Locked by Master Specification v1.0  
-**Decision:** v0.1 uses one local SQLite database with FTS5, a localhost workspace at `127.0.0.1:3141` and MCP stdio.  
+**Decision:** v0.1 uses one local SQLite database with FTS5, a localhost workspace at 127.0.0.1:3141 and MCP stdio.  
 **Reason:** The locked Master Specification v1.0 explicitly freezes this local architecture.  
 **Consequence:** Earlier exploratory PostgreSQL/pgvector/Supabase suggestions are not v0.1 architecture. Reconsider only through a versioned product/architecture decision.
 
 ## D-008 — Preserve locked MCP tool identifiers
 **Date:** 2026-12-21  
 **Status:** Locked by Master Specification v1.0  
-**Decision:** v0.1 tool identifiers remain `vouch_list_scopes`, `vouch_recall`, `vouch_save`, `vouch_checkpoint`, `vouch_resume` and `vouch_flag_status`.  
+**Decision:** v0.1 tool identifiers remain vouch_list_scopes, vouch_recall, vouch_save, vouch_checkpoint, vouch_resume and vouch_flag_status.  
 **Reason:** The technical tool surface is part of the locked API contract; product renaming does not silently change API identifiers.  
 **Consequence:** Any future API rename requires an explicit compatibility/versioning decision.
 
@@ -70,5 +70,11 @@ Append decisions with date, context, alternatives, outcome and consequences. Sup
 **Status:** Accepted in principle; implementation details gated  
 **Decision:** Adopt a Dual-Mode Core. Prioritise Remote Mode for browser/mobile and remote MCP access while preserving Local-Only Mode (SQLite + FTS5, localhost UI, MCP stdio) as a first-class mode.  
 **Reason:** The founder's immediate product requirement is cross-device and cross-model continuity, including the ability for another available, authorised model to resume a checkpoint when a provider/account is quota-limited or unavailable.  
-**Consequences:** Remote Mode requires explicit hosted-mode disclosure, authentication, server-derived project authorisation, tenant isolation, transport security, rate limiting, token lifecycle controls and proof that every model-bound request still passes through `dispatchThroughPolicyEngine(request)`. The six locked MCP tool IDs, immutable handoff packets, separate leases, fail-closed policy and audit invariants remain. This does not authorise autonomous model routing, silent provider failover, hidden session cloning, or a mandatory cloud dependency for Local-Only Mode. See [ADR D-010](ADR_D-010_DUAL_MODE_CORE.md). Hosting, database and OAuth-client compatibility details remain provisional pending evidence.
+**Consequences:** Remote Mode requires explicit hosted-mode disclosure, authentication, server-derived project authorisation, tenant isolation, transport security, rate limiting, token lifecycle controls and proof that every model-bound request still passes through dispatchThroughPolicyEngine(request). The six locked MCP tool IDs, immutable handoff packets, separate leases, fail-closed policy and audit invariants remain. This does not authorise autonomous model routing, silent provider failover, hidden session cloning, or a mandatory cloud dependency for Local-Only Mode. See ADR D-010. Hosting, database and OAuth-client compatibility details remain provisional pending evidence.
 
+## D-011 — Workspace-first, orchestration-native product direction
+**Date:** 2026-12-21  
+**Status:** Founder-approved product direction; implementation scope gated  
+**Decision:** Open Tuck is a governed AI workspace: unified multi-assistant chat, persistent project/context layer, configurable agent roles and task assignment, continuity/accountability, trust/privacy controls and a governed integration ecosystem. The operating model is workspace-first, orchestration-native.  
+**Reason:** The founder clarified that the intended product is not only an MCP context/continuity gateway. Users should use assistants in one project workspace, assign specialised work, preserve task state across providers and understand/control data shared through connected integrations.  
+**Consequences:** The original continuity wedge remains a core foundation but is no longer the complete product strategy. Personal, project and task context are distinct; task agents receive minimum necessary authorised context. Provider connection types and entitlements must be represented truthfully. Privacy/training/retention status must be sourced and time-stamped; unknown is shown as not verified. User-directed task assignment and handoff precede any policy-controlled automated reassignment. D-010 dual-mode and all existing security invariants remain. See ADR D-011 and docs/PRODUCT_VISION.md. This decision does not authorise a large-bang build, weaken v0.1 contracts or claim provider compatibility/PMF without evidence.
