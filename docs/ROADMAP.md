@@ -17,7 +17,7 @@ Dates are intentionally not committed. Product breadth follows observed workflow
 
 ## Wave 1 — Core local wedge (v0.1)
 
-Single-command local workspace (planned package `opentuck`) at `127.0.0.1:3141), six-tool MCP stdio service and one local SQLite database with FTS5.
+Single-command local workspace (planned package `opentuck`) at `127.0.0.1:3141`), six-tool MCP stdio service and one local SQLite database with FTS5.
 
 Build in this order:
 
