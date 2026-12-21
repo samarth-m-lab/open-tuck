@@ -12,12 +12,11 @@ function readSourceFiles(): Array<{ name: string; content: string }> {
     .map(name => ({ name, content: readFileSync(join(SRC_DIR, name), "utf8") }));
 }
 
-test("single outbound chokepoint: no direct network or LLM provider calls in src/", () => {
+test("single outbound chokepoint: no direct external network or LLM provider calls in src/", () => {
   const forbidden: Array<[string, RegExp]> = [
-    ["fetch()", /\bfetch\s*\(/],
-    ["node:http request", /from\s+["'](?:node:)?https?["']/],
     ["Ollama endpoint", /11434|\/api\/generate|\/api\/chat/],
-    ["External LLM API URL", /api\.openai\.com|api\.anthropic\.com|generativelanguage\.googleapis\.com/]
+    ["External LLM API URL", /api\.openai\.com|api\.anthropic\.com|generativelanguage\.googleapis\.com/],
+    ["node:https import", /from\s+["'](?:node:)?https["']/]
   ];
   for (const file of readSourceFiles()) {
     for (const [label, pattern] of forbidden) {
@@ -25,6 +24,18 @@ test("single outbound chokepoint: no direct network or LLM provider calls in src
         file.content,
         pattern,
         `Forbidden direct outbound call (${label}) found in src/${file.name}`
+      );
+    }
+    // src/ui.ts only renders browser-side fetch('/api/...') to the local loopback server.
+    if (file.name !== "ui.ts") {
+      assert.doesNotMatch(file.content, /\bfetch\s*\(/, `Direct fetch() found in src/${file.name}`);
+    }
+    // Only src/server.ts may import node:http to serve the localhost UI.
+    if (file.name !== "server.ts") {
+      assert.doesNotMatch(
+        file.content,
+        /from\s+["'](?:node:)?http["']/,
+        `Unexpected node:http import found in src/${file.name}`
       );
     }
   }
