@@ -99,7 +99,7 @@ Do not store raw blocked secrets in logs or audit records.
 
 ## Provider connection truthfulness
 
-Connection types are distinct: provider OAuth/account authorisation, API key, MCP server, plugin/connector, IDE/agent integration and local model. They provide different capabilities and billing arrangements.
+Connection types are distinct: provider OAuth/account authorisation, API key, MCP server, plugin/connector, IDE/agent integration, local model/runtime, self-hosted endpoint and user-configured personal model. They provide different capabilities and billing arrangements.
 
 A consumer web login does not automatically provide API access or entitlement to use a paid consumer subscription through Open Tuck. The UI must show exactly what each connection supports, what it costs where known, and what it cannot do.
 
@@ -127,7 +127,7 @@ This is a product direction, not a mandate to implement every pillar at once.
 - **Workspace:** establish project, chat, provider-connection and context primitives.
 - **Trust:** implement truthful provider privacy metadata and policy-checked data flows alongside integrations, not as a cosmetic later add-on.
 - **Orchestration:** add task assignment, role profiles, dependency-aware parallelism, checkpoints and accountable handoffs.
-- **Ecosystem:** expand connectors, local models and skills after permission and execution contracts are proven.
+- **Ecosystem:** expand connectors, personal/local/offline/self-hosted models and skills after permission and execution contracts are proven.
 
 Each release must be validated with real workflows. Do not claim product-market fit, universal privacy protection or provider compatibility without evidence.
 
