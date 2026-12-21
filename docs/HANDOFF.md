@@ -69,6 +69,11 @@ Six pillars:
 6. Keep the existing PR A principal/scope foundation bounded and reviewable. Do not fold the entire workspace product into PR A.
 7. Create no implementation PR for chat/orchestration until the gap matrix and architecture proposal are reviewed. No merge/deploy/publish without founder approval.
 
+## Product vision handoff packet
+
+- Task packet: docs/handoffs/2026-12-21-founder-expanded-workspace-vision.md
+- Receiving agent must inspect GitHub, produce the product/spec conflict matrix and staged architecture proposal, and make no runtime changes until founder review.
+
 ## Current engineering workstream
 
 **PR A — Trusted principal and project-scope authorization foundation**
