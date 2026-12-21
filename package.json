@@ -1,8 +1,22 @@
 {
-  "name": "openvouch-mcp",
+  "name": "opentuck",
   "version": "0.1.0",
   "private": false,
-  "description": "Local-first, project-scoped memory and task handoffs for MCP-compatible AI clients.",
+  "description": "Local-first trust, memory, and task continuity infrastructure for multi-model AI workflows.",
+  "homepage": "https://opentuck.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/samarth-m-lab/open-tuck.git"
+  },
+  "bin": {
+    "opentuck": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "SECURITY.md"
+  ],
   "license": "MIT",
   "type": "module",
   "engines": {
