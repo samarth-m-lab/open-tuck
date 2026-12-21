@@ -27,7 +27,7 @@ Adopt a **Dual-Mode Core** architecture, with **Remote Mode implemented first** 
 - Existing six MCP tool identifiers and local policy boundary remain supported.
 
 ### Mode 2 — Remote Hosted
-- Authenticated browser workspace and remote MCP over HTTPS Streamable HTTP.
+- Authenticated responsive browser workspace (desktop and mobile browsers) and remote MCP over HTTPS Streamable HTTP. ChatGPT's current custom MCP connection flow is web-only; mobile-browser access to Open Tuck's own workspace is a separate supported product surface.
 - Explicitly labelled **REMOTE HOSTED**; do not describe hosted storage as local-first or on-device.
 - User identity and project membership are resolved server-side from verified credentials. Caller-supplied project/scope IDs are never authority.
 - Tenant/project isolation is enforced in application services and, where supported, database policy (e.g. Postgres RLS).
@@ -66,7 +66,7 @@ A storage abstraction may be introduced only where it reflects real shared appli
 
 ## Required validation before public launch
 
-- Verify current ChatGPT Web/mobile and Claude remote MCP connection flows with actual accounts and supported client versions; do not rely on assumptions in planning documents.
+- Verify current ChatGPT Web and Claude remote MCP connection flows with actual accounts and supported client versions; do not rely on assumptions in planning documents. OpenAI's current custom MCP connection guidance says ChatGPT custom MCP connections are web-only, not available in the ChatGPT mobile app. Therefore v1 phone access means the Open Tuck responsive web workspace in a mobile browser; do not promise ChatGPT mobile-app MCP integration until OpenAI documents/supports it.
 - Test OAuth metadata, exact redirect URI validation, PKCE, audience/resource binding, token expiry, refresh rotation and immediate revocation as applicable to each client.
 - Prove no anonymous reads/writes and no cross-user/project access.
 - Prove policy interception and zero-bypass behaviour for every transport.
