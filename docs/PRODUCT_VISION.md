@@ -60,14 +60,24 @@ Open Tuck is not merely a chat wrapper, model router, generic memory store, or u
    - Clearly disclose that direct prompts, uploads or unconnected integrations outside Open Tuck's controlled path are not inspected or governed by Open Tuck.
 
 6. **Integration ecosystem**
-   - Supported provider APIs/OAuth connections, MCP servers, plugins/connectors, IDE/coding agents, file sources and local models.
+   - Supported provider APIs/OAuth connections, MCP servers, plugins/connectors, IDE/coding agents, file sources and local models, self-hosted models and user-configured personal models.
    - Each integration declares capabilities, scopes, data access and requested permissions before activation.
    - Do not claim compatibility until the actual provider/client flow has been verified.
    - Signed skills/catalogue is a future direction, not an MVP dependency.
 
+## Model connection model
+
+Open Tuck treats personal models as first-class assistant connections, not a special-case add-on. Supported configurations may include:
+- local models running on the user's device through a compatible runtime;
+- self-hosted models exposed through an endpoint controlled by the user or organisation;
+- user-configured personal models, including fine-tuned/custom models where a supported runtime/API contract exists;
+- cloud-hosted provider models.
+
+The UI must distinguish **offline/local inference** from **self-hosted remote inference**. A model is described as offline only when inference and required supporting functions can run without network access. Each connection declares its endpoint/location, runtime/provider, data path, tool/function support, context limits where known, and whether prompts or artifacts leave the device. Unknown properties are labelled “Not verified”. Local models must still pass through the applicable Open Tuck policy and permission checks when used through Open Tuck.
+
 ## Context model
 
-- **Personal context:** user-owned preferences and instructions; private by default.
+- **Personal context:** user-owned preferences and instructions; private by default. Personal context is distinct from a personal model: the former is user data, the latter is a model/runtime the user chooses to connect.
 - **Project context:** project-specific decisions, knowledge, files and history; shared only with authorised project members/agents.
 - **Task context:** minimum necessary instructions, references and artifacts granted to a particular task/agent.
 
