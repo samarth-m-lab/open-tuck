@@ -23,9 +23,13 @@ Six pillars:
 3. Agent orchestration: configurable per-project roles, @/slash assignment, dependencies and parallel independent work.
 4. Continuity and accountability: versioned checkpoints, artifact references, verification and Agent Activity Records.
 5. Trust/privacy/security: policy-controlled outbound path, PII/secret masking and block/ask/quarantine, sourced provider privacy metadata, audit evidence.
-6. Governed ecosystem: provider APIs/OAuth where supported, MCP, plugins/connectors, IDE agents, files and local models.
+6. Governed ecosystem: provider APIs/OAuth where supported, MCP, plugins/connectors, IDE agents, files, local models, self-hosted models and user-configured personal models.
 
 **Operating model:** Workspace-first, orchestration-native. Direct chat must provide immediate value; orchestration is native but not mandatory for basic use.
+
+## Model connection requirements
+
+Personal models are first-class assistant options. Support locally running models, self-hosted endpoints and user-configured/fine-tuned models where a compatible integration exists. Clearly distinguish local/offline execution from a remotely hosted endpoint. Show the model/runtime identity, endpoint location, data path, capabilities and known context limits; mark unknown properties “Not verified”. Offline claims require evidence that inference and required supporting functions do not depend on network access. Personal model connections remain subject to the same context scopes, policy checks and audit boundaries as other connected assistants.
 
 ## Non-negotiable truth and safety boundaries
 
