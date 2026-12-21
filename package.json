@@ -1,0 +1,42 @@
+{
+  "name": "opentuck",
+  "version": "0.1.0",
+  "private": false,
+  "description": "Local-first trust, memory, and task continuity infrastructure for multi-model AI workflows.",
+  "homepage": "https://opentuck.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/samarth-m-lab/open-tuck.git"
+  },
+  "bin": {
+    "opentuck": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "SECURITY.md"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "better-sqlite3": "^11.10.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^22.15.30",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3"
+  }
+}

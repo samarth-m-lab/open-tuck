@@ -66,3 +66,18 @@ Destructive scope deletion/purge is authenticated UI/CLI-only and is never an ag
 ## Status
 
 Pre-PMF / concept stage. No customer interviews, paid pilots, activation, retention or renewal evidence is represented as completed in this repository.
+
+## Environment Variables & Development
+
+```env
+OPENTUCK_SCOPES=demo-client
+OPENTUCK_DB=~/.opentuck/opentuck.db
+```
+
+```bash
+npm install
+npm run build
+npm test
+```
+
+> **Note on npm 12 & native bindings:** `better-sqlite3` uses native install scripts (`prebuild-install || node-gyp rebuild --release`). On npm 12, approve its install script via `npm install-scripts approve better-sqlite3` if blocked.
