@@ -23,9 +23,13 @@ The six pillars are:
 3. Agent orchestration with configurable per-project roles and @/slash task assignment.
 4. Versioned continuity and agent accountability.
 5. Trust/privacy/security control plane.
-6. Governed integration ecosystem (provider connections, MCP, plugins, IDE agents, files and local models).
+6. Governed integration ecosystem (provider connections, MCP, plugins, IDE agents, files, local models, self-hosted models and user-configured personal models).
 
 The detailed product requirements and boundaries are in docs/PRODUCT_VISION.md.
+
+## Model connection model
+
+Personal models are first-class assistant connections. This includes local models running on the user's device, self-hosted model endpoints and user-configured or fine-tuned models where supported by a compatible runtime/API. Distinguish offline/local inference from remote self-hosting; do not call a model offline unless inference and required supporting functions work without network access. Declare model/runtime identity, endpoint location, data path, capabilities and known context limits. Mark unknown properties “Not verified”. Personal models remain subject to project/task permissions and the applicable policy engine.
 
 ## Context and access model
 
