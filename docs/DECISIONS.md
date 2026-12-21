@@ -43,3 +43,24 @@ Append decisions with date, context, alternatives, outcome and consequences. Sup
 **Decision:** Use `opentuck` as the intended npm package name and `npx opentuck` as the intended installation command.  
 **Reason:** A concise package identity aligned with the product brand.  
 **Consequence:** Verify npm name eligibility and account ownership before publishing. The command must be labelled planned until a package is actually published.
+
+## D-007 — Local-first SQLite/FTS5 is the v0.1 persistence baseline
+**Date:** 2026-12-21  
+**Status:** Locked by Master Specification v1.0  
+**Decision:** v0.1 uses one local SQLite database with FTS5, a localhost workspace at `127.0.0.1:3141` and MCP stdio.  
+**Reason:** The locked Master Specification v1.0 explicitly freezes this local architecture.  
+**Consequence:** Earlier exploratory PostgreSQL/pgvector/Supabase suggestions are not v0.1 architecture. Reconsider only through a versioned product/architecture decision.
+
+## D-008 — Preserve locked MCP tool identifiers
+**Date:** 2026-12-21  
+**Status:** Locked by Master Specification v1.0  
+**Decision:** v0.1 tool identifiers remain `vouch_list_scopes`, `vouch_recall`, `vouch_save`, `vouch_checkpoint`, `vouch_resume` and `vouch_flag_status`.  
+**Reason:** The technical tool surface is part of the locked API contract; product renaming does not silently change API identifiers.  
+**Consequence:** Any future API rename requires an explicit compatibility/versioning decision.
+
+## D-009 — Maker–Checker is a future proposal, not v0.1 scope
+**Date:** 2026-12-21  
+**Status:** Proposed  
+**Decision:** Multi-model Maker–Checker collaboration is a candidate post-v0.1 direction.  
+**Reason:** It may extend governed task continuity, but has not been validated and is not part of the frozen v0.1 architecture.  
+**Consequence:** Preserve it in a separate proposal. It cannot change the v0.1 six tools, local-first runtime or single policy chokepoint without a new decision.
