@@ -230,3 +230,132 @@ Do not claim:
 - production readiness without the acceptance evidence above.
 
 **North star:** Open Tuck should feel like the place where the user's work lives and where supported assistants come to work on it—while the user retains control of context, permissions, decisions and evidence.
+
+
+## 11. Multi-assistant integration architecture — 4 January target
+
+This section refines the integration strategy for the three-assistant demonstration. It is an implementation proposal subject to compatibility testing and, where it changes a locked contract, a founder-approved ADR.
+
+### 11.1 Gemini and ChatGPT — API-native workers
+- Implement server-side ProviderAdapters for Google Gemini (AI Studio API and/or Vertex AI, selected by the user/configuration) and OpenAI API (Responses API; Chat Completions only where needed for compatibility).
+- Require separately configured API credentials. A consumer Gemini or ChatGPT web login/subscription does not confer API access or billing entitlement.
+- Store credentials in a server-side secrets facility or encrypted credential store; never return provider keys to browser code or log them.
+- Every API-bound request must be assembled and inspected by `dispatchThroughPolicyEngine(request)`, including prompt, authorised project/task memory, checkpoint context and extracted file text.
+- Privacy Passport values are connection- and account-specific. OpenAI's current API documentation says API data is not used for training by default unless the customer opts in; abuse-monitoring logs may retain content for up to 30 days by default. Responses API application-state retention depends on endpoint settings and features (including `store` and ZDR eligibility). Do not collapse these into a blanket “30-day retention” claim; display endpoint-specific verified facts and date/source.
+- Gemini data-use/training and retention claims must be verified against the exact AI Studio or Vertex AI product, billing tier, region and current official terms. Until verified, show **Not verified**. Do not assume a paid/free tier rule from a generic provider label.
+
+### 11.2 Antigravity — MCP-native coding agent
+- **Primary 4 January path:** expose the six locked MCP tools through both hosted Remote Mode Streamable HTTP and Local-Only Mode stdio. Preserve the existing public identifiers exactly: `vouch_list_scopes`, `vouch_recall`, `vouch_save`, `vouch_checkpoint`, `vouch_resume`, `vouch_flag_status`. Short names in UI copy do not rename the API.
+- Antigravity's current official MCP documentation describes local stdio and remote Streamable HTTP, with `serverUrl` (or `url`) for remote endpoints; legacy HTTP+SSE configuration is unsupported. The CLI can configure remote MCP servers with `agy mcp add`. Verify the exact Antigravity App/CLI version and authentication flow during preflight.
+- Hosted MCP endpoint must use HTTPS, authenticate every request, derive user/tenant/project authority from verified credentials, validate Origin where applicable, enforce scope permissions server-side and rate-limit abusive clients. Bearer tokens must be scoped, revocable, stored safely and never placed in source control or client-visible logs. Prefer supported OAuth where the client flow and deployment support it; do not hardcode speculative callback URLs.
+- Antigravity pulls only the minimum authorised task context, inspects the repository, makes changes in an explicitly assigned workspace/branch, runs tests and writes back artifact references, branch, commit SHA, test evidence and unresolved issues through authorised checkpoint/save operations.
+- MCP calls from Antigravity into Open Tuck are inbound tool requests, not Open Tuck outbound model-provider dispatches. They must pass authentication, authorisation, input/output policy and audit controls. Any separate Open Tuck-initiated model/API call still passes through the single outbound policy chokepoint.
+- **Optional local direct trigger:** evaluate a local companion that invokes the officially documented `agy -p` headless mode and `--output-format stream-json` for local scripting. The CLI uses locally cached credentials after interactive authentication; do not extract, copy, proxy or persist Antigravity OAuth tokens. The local runner must have explicit user approval, narrow filesystem/command permissions, cancellation and visible execution status.
+- Do not make an Antigravity SDK/server-side worker a 4 January dependency unless an official, supported SDK, authentication method, licensing/terms and deployment model are independently verified. The local headless CLI is not evidence of a hosted Antigravity SDK.
+
+### 11.3 Local and personal models
+- Implement a first-class OpenAI-compatible adapter for supported local/self-hosted endpoints such as Ollama, vLLM or LM Studio where compatibility is verified.
+- Clearly distinguish on-device local inference, genuinely offline inference, user/organisation self-hosted inference and remote third-party hosting.
+- “Local” does not automatically mean “offline”: verify DNS/network calls, telemetry, model downloads and required supporting services before making an offline claim.
+- Local-only inference should not require a hosted Open Tuck service. Remote MCP or cloud features must be visibly identified as such.
+
+### 11.4 Compatibility and privacy verification
+Maintain a dated matrix for the exact Gemini, OpenAI and Antigravity client/API versions tested. Record transport, authentication, account/billing requirements, available tools, file support, data path, known limits, official privacy source and confidence. Mark unknown facts **Not verified**. Do not rely on undocumented callback URLs, SDK names, inferred entitlements or screenshots as proof of integration.
+
+## 12. Preflight execution — 22–26 December (before Antigravity returns)
+
+Use Gemini and ChatGPT for architecture challenge/review, documentation, test design and provider research. Preserve Antigravity's weekly quota for implementation and debugging.
+
+### 22 December — architecture and storage decisions
+- Audit the actual repository and production demo; create an implemented/verified, unverified, mock-only, missing and broken capability matrix.
+- Draft ADR-001: hosted Remote Mode + Local-Only Mode hybrid architecture.
+- Draft ADR-002: hosted identity, tenancy, persistence and local SQLite parity.
+- Compare managed PostgreSQL with row-level security against alternatives; evaluate the actual hosting platform's runtime/connection constraints. Do not choose Postgres/RLS merely as a slogan—test server-side authorisation and RLS together.
+- Design the complete relational model: users, tenants, memberships, projects, scopes, memories, conversations, messages, tasks, task dependencies, artifacts, immutable checkpoints, leases, provider connections, privacy passport evidence and audit events.
+- Preserve SQLite/FTS5 local mode with explicit migrations and adapter boundaries.
+
+### 23 December — API, MCP and policy contracts
+- Draft ADR-003: remote MCP Streamable HTTP plus local stdio, compatibility and authentication.
+- Define exact TypeScript types and JSON schemas for dispatch request/response, policy decisions, provider adapters, task assignments, checkpoint packets and leases.
+- Preserve the locked six MCP tool names and access semantics.
+- Specify full-payload inspection, ALLOW/ASK/REDACT/BLOCK, quarantine, fail-closed scanner errors and non-overridable BLOCK. Keep the existing JIT tiers consistent with the locked UX: ambient, auto-redact notification, and explicit What/Where/How gate; do not rename these into a new policy model without an ADR.
+- Define Privacy Passport schema with source, scope, verification timestamp, confidence and explicit **Not verified** defaults.
+
+### 24 December — infrastructure and secrets readiness
+- Select and provision staging infrastructure only after ADR review: durable database, auth, object/file storage if needed, deployment target and observability.
+- Configure staging environment variables through the platform's secret manager. Use test/development API keys for Gemini and OpenAI; never paste secrets into chat, docs, GitHub issues or source files.
+- Configure GitHub App/token with minimum permissions only if Git evidence automation requires it. Prefer narrowly scoped installation credentials.
+- Confirm CI runs typecheck, lint, unit tests, integration tests and adversarial security tests on every PR.
+- Verify backup, restore, migration and environment separation.
+
+### 25 December — UI wiring and adversarial test design
+- Map every major HTML mockup surface to actual service/API contracts: project navigation, workspace/chat, memory, continuity/checkpoints, agent roles, Shield, evidence and privacy passport.
+- Specify the additional project dashboard, task/dependency board, parallel-agent lanes, Git evidence panel and Local/Remote mode indicator.
+- Define pass/fail tests for tenant/project isolation, caller-supplied scope spoofing, stale lease HTTP 409, full-payload PII/secret interception, scanner crash/fail-closed, BLOCK zero-dispatch, audit hash tampering, credential leakage and cross-user access.
+- Prepare synthetic fixtures only; do not use confidential production data in the demo.
+
+### 26 December — Antigravity sprint pack
+- Produce four self-contained implementation sprint briefs with exact repository paths, dependencies, contracts, acceptance criteria and verification commands.
+- Include current repo baseline, approved ADRs, known issues, environment variable names (never values), staging URLs and rollback steps.
+- Remove open-ended research tasks from the first Antigravity session. Any unresolved architecture question must be explicitly listed with a decision owner.
+
+## 13. Antigravity implementation sprints — 27 December to 3 January
+
+These are vertical slices, not permission to bypass dependencies or release gates. Each sprint ends with a working deploy preview, automated tests, security evidence and a concise handoff. Gemini/ChatGPT can independently review PRs and test evidence to conserve Antigravity quota.
+
+### Sprint 1 — 27–28 December: hosted foundation, identity, isolation and Shield
+- Hosted authentication, tenant/project membership and server-side authorisation.
+- Durable database schema/migrations and Local SQLite adapter parity boundaries.
+- Single policy dispatch service with full assembled-payload inspection and JIT/REDACT/BLOCK behaviour.
+- Append-only SHA-256 audit chain.
+- Adversarial tests: cross-tenant/project denial, spoofed scope rejection, zero-bypass, scanner failure, BLOCK zero-dispatch, no raw blocked secret persistence.
+
+### Sprint 2 — 28–29 December: workspace, conversations and providers
+- Functional project/workspace UI and persistent conversations/messages.
+- Personal/project/task memory CRUD with permission enforcement.
+- Gemini and OpenAI API adapters plus supported local/self-hosted adapter.
+- Provider connection management and evidence-based Privacy Passport.
+- End-to-end chat tests proving every provider call uses the policy engine.
+
+### Sprint 3 — 29–30 December: orchestration, continuity, Git and MCP
+- Project dashboard, task board, role assignment, task ownership/dependencies and bounded parallel execution.
+- Immutable checkpoints and separate leases; stale writes return 409.
+- Git branch/commit/artifact/test-evidence references.
+- Hosted Streamable HTTP and local stdio MCP transports exposing the six locked tool identifiers.
+- Antigravity connects to hosted MCP, retrieves authorised checkpoint, works in Git and records results. Verify on the exact available Antigravity version.
+
+### Sprint 4 — 31 December–1 January: roles, local/remote modes and operational polish
+- Configurable project-level agent roles and explicit user-directed handoffs.
+- Local-Only versus Remote Mode with truthful data-path/status indicators.
+- Diagnostics, connection testing, errors, cancellation, rate limits and operational controls.
+- Responsive mobile-browser experience and accessibility pass.
+- Local mode regression and no-cloud-dependency test.
+
+### 2–3 January — full dry run and hardening
+- Run the exact three-assistant acceptance scenario with synthetic project data.
+- Verify Gemini proposal → ChatGPT independent review → Antigravity implementation via MCP → independent verification.
+- Confirm Git commit/test evidence and immutable checkpoint chain.
+- Export and independently verify the reconciled SHA-256 evidence report.
+- Fix failed acceptance tests and release blockers; do not add unverified features at the expense of release stability.
+- Produce final shipped/partial/missing matrix, known risks, test logs, commit/PR references and rollback plan. Production deployment remains subject to explicit founder approval.
+
+## 14. Quota protection and execution discipline
+
+- Do not spend Antigravity quota on exploratory research, repeated product-vision debates or routine PR review.
+- First Antigravity session starts with repository inspection and the pre-approved sprint pack; it must report baseline before editing.
+- Use Gemini/ChatGPT for independent architecture challenge, API documentation research and PR review, but treat their conclusions as proposals until verified against primary documentation and tests.
+- No sprint advances with failing required security tests. Do not weaken a test to make CI green.
+- Keep changes small enough to review, but do not artificially restrict implementation complexity where a complete solution is required.
+- Preserve locked API identifiers, local-mode guarantees, single outbound policy chokepoint, immutable checkpoints, separate leases, fail-closed scanning, append-only evidence and no agent-callable destructive purge.
+- If implementation reveals a necessary invariant change, stop that change, prepare a versioned ADR and obtain founder approval.
+
+## 15. Three-assistant acceptance scenario — explicit integration path
+
+1. Founder opens hosted Open Tuck in Remote Mode, selects the synthetic `OPEN TUCK` project and assigns `@researcher` (Gemini API adapter) an architecture task. Open Tuck authorises minimum context, inspects the complete outbound payload and records the policy/evidence event.
+2. Gemini returns a structured proposal. Open Tuck stores the artifact and creates a verified immutable checkpoint.
+3. Founder explicitly assigns `@reviewer` (ChatGPT API adapter). ChatGPT receives only authorised proposal/checkpoint context, independently reviews it and saves structured findings plus a new checkpoint.
+4. Founder approves the implementation handoff. Antigravity connects to the hosted Streamable HTTP MCP endpoint as an authorised project agent, retrieves the task/checkpoint, inspects the Git repository, implements on a branch, runs tests and writes branch, commit SHA, test evidence and unresolved issues back through authorised MCP tools.
+5. Gemini or ChatGPT independently inspects the actual artifact/diff and test evidence. It records verification findings; it does not self-approve deployment.
+6. Founder reviews and accepts/rejects the result. Export a reconciled SHA-256 evidence report showing each Open Tuck-routed operation, actor/connection, authorised context reference, policy decision, artifact/checkpoint version and verification status.
+
+**Transport and policy distinction:** Gemini/ChatGPT API requests initiated by Open Tuck are outbound provider dispatches and must pass through `dispatchThroughPolicyEngine(request)`. Antigravity's MCP calls into Open Tuck are inbound tool invocations and must pass authentication, authorisation, input/output policy, scope checks and audit logging. If a separate local companion invokes the Antigravity CLI, that execution must be explicitly user-authorised and its data path disclosed; it must not extract or persist the user's Antigravity credentials.
