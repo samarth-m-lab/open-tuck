@@ -81,3 +81,14 @@ npm test
 ```
 
 > **Note on npm 12 & native bindings:** `better-sqlite3` uses native install scripts (`prebuild-install || node-gyp rebuild --release`). On npm 12, approve its install script via `npm install-scripts approve better-sqlite3` if blocked.
+
+### Remote Mode / 4 January delivery handoff
+
+- [Unified finished-product handoff](docs/HANDOFF_v2_COMPLETE.md)
+- [ADR-001 — Hosted + local hybrid architecture](docs/ADR_001_ARCHITECTURE_AND_SCHEMA.md)
+- [ADR-002 — Shield, MCP and provider adapters](docs/ADR_002_SHIELD_MCP_AND_ADAPTERS.md)
+- [ADR-003 — Versioned Remote Mode extension](docs/ADR_003_REMOTE_MODE_AND_MULTI_MODEL_EXTENSION.md)
+- [Founder decision gate](docs/FOUNDER_DECISION_GATE_4_JAN.md)
+- [Provider integration and privacy verification](docs/PROVIDER_INTEGRATION_AND_PRIVACY_VERIFICATION.md)
+- [Deployment and operations runbook](docs/DEPLOYMENT_OPERATIONS_RUNBOOK.md)
+- [Antigravity execution runbook](docs/AG_EXECUTION_RUNBOOK.md)
