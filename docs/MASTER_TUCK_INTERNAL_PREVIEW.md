@@ -129,3 +129,28 @@ Do not expose pricing, entitlement implementation, or public claims yet. Validat
 ## 12. Instruction to Antigravity
 
 Treat this document as an approved direction for a future isolated premium feature and internal founder preview. Acknowledge it in planning and preserve it as a separate workstream. Do not start broad implementation or modify existing Open Tuck design/core v0.1 scope as part of unrelated current PRs. First propose the smallest additive architecture and feature-flag/data-isolation plan when implementation is explicitly scheduled. Existing Open Tuck tests, locked specifications and design must remain unchanged and passing.
+
+
+## 13. Cost discipline — zero-additional-cost-first
+
+This is a core product and implementation constraint for Master Tuck.
+
+1. **No new spend by default.** Do not purchase subscriptions, API credits, hosting, databases, domains, automation services, or paid integrations unless the founder explicitly approves the cost.
+2. **Use existing entitlements first.** Evaluate already-connected ChatGPT, Gemini, GitHub, Vercel, Supabase, Notion and other existing tools before proposing a new service. Do not assume a paid plan includes unlimited API usage or that consumer subscriptions cover API calls.
+3. **Prefer free/local execution.** Use existing GitHub Actions quotas, current hosting/database allowances, and local Windows inference (e.g. Ollama) where technically appropriate. Check limits, reliability, privacy and maintenance cost before selecting an option.
+4. **No duplicate infrastructure.** Reuse existing deployments, databases, workflows and credentials where safe. Do not provision a second cloud stack merely for architectural neatness.
+5. **Cost-aware routing.** Route routine classification, summarisation and deterministic tasks to local/free options where quality is sufficient. Use paid frontier-model/API calls only when they materially improve the result or are required.
+6. **Approval before spend.** Any new recurring fee, usage-based API billing, paid plan upgrade, cloud resource or paid third-party integration requires a short proposal showing purpose, alternatives, expected monthly cost, usage assumptions and why existing resources are insufficient. No automatic purchase or upgrade.
+7. **Show the real cost.** Track estimated and actual cost per workflow/provider where measurable. Alert before quotas or budget thresholds are exceeded. Distinguish zero marginal cost from services that are already paid for.
+8. **Do not compromise security to save money.** Never expose local inference endpoints, share credentials, disable required controls, or store sensitive data in an unsuitable free service to avoid cost.
+
+### Decision rule
+
+Before adding any paid dependency, answer:
+- Can an existing connected tool or entitlement do this?
+- Can the existing local Windows machine handle it?
+- Can the current GitHub/Vercel/Supabase/Notion allowances handle it?
+- Can the workflow be simplified or run on demand instead of continuously?
+- What is the cheapest safe option, and what measurable benefit justifies the cost?
+
+If no clear benefit justifies the spend, do not add it. Master Tuck must be useful and operationally disciplined before it becomes expensive.
