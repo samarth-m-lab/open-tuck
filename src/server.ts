@@ -1,19 +1,48 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { URL } from "node:url";
 import {
+  assertScopeAccess,
+  AuthenticationRequiredError,
+  createLocalPrincipal,
+  requirePrincipal,
+  ScopeAccessDeniedError,
+  type Principal
+} from "./authz.js";
+import { buildMasterTuckSummary, isMasterTuckEnabled } from "./master-tuck.js";
+import {
+  ALL_DATA_CATEGORIES,
+  ALL_POLICY_ACTIONS,
   defaultPolicy,
   dispatchThroughPolicyEngine,
+  scanForPromptInjection,
   scanText,
+  type DataCategory,
   type DestinationType,
-  type JitDecision
+  type JitDecision,
+  type PolicyAction,
+  type PolicyMatrix
 } from "./policy.js";
-import { ConflictError, Store } from "./store.js";
+import {
+  buildMcpClientConfigs,
+  getProviderView,
+  invokeProviderAdapter,
+  listProviders,
+  testProviderConnection,
+  updateProviderConfig
+} from "./providers/registry.js";
+import { ConflictError, resolveDefaultDbPath, Store } from "./store.js";
 import { renderWorkspaceHtml } from "./ui.js";
 
 export type OpenTuckServerOptions = {
   store: Store;
+  dbPath?: string;
   host?: string;
   port?: number;
+  /** Trusted identity resolver. Remote implementations must derive this from verified credentials. */
+  resolvePrincipal?: (req: IncomingMessage) => Principal | null | Promise<Principal | null>;
+  /** Optional custom provider executor (used by tests; production uses src/providers/registry.ts). */
   invokeProvider?: (
     destination: { id: string; name: string; type: DestinationType },
     payload: string
@@ -21,13 +50,25 @@ export type OpenTuckServerOptions = {
 };
 
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
-const MAX_BODY_BYTES = 256 * 1024;
+const MAX_BODY_BYTES = 1024 * 1024;
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const MCP_ENTRYPOINT = join(__dirname, "index.js");
 
 function assertLoopbackHost(host: string) {
   if (!LOOPBACK_HOSTS.has(host)) {
     throw new Error(
       `Refusing to bind Open Tuck UI to non-loopback host "${host}". Use 127.0.0.1 for local-first safety.`
     );
+  }
+}
+
+function isAllowedOrigin(origin: string | undefined): boolean {
+  if (!origin) return true;
+  try {
+    const parsed = new URL(origin);
+    return LOOPBACK_HOSTS.has(parsed.hostname);
+  } catch {
+    return false;
   }
 }
 
@@ -45,9 +86,99 @@ function sendHtml(res: ServerResponse, html: string) {
   res.writeHead(200, {
     "content-type": "text/html; charset=utf-8",
     "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "content-security-policy":
+      "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'",
     "cache-control": "no-store"
   });
   res.end(html);
+}
+
+function escapeHtml(raw: string): string {
+  return raw
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function renderPrintableReport(evidence: ReturnType<Store["exportEvidence"]>): string {
+  const actionRows = Object.entries(evidence.counts_by_action)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `<tr><td>${escapeHtml(k)}</td><td class="num">${v}</td></tr>`)
+    .join("");
+  const decisionRows = Object.entries(evidence.counts_by_decision)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `<tr><td>${escapeHtml(k)}</td><td class="num">${v}</td></tr>`)
+    .join("");
+  const eventRows = evidence.events
+    .slice(-50)
+    .map(
+      ev =>
+        `<tr><td class="mono">#${ev.seq}</td><td class="mono">${escapeHtml(ev.ts.slice(0, 19).replace("T", " "))}Z</td><td>${escapeHtml(ev.destination)}</td><td>${escapeHtml(ev.action)}</td><td class="mono">${escapeHtml(ev.row_hash.slice(0, 12))}…</td></tr>`
+    )
+    .join("");
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Open Tuck Evidence Report — ${escapeHtml(evidence.scope_id)}</title>
+  <style>
+    body { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #0A0B0E; background: #FAFAFA; margin: 0; padding: 32px; }
+    .sheet { max-width: 900px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 12px; padding: 32px; }
+    .head { display: flex; justify-content: space-between; align-items: start; border-bottom: 1px solid #E4E4E7; padding-bottom: 18px; margin-bottom: 20px; }
+    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+    .kpi { border: 1px solid #E4E4E7; border-radius: 8px; padding: 12px; background: #FAFAFA; }
+    .kpi .v { font-size: 22px; font-weight: 700; margin-top: 4px; }
+    .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: #52525B; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+    th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #E4E4E7; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+    .note { margin-top: 20px; padding: 12px; border: 1px solid #D97706; background: #FFFBEB; border-radius: 8px; font-size: 12px; color: #78350F; }
+    .print-btn { padding: 8px 14px; border-radius: 8px; border: 1px solid #0A0B0E; background: #0A0B0E; color: #FFFFFF; cursor: pointer; }
+    @media print { .print-btn { display: none; } body { padding: 0; background: #fff; } .sheet { border: none; } }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    <div class="head">
+      <div>
+        <div class="label">Open Tuck · Evidence Report</div>
+        <h1 style="margin:6px 0 4px;">Project: ${escapeHtml(evidence.scope_id)}</h1>
+        <div style="font-size:12px;color:#52525B;">Generated ${escapeHtml(new Date().toISOString())} · Window: ${escapeHtml(evidence.window.from ?? "start")} to ${escapeHtml(evidence.window.to ?? "now")}</div>
+      </div>
+      <button class="print-btn" onclick="window.print()">Print / Save PDF</button>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="label">Events in report</div><div class="v">${evidence.total_events}</div></div>
+      <div class="kpi"><div class="label">Ledger integrity</div><div class="v" style="color:${evidence.chain_valid ? "#059669" : "#DC2626"}">${evidence.chain_valid ? "Verified" : "Failed"}</div></div>
+      <div class="kpi"><div class="label">Total chain checked</div><div class="v">${evidence.chain_checked_total}</div></div>
+    </div>
+    <div class="grid">
+      <div>
+        <div class="label">By Action (reconciled)</div>
+        <table><thead><tr><th>Action</th><th class="num">Count</th></tr></thead><tbody>${actionRows || "<tr><td colspan='2'>No events</td></tr>"}</tbody></table>
+      </div>
+      <div>
+        <div class="label">By Decision (reconciled)</div>
+        <table><thead><tr><th>Decision</th><th class="num">Count</th></tr></thead><tbody>${decisionRows || "<tr><td colspan='2'>No events</td></tr>"}</tbody></table>
+      </div>
+    </div>
+    <div class="label">Recent Events (latest 50 of ${evidence.total_events} — raw blocked secrets are never logged)</div>
+    <table>
+      <thead><tr><th>Seq</th><th>Timestamp (UTC)</th><th>Destination</th><th>Action</th><th>Hash</th></tr></thead>
+      <tbody>${eventRows || "<tr><td colspan='5'>No events recorded in this window.</td></tr>"}</tbody>
+    </table>
+    <div class="note"><strong>Coverage boundary:</strong> ${escapeHtml(evidence.boundary_note)}</div>
+  </div>
+</body>
+</html>`;
 }
 
 async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknown>> {
@@ -66,23 +197,10 @@ async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknow
   return JSON.parse(raw) as Record<string, unknown>;
 }
 
-function defaultLocalEchoProvider(
-  destination: { id: string; name: string; type: DestinationType },
-  payload: string
-): Promise<string> {
-  const preview = payload.length > 220 ? payload.slice(0, 220) + "…" : payload;
-  if (destination.type === "local") {
-    return Promise.resolve(
-      `Handled safely on your laptop (${destination.name}). Received ${payload.length} characters. Preview: "${preview}"`
-    );
-  }
-  return Promise.resolve(
-    `Simulated ${destination.name} reply (no external API key configured). Open Tuck sent ${payload.length} policy-checked characters. Preview: "${preview}"`
-  );
-}
-
 function errorStatus(err: unknown): number {
   if (err instanceof ConflictError) return 409;
+  if (err instanceof AuthenticationRequiredError) return 401;
+  if (err instanceof ScopeAccessDeniedError) return 403;
   if (err instanceof Error && /Access denied/i.test(err.message)) return 403;
   return 400;
 }
@@ -97,7 +215,13 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
   assertLoopbackHost(host);
 
   const store = options.store;
-  const invokeProvider = options.invokeProvider ?? defaultLocalEchoProvider;
+  const dbPath = options.dbPath ?? resolveDefaultDbPath();
+  const hasCustomResolver = typeof options.resolvePrincipal === "function";
+
+  // The default local identity is trusted only because this server refuses non-loopback binds.
+  const resolvePrincipal =
+    options.resolvePrincipal ??
+    (() => createLocalPrincipal(store.listScopes().map(scope => scope.id)));
 
   const server = createServer(async (req, res) => {
     const method = req.method ?? "GET";
@@ -105,7 +229,12 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
     const pathname = parsed.pathname;
 
     try {
-      // Serve calm beginner-friendly 2-pane UI
+      // Mitigate browser-based CSRF against loopback API mutations.
+      if (method !== "GET" && method !== "HEAD" && !isAllowedOrigin(req.headers.origin)) {
+        sendJson(res, 403, { error: "Cross-origin requests to the local Open Tuck API are blocked." });
+        return;
+      }
+
       if (method === "GET" && pathname === "/") {
         sendHtml(res, renderWorkspaceHtml());
         return;
@@ -119,21 +248,64 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
           port,
           version: "0.1.0",
           chain_valid: chain.valid,
-          total_events: chain.count
+          total_events: chain.count,
+          master_tuck_enabled: isMasterTuckEnabled()
         });
         return;
       }
 
+      // Scopes / Projects
       if (method === "GET" && pathname === "/api/scopes") {
-        sendJson(res, 200, { scopes: store.listScopes() });
+        const principal = requirePrincipal(await resolvePrincipal(req));
+        const allowed = new Set(principal.scopeIds);
+        sendJson(res, 200, {
+          scopes: store.listScopes().filter(scope => allowed.has(scope.id))
+        });
         return;
       }
 
+      if (method === "POST" && pathname === "/api/scopes") {
+        const principal = requirePrincipal(await resolvePrincipal(req));
+        if (hasCustomResolver && principal.kind !== "local") {
+          sendJson(res, 403, { error: "Creating scopes is restricted to the local workspace owner." });
+          return;
+        }
+        const body = await readJsonBody(req);
+        const created = store.createScope({
+          id: String(body.id ?? ""),
+          name: body.name !== undefined ? String(body.name) : undefined,
+          description: body.description !== undefined ? String(body.description) : undefined,
+          instructions: body.instructions !== undefined ? String(body.instructions) : undefined
+        });
+        sendJson(res, 201, { scope: created });
+        return;
+      }
+
+      if (method === "PATCH" && pathname.startsWith("/api/scopes/")) {
+        const scopeId = decodeURIComponent(pathname.slice("/api/scopes/".length));
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
+        const body = await readJsonBody(req);
+        const updated = store.updateScope(scopeId, {
+          name: body.name !== undefined ? String(body.name) : undefined,
+          description: body.description !== undefined ? String(body.description) : undefined,
+          instructions: body.instructions !== undefined ? String(body.instructions) : undefined
+        });
+        sendJson(res, 200, { scope: updated });
+        return;
+      }
+
+      // Memories
       if (method === "GET" && pathname === "/api/memories") {
         const scopeId = parsed.searchParams.get("scope_id") ?? "";
         const query = parsed.searchParams.get("query") ?? "";
+        const statusParam = parsed.searchParams.get("status") ?? "active";
         const limit = Number(parsed.searchParams.get("limit") ?? "20");
-        const memories = store.recall(scopeId, query, Number.isFinite(limit) ? limit : 20);
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
+        const boundedLimit = Number.isFinite(limit) ? limit : 20;
+        const memories =
+          statusParam === "quarantined" || statusParam === "all"
+            ? store.listMemories(scopeId, { status: statusParam, query, limit: boundedLimit })
+            : store.recall(scopeId, query, boundedLimit);
         sendJson(res, 200, { scope_id: scopeId, memories });
         return;
       }
@@ -149,11 +321,9 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
           sendJson(res, 400, { error: "scope_id, title, and content are required." });
           return;
         }
-        if (!store.hasScope(scopeId)) {
-          sendJson(res, 403, { error: "Access denied: scope is not available to this Open Tuck instance." });
-          return;
-        }
-        const scan = scanText(title + "\n" + content);
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
+        const combined = title + "\n" + content;
+        const scan = scanText(combined);
         if (!scan.allowed) {
           store.recordAuditEvent(scopeId, "ui", "tier_3_focused_gate", "save_blocked", {
             decision: "blocked"
@@ -161,8 +331,68 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
           sendJson(res, 400, { error: scan.reason, blocked: true });
           return;
         }
+        const injections = scanForPromptInjection(combined);
+        if (injections.length > 0 && body.allow_quarantined !== true) {
+          const quarantined = store.saveQuarantined(scopeId, title, content, source, "prompt_injection_indicator");
+          sendJson(res, 201, {
+            ...quarantined,
+            quarantined: true,
+            warning: "Saved to quarantine for review because prompt-injection-like text was detected."
+          });
+          return;
+        }
         const saved = store.save(scopeId, title, content, source);
         sendJson(res, 201, saved);
+        return;
+      }
+
+      if (method === "PATCH" && pathname.startsWith("/api/memories/")) {
+        const memoryId = decodeURIComponent(pathname.slice("/api/memories/".length));
+        const body = await readJsonBody(req);
+        const scopeId = String(body.scope_id ?? "").trim();
+        const title = String(body.title ?? "").trim();
+        const content = String(body.content ?? "").trim();
+        if (!scopeId || !memoryId || !title || !content) {
+          sendJson(res, 400, { error: "scope_id, memory id, title, and content are required." });
+          return;
+        }
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
+        const scan = scanText(title + "\n" + content);
+        if (!scan.allowed) {
+          store.recordAuditEvent(scopeId, "ui", "tier_3_focused_gate", "save_blocked", {
+            memory_id: memoryId,
+            decision: "blocked"
+          });
+          sendJson(res, 400, { error: scan.reason, blocked: true });
+          return;
+        }
+        const updated = store.updateMemory(scopeId, memoryId, { title, content });
+        if (!updated) {
+          sendJson(res, 404, { error: "Memory not found in this scope." });
+          return;
+        }
+        sendJson(res, 200, updated);
+        return;
+      }
+
+      if (method === "POST" && pathname.endsWith("/status") && pathname.startsWith("/api/memories/")) {
+        const memoryId = decodeURIComponent(
+          pathname.slice("/api/memories/".length, -"/status".length)
+        );
+        const body = await readJsonBody(req);
+        const scopeId = String(body.scope_id ?? "").trim();
+        const nextStatus = body.status === "quarantined" ? "quarantined" : body.status === "active" ? "active" : null;
+        if (!scopeId || !memoryId || !nextStatus) {
+          sendJson(res, 400, { error: "scope_id, memory id, and valid status ('active' or 'quarantined') are required." });
+          return;
+        }
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
+        const changed = store.setMemoryStatus(scopeId, memoryId, nextStatus);
+        if (!changed) {
+          sendJson(res, 404, { error: "Memory not found in this scope." });
+          return;
+        }
+        sendJson(res, 200, { id: memoryId, scope_id: scopeId, status: nextStatus });
         return;
       }
 
@@ -174,12 +404,116 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
           sendJson(res, 400, { error: "scope_id and memory id are required." });
           return;
         }
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
         const removed = store.purgeMemory(scopeId, memoryId);
         if (!removed) {
           sendJson(res, 404, { error: "Memory not found in this scope." });
           return;
         }
         sendJson(res, 200, { deleted: true, id: memoryId, scope_id: scopeId });
+        return;
+      }
+
+      // Project Files / Artifacts (plain text / code extracted locally)
+      if (method === "GET" && pathname === "/api/files") {
+        const scopeId = parsed.searchParams.get("scope_id") ?? "";
+        if (!scopeId) {
+          sendJson(res, 400, { error: "scope_id is required." });
+          return;
+        }
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
+        sendJson(res, 200, { scope_id: scopeId, files: store.listProjectFiles(scopeId) });
+        return;
+      }
+
+      if (method === "POST" && pathname === "/api/files") {
+        const body = await readJsonBody(req);
+        const scopeId = String(body.scope_id ?? "").trim();
+        const name = String(body.name ?? "").trim();
+        const content = String(body.content ?? "");
+        const mimeType = body.mime_type ? String(body.mime_type) : "text/plain";
+        if (!scopeId || !name || !content) {
+          sendJson(res, 400, { error: "scope_id, name, and content are required." });
+          return;
+        }
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
+        const scan = scanText(name + "\n" + content);
+        if (!scan.allowed) {
+          store.recordAuditEvent(scopeId, "ui", "tier_3_focused_gate", "file_blocked", {
+            name,
+            decision: "blocked"
+          });
+          sendJson(res, 400, { error: scan.reason, blocked: true });
+          return;
+        }
+        const injections = scanForPromptInjection(content);
+        const saved = store.saveProjectFile(scopeId, {
+          name,
+          mime_type: mimeType,
+          content,
+          status: injections.length > 0 ? "quarantined" : "active"
+        });
+        sendJson(res, 201, { file: saved, quarantined: injections.length > 0 });
+        return;
+      }
+
+      if (method === "DELETE" && pathname.startsWith("/api/files/")) {
+        const fileId = decodeURIComponent(pathname.slice("/api/files/".length));
+        const scopeId = parsed.searchParams.get("scope_id") ?? "";
+        if (!scopeId || !fileId) {
+          sendJson(res, 400, { error: "scope_id and file id are required." });
+          return;
+        }
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
+        const removed = store.purgeProjectFile(scopeId, fileId);
+        if (!removed) {
+          sendJson(res, 404, { error: "File not found in this scope." });
+          return;
+        }
+        sendJson(res, 200, { deleted: true, id: fileId, scope_id: scopeId });
+        return;
+      }
+
+      // Tasks & Continuity
+      if (method === "GET" && pathname === "/api/tasks") {
+        const scopeId = parsed.searchParams.get("scope_id") ?? "";
+        if (!scopeId) {
+          sendJson(res, 400, { error: "scope_id is required." });
+          return;
+        }
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
+        sendJson(res, 200, { scope_id: scopeId, tasks: store.listTasks(scopeId) });
+        return;
+      }
+
+      if (method === "GET" && pathname.startsWith("/api/tasks/") && pathname.endsWith("/versions")) {
+        const taskId = decodeURIComponent(pathname.slice("/api/tasks/".length, -"/versions".length));
+        const scopeId = parsed.searchParams.get("scope_id") ?? "";
+        if (!scopeId || !taskId) {
+          sendJson(res, 400, { error: "scope_id and task_id are required." });
+          return;
+        }
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
+        sendJson(res, 200, {
+          scope_id: scopeId,
+          task_id: taskId,
+          versions: store.listPacketVersions(scopeId, taskId),
+          lease: store.getLease(scopeId, taskId) ?? null
+        });
+        return;
+      }
+
+      if (method === "POST" && pathname === "/api/leases/release") {
+        const body = await readJsonBody(req);
+        const scopeId = String(body.scope_id ?? "").trim();
+        const taskId = String(body.task_id ?? "").trim();
+        if (!scopeId || !taskId) {
+          sendJson(res, 400, { error: "scope_id and task_id are required." });
+          return;
+        }
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
+        const released = store.releaseLease(scopeId, taskId);
+        sendJson(res, 200, { released, scope_id: scopeId, task_id: taskId });
         return;
       }
 
@@ -195,18 +529,17 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
           sendJson(res, 400, { error: "scope_id, task_id, and goal are required." });
           return;
         }
-        if (!store.hasScope(scopeId)) {
-          sendJson(res, 403, { error: "Access denied: scope is not available to this Open Tuck instance." });
-          return;
-        }
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
         const input = {
           task_id: taskId,
           scope_id: scopeId,
           goal,
-          locked_decisions: Array.isArray(body.locked_decisions) ? body.locked_decisions.map(String) : [],
+          locked_decisions: Array.isArray(body.locked_decisions)
+            ? body.locked_decisions.map(String).filter(Boolean)
+            : [],
           last_completed: String(body.last_completed ?? ""),
-          open_steps: Array.isArray(body.open_steps) ? body.open_steps.map(String) : [],
-          artifacts: Array.isArray(body.artifacts) ? body.artifacts.map(String) : [],
+          open_steps: Array.isArray(body.open_steps) ? body.open_steps.map(String).filter(Boolean) : [],
+          artifacts: Array.isArray(body.artifacts) ? body.artifacts.map(String).filter(Boolean) : [],
           verification: String(body.verification ?? "")
         };
         const scan = scanText(JSON.stringify(input));
@@ -230,19 +563,195 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
           sendJson(res, 400, { error: "scope_id and task_id are required." });
           return;
         }
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
         const packet = store.resume(scopeId, taskId);
         const lease = store.getLease(scopeId, taskId);
         sendJson(res, 200, { packet, lease });
         return;
       }
 
+      // Policies & Remembered Choices
+      if (method === "GET" && pathname === "/api/policies") {
+        const scopeId = parsed.searchParams.get("scope_id") ?? "";
+        if (!scopeId) {
+          sendJson(res, 400, { error: "scope_id is required." });
+          return;
+        }
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
+        sendJson(res, 200, {
+          scope_id: scopeId,
+          categories: ALL_DATA_CATEGORIES,
+          actions: ALL_POLICY_ACTIONS,
+          policies: store.getPolicies(scopeId)
+        });
+        return;
+      }
+
+      if (method === "PATCH" && pathname === "/api/policies") {
+        const body = await readJsonBody(req);
+        const scopeId = String(body.scope_id ?? "").trim();
+        const destType: DestinationType = body.destination_type === "cloud" ? "cloud" : "local";
+        const category = String(body.category ?? "") as DataCategory;
+        const action = String(body.action ?? "") as PolicyAction;
+        if (
+          !scopeId ||
+          !ALL_DATA_CATEGORIES.includes(category) ||
+          !ALL_POLICY_ACTIONS.includes(action)
+        ) {
+          sendJson(res, 400, { error: "Valid scope_id, category, and action are required." });
+          return;
+        }
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
+        const policies = store.setPolicyRule(scopeId, destType, category, action);
+        sendJson(res, 200, { scope_id: scopeId, policies });
+        return;
+      }
+
+      if (method === "POST" && pathname === "/api/policies/remember") {
+        const body = await readJsonBody(req);
+        const scopeId = String(body.scope_id ?? "").trim();
+        const destId = String(body.destination_id ?? "").trim();
+        const destType: DestinationType = body.destination_type === "cloud" ? "cloud" : "local";
+        const category = String(body.category ?? "") as DataCategory;
+        const action = String(body.action ?? "") as PolicyAction;
+        if (
+          !scopeId ||
+          !destId ||
+          !ALL_DATA_CATEGORIES.includes(category) ||
+          !ALL_POLICY_ACTIONS.includes(action)
+        ) {
+          sendJson(res, 400, { error: "Valid scope_id, destination_id, category, and action are required." });
+          return;
+        }
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
+        const policies = store.rememberChoice(scopeId, destId, destType, category, action);
+        sendJson(res, 200, { scope_id: scopeId, policies });
+        return;
+      }
+
+      if (method === "DELETE" && pathname === "/api/policies/remember") {
+        const scopeId = parsed.searchParams.get("scope_id") ?? "";
+        const destId = parsed.searchParams.get("destination_id") ?? "";
+        const category = (parsed.searchParams.get("category") ?? "") as DataCategory;
+        if (!scopeId || !destId || !ALL_DATA_CATEGORIES.includes(category)) {
+          sendJson(res, 400, { error: "Valid scope_id, destination_id, and category are required." });
+          return;
+        }
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
+        const policies = store.revokeRememberedChoice(scopeId, destId, category);
+        sendJson(res, 200, { scope_id: scopeId, policies });
+        return;
+      }
+
+      // Providers & Separate MCP Client Guides
+      if (method === "GET" && pathname === "/api/providers") {
+        const principal = requirePrincipal(await resolvePrincipal(req));
+        const allowedScopes = store
+          .listScopes()
+          .map(s => s.id)
+          .filter(id => principal.scopeIds.includes(id));
+        sendJson(res, 200, {
+          providers: listProviders(store),
+          mcp_clients: buildMcpClientConfigs({
+            dbPath,
+            scopes: allowedScopes.length ? allowedScopes : ["demo-client"],
+            commandPath: MCP_ENTRYPOINT
+          }),
+          secret_storage_note:
+            "Environment variables are preferred. Optional UI-entered keys are encrypted locally using AES-256-GCM with a 0600 keystore beside the SQLite database."
+        });
+        return;
+      }
+
+      if (method === "PUT" && pathname.startsWith("/api/providers/")) {
+        const principal = requirePrincipal(await resolvePrincipal(req));
+        if (hasCustomResolver && principal.kind !== "local") {
+          sendJson(res, 403, { error: "Provider configuration is restricted to the local workspace owner." });
+          return;
+        }
+        const providerId = decodeURIComponent(pathname.slice("/api/providers/".length));
+        const body = await readJsonBody(req);
+        const updated = updateProviderConfig(store, dbPath, {
+          provider_id: providerId,
+          label: body.label !== undefined ? String(body.label) : undefined,
+          base_url: body.base_url !== undefined ? String(body.base_url) : undefined,
+          model: body.model !== undefined ? String(body.model) : undefined,
+          enabled: typeof body.enabled === "boolean" ? body.enabled : undefined,
+          api_key: typeof body.api_key === "string" ? body.api_key : undefined,
+          clear_api_key: body.clear_api_key === true
+        });
+        sendJson(res, 200, { provider: updated });
+        return;
+      }
+
+      if (method === "POST" && pathname.startsWith("/api/providers/") && pathname.endsWith("/test")) {
+        requirePrincipal(await resolvePrincipal(req));
+        const providerId = decodeURIComponent(
+          pathname.slice("/api/providers/".length, -"/test".length)
+        );
+        const result = await testProviderConnection(store, dbPath, providerId);
+        sendJson(res, 200, result);
+        return;
+      }
+
+      if (method === "DELETE" && pathname.startsWith("/api/providers/") && pathname.endsWith("/key")) {
+        const principal = requirePrincipal(await resolvePrincipal(req));
+        if (hasCustomResolver && principal.kind !== "local") {
+          sendJson(res, 403, { error: "Provider key removal is restricted to the local workspace owner." });
+          return;
+        }
+        const providerId = decodeURIComponent(
+          pathname.slice("/api/providers/".length, -"/key".length)
+        );
+        store.deleteProviderKey(providerId);
+        sendJson(res, 200, { provider: getProviderView(store, providerId) });
+        return;
+      }
+
+      // Trust Centre Evidence & Printable Vouch Report
       if (method === "GET" && pathname === "/api/evidence") {
         const scopeId = parsed.searchParams.get("scope_id") ?? "";
         if (!scopeId) {
           sendJson(res, 400, { error: "scope_id is required." });
           return;
         }
-        sendJson(res, 200, store.exportEvidence(scopeId));
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
+        const evidence = store.exportEvidence(scopeId, {
+          from: parsed.searchParams.get("from") || undefined,
+          to: parsed.searchParams.get("to") || undefined,
+          action: parsed.searchParams.get("action") || undefined
+        });
+        sendJson(res, 200, evidence);
+        return;
+      }
+
+      if (method === "GET" && pathname === "/api/report") {
+        const scopeId = parsed.searchParams.get("scope_id") ?? "";
+        if (!scopeId) {
+          sendJson(res, 400, { error: "scope_id is required." });
+          return;
+        }
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
+        const evidence = store.exportEvidence(scopeId, {
+          from: parsed.searchParams.get("from") || undefined,
+          to: parsed.searchParams.get("to") || undefined
+        });
+        sendHtml(res, renderPrintableReport(evidence));
+        return;
+      }
+
+      // Isolated optional Master Tuck founder preview endpoint (404 unless OPENTUCK_MASTER_TUCK=1)
+      if (method === "GET" && pathname === "/api/master-tuck/summary") {
+        if (!isMasterTuckEnabled()) {
+          sendJson(res, 404, { error: "Not found." });
+          return;
+        }
+        const principal = requirePrincipal(await resolvePrincipal(req));
+        if (hasCustomResolver && principal.kind !== "local") {
+          sendJson(res, 403, { error: "Master Tuck founder preview is restricted." });
+          return;
+        }
+        sendJson(res, 200, buildMasterTuckSummary(store));
         return;
       }
 
@@ -251,40 +760,85 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
         const body = await readJsonBody(req);
         const scopeId = String(body.scope_id ?? "").trim();
         const prompt = String(body.prompt ?? "");
-        const destType: DestinationType = body.destination_type === "cloud" ? "cloud" : "local";
-        const destId = String(body.destination_id ?? (destType === "local" ? "ollama-local" : "claude-cloud"));
-        const destName = String(body.destination_name ?? (destType === "local" ? "Laptop AI (Ollama)" : "Claude (Online)"));
-        const jitDecision = body.jit_decision as JitDecision | undefined;
-        const firstCloudUse = body.first_cloud_use === true;
-        const recallQuery = String(body.recall_query ?? "");
-        const taskId = typeof body.task_id === "string" ? body.task_id.trim() : "";
+        const providerId = typeof body.destination_id === "string" ? body.destination_id.trim() : "";
 
         if (!scopeId || !prompt.trim()) {
           sendJson(res, 400, { error: "scope_id and prompt are required." });
           return;
         }
-        if (!store.hasScope(scopeId)) {
-          sendJson(res, 403, { error: "Access denied: scope is not available to this Open Tuck instance." });
-          return;
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
+
+        let destId: string;
+        let destName: string;
+        let destType: DestinationType;
+        if (providerId && ["sandbox", "ollama", "lmstudio", "vllm", "openai", "gemini", "anthropic"].includes(providerId)) {
+          const pv = getProviderView(store, providerId);
+          destId = pv.id;
+          destName = pv.label;
+          destType = pv.destination_type;
+        } else {
+          destType = body.destination_type === "cloud" ? "cloud" : "local";
+          destId = providerId || (destType === "local" ? "sandbox" : "openai");
+          destName = String(
+            body.destination_name ?? (destType === "local" ? "Policy Sandbox (Local)" : "External Cloud AI")
+          );
         }
+
+        const jitDecision = body.jit_decision as JitDecision | undefined;
+        const recallQuery = String(body.recall_query ?? "");
+        const taskId = typeof body.task_id === "string" ? body.task_id.trim() : "";
+        const attachedFileIds = Array.isArray(body.file_ids) ? body.file_ids.map(String) : [];
+
+        const scopeMeta = store.listScopes().find(s => s.id === scopeId);
+        const scopePolicies = store.getPolicies(scopeId);
+        const effectivePolicy: PolicyMatrix = { ...defaultPolicy(destType), ...scopePolicies[destType] };
+        for (const rule of scopePolicies.remembered) {
+          if (rule.destination_id === destId) {
+            if (destType === "cloud" && rule.category === "api_keys_secrets") continue;
+            effectivePolicy[rule.category] = rule.action;
+          }
+        }
+
+        const firstCloudUse =
+          body.first_cloud_use === true ||
+          (body.check_first_cloud === true && destType === "cloud" && store.isFirstCloudUse(scopeId, destId));
 
         const memories = recallQuery
           ? store.recall(scopeId, recallQuery, 5).map(m => ({ id: m.id, content: m.content }))
           : [];
+        const inlineFiles = Array.isArray(body.files)
+          ? (body.files as Array<{ name?: unknown; text?: unknown }>)
+              .map(f => ({ name: String(f.name ?? "attachment.txt"), text: String(f.text ?? "") }))
+              .filter(f => f.text.length > 0)
+          : [];
+        const storedFiles = attachedFileIds.length
+          ? store
+              .listProjectFiles(scopeId)
+              .filter(f => f.status === "active" && attachedFileIds.includes(f.id))
+              .map(f => ({ name: f.name, text: f.content }))
+          : [];
         const packet = taskId ? store.resume(scopeId, taskId) : null;
         const checkpointContext = packet
-          ? `Task ${packet.task_id} v${packet.version}: ${packet.goal}`
+          ? `Task ${packet.task_id} v${packet.version}: ${packet.goal}${packet.open_steps.length ? "\nOpen steps: " + packet.open_steps.join("; ") : ""}${packet.locked_decisions.length ? "\nLocked decisions: " + packet.locked_decisions.join("; ") : ""}`
           : undefined;
+
+        const systemInstructions = scopeMeta?.instructions || undefined;
+        const invokeProvider =
+          options.invokeProvider ??
+          ((destination, payload) =>
+            invokeProviderAdapter(store, dbPath, destination, payload, systemInstructions));
 
         const result = await dispatchThroughPolicyEngine(
           {
             scopeId,
+            projectName: scopeMeta?.name,
             prompt,
+            files: [...storedFiles, ...inlineFiles],
             memories,
             checkpointContext,
             firstCloudUse,
             destination: { id: destId, name: destName, type: destType },
-            policy: defaultPolicy(destType)
+            policy: effectivePolicy
           },
           {
             invokeProvider,
@@ -297,6 +851,15 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
             }
           }
         );
+
+        if (
+          result.status === "SENT" &&
+          destType === "cloud" &&
+          (jitDecision === "send_once" || jitDecision === "mask_and_send") &&
+          store.isFirstCloudUse(scopeId, destId)
+        ) {
+          store.approveCloudDestination(scopeId, destId);
+        }
 
         const httpStatus = result.status === "BLOCKED" ? 403 : 200;
         sendJson(res, httpStatus, result);

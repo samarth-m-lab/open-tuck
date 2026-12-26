@@ -243,3 +243,16 @@ test("first cloud destination requires a JIT decision even without detections", 
   assert.equal(result.status, "JIT_REQUIRED");
   assert.equal(calls, 0);
 });
+
+test("detects Bearer tokens, Anthropic/Google/Slack keys, and Luhn-valid payment cards without flagging non-Luhn digits", () => {
+  assert.equal(scanText("Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.abcdef123456").allowed, false);
+  assert.equal(scanText("sk-ant-api03-1234567890abcdefghijklmnop").allowed, false);
+  assert.equal(scanText("AIzaSyD1234567890abcdefGHIJKLMN12345678").allowed, false);
+  assert.equal(scanText("xoxb-123456789012-123456789012-abcdef").allowed, false);
+
+  const luhnValid = detectPayload("Card: 4111 1111 1111 1111");
+  assert.ok(luhnValid.some(d => d.category === "financial_id" && d.confidence === "high"));
+
+  const luhnInvalid = detectPayload("Ref: 4111 1111 1111 1112");
+  assert.ok(!luhnInvalid.some(d => d.label.includes("Luhn")));
+});

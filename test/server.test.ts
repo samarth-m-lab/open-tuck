@@ -214,3 +214,104 @@ test("/api/checkpoint returns 409 conflict on stale lease/version and /api/resum
     assert.equal(resumed.lease.active_client, "claude");
   });
 });
+
+test("blocks cross-origin CSRF mutations, enforces policy invariants, generates reconciled report, and isolates Master Tuck flag", async () => {
+  const prevFlag = process.env.OPENTUCK_MASTER_TUCK;
+  delete process.env.OPENTUCK_MASTER_TUCK;
+  try {
+    await withServer(["client-a"], async ({ url }) => {
+      // CSRF cross-origin POST blocked
+      const csrf = await fetch(url + "/api/scopes", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "https://evil.example" },
+        body: JSON.stringify({ id: "hijacked" })
+      });
+      assert.equal(csrf.status, 403);
+
+      // Master Tuck endpoint hidden (404) unless explicitly enabled
+      assert.equal((await fetch(url + "/api/master-tuck/summary")).status, 404);
+
+      // Dynamic project creation & instructions update
+      const createRes = await fetch(url + "/api/scopes", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id: "clover-lane", name: "Clover Lane Kids", description: "Video ops" })
+      });
+      assert.equal(createRes.status, 201);
+
+      // Cloud api_keys_secrets cannot be relaxed below BLOCK
+      const badPolicy = await fetch(url + "/api/policies", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          scope_id: "clover-lane",
+          destination_type: "cloud",
+          category: "api_keys_secrets",
+          action: "ALLOW"
+        })
+      });
+      assert.equal(badPolicy.status, 400);
+
+      // File upload with secret blocked; clean file saved & scanned during dispatch
+      const badFile = await fetch(url + "/api/files", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          scope_id: "clover-lane",
+          name: "env.txt",
+          content: "OPENAI_API_KEY=sk-proj-1234567890abcdefghij123456"
+        })
+      });
+      assert.equal(badFile.status, 400);
+
+      const okFile = await fetch(url + "/api/files", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          scope_id: "clover-lane",
+          name: "contacts.txt",
+          content: "Producer email: ops@cloverlane.example"
+        })
+      });
+      assert.equal(okFile.status, 201);
+      const savedFile = (await okFile.json()) as { file: { id: string } };
+
+      const dispatchRes = await fetch(url + "/api/dispatch", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          scope_id: "clover-lane",
+          prompt: "Draft a brief",
+          file_ids: [savedFile.file.id],
+          destination_type: "cloud"
+        })
+      });
+      assert.equal(dispatchRes.status, 200);
+      const dispatched = (await dispatchRes.json()) as { outgoing: string };
+      assert.match(dispatched.outgoing, /\[REDACTED:email_address\]/);
+      assert.doesNotMatch(dispatched.outgoing, /ops@cloverlane\.example/);
+
+      // Printable HTML Vouch Report renders reconciled event count & boundary note
+      const reportRes = await fetch(url + "/api/report?scope_id=clover-lane");
+      assert.equal(reportRes.status, 200);
+      const reportHtml = await reportRes.text();
+      assert.match(reportHtml, /Clover Lane Kids|clover-lane/i);
+      assert.match(reportHtml, /Coverage boundary/i);
+
+      // CSP header present on UI
+      const uiRes = await fetch(url + "/");
+      assert.match(uiRes.headers.get("content-security-policy") ?? "", /default-src 'self'/);
+
+      // Master Tuck works strictly when opted in
+      process.env.OPENTUCK_MASTER_TUCK = "1";
+      const mtRes = await fetch(url + "/api/master-tuck/summary");
+      assert.equal(mtRes.status, 200);
+      const mt = (await mtRes.json()) as { mode: string; projects: Array<{ scope_id: string }> };
+      assert.equal(mt.mode, "internal_founder_preview");
+      assert.ok(mt.projects.some(p => p.scope_id === "clover-lane"));
+    });
+  } finally {
+    if (prevFlag === undefined) delete process.env.OPENTUCK_MASTER_TUCK;
+    else process.env.OPENTUCK_MASTER_TUCK = prevFlag;
+  }
+});
