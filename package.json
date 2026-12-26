@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": false,
   "description": "Local-first trust, memory, and task continuity infrastructure for multi-model AI workflows.",
-  "homepage": "https://opentuck.com",
+  "homepage": "https://www.opentuck.com/",
   "repository": {
     "type": "git",
     "url": "https://github.com/samarth-m-lab/open-tuck.git"
