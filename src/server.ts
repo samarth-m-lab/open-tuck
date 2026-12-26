@@ -126,14 +126,14 @@ function renderPrintableReport(evidence: ReturnType<Store["exportEvidence"]>): s
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Open Tuck Evidence Report — ${escapeHtml(evidence.scope_id)}</title>
+  <title>Open Tuck Evidence Report: ${escapeHtml(evidence.scope_id)}</title>
   <style>
     body { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #0A0B0E; background: #FAFAFA; margin: 0; padding: 32px; }
     .sheet { max-width: 900px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 12px; padding: 32px; }
     .head { display: flex; justify-content: space-between; align-items: start; border-bottom: 1px solid #E4E4E7; padding-bottom: 18px; margin-bottom: 20px; }
-    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
     .kpi { border: 1px solid #E4E4E7; border-radius: 8px; padding: 12px; background: #FAFAFA; }
-    .kpi .v { font-size: 22px; font-weight: 700; margin-top: 4px; }
+    .kpi .v { font-size: 20px; font-weight: 700; margin-top: 4px; }
     .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: #52525B; font-weight: 600; }
     table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
     th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #E4E4E7; }
@@ -157,6 +157,7 @@ function renderPrintableReport(evidence: ReturnType<Store["exportEvidence"]>): s
     </div>
     <div class="kpis">
       <div class="kpi"><div class="label">Events in report</div><div class="v">${evidence.total_events}</div></div>
+      <div class="kpi"><div class="label">Totals reconciled</div><div class="v" style="color:${evidence.counts_reconciled ? "#059669" : "#DC2626"}">${evidence.counts_reconciled ? "Exact" : "Mismatch"}</div></div>
       <div class="kpi"><div class="label">Ledger integrity</div><div class="v" style="color:${evidence.chain_valid ? "#059669" : "#DC2626"}">${evidence.chain_valid ? "Verified" : "Failed"}</div></div>
       <div class="kpi"><div class="label">Total chain checked</div><div class="v">${evidence.chain_checked_total}</div></div>
     </div>
@@ -170,7 +171,7 @@ function renderPrintableReport(evidence: ReturnType<Store["exportEvidence"]>): s
         <table><thead><tr><th>Decision</th><th class="num">Count</th></tr></thead><tbody>${decisionRows || "<tr><td colspan='2'>No events</td></tr>"}</tbody></table>
       </div>
     </div>
-    <div class="label">Recent Events (latest 50 of ${evidence.total_events} — raw blocked secrets are never logged)</div>
+    <div class="label">Recent Events (latest 50 of ${evidence.total_events}; raw blocked secrets are never logged)</div>
     <table>
       <thead><tr><th>Seq</th><th>Timestamp (UTC)</th><th>Destination</th><th>Action</th><th>Hash</th></tr></thead>
       <tbody>${eventRows || "<tr><td colspan='5'>No events recorded in this window.</td></tr>"}</tbody>
@@ -294,6 +295,44 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
         return;
       }
 
+      // Dashboard-only destructive project purge (never exposed to MCP tools)
+      if (method === "DELETE" && pathname.startsWith("/api/scopes/")) {
+        const principal = requirePrincipal(await resolvePrincipal(req));
+        if (hasCustomResolver && principal.kind !== "local") {
+          sendJson(res, 403, { error: "Deleting scopes is restricted to the local workspace owner." });
+          return;
+        }
+        const scopeId = decodeURIComponent(pathname.slice("/api/scopes/".length));
+        assertScopeAccess(principal, scopeId);
+        const deleted = store.purgeScope(scopeId);
+        sendJson(res, deleted ? 200 : 404, deleted ? { deleted: true, id: scopeId } : { error: "Scope not found." });
+        return;
+      }
+
+      // Persistent sanitized workspace messages
+      if (method === "GET" && pathname === "/api/messages") {
+        const scopeId = parsed.searchParams.get("scope_id") ?? "";
+        if (!scopeId) {
+          sendJson(res, 400, { error: "scope_id is required." });
+          return;
+        }
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
+        sendJson(res, 200, { scope_id: scopeId, messages: store.listMessages(scopeId) });
+        return;
+      }
+
+      if (method === "DELETE" && pathname === "/api/messages") {
+        const scopeId = parsed.searchParams.get("scope_id") ?? "";
+        if (!scopeId) {
+          sendJson(res, 400, { error: "scope_id is required." });
+          return;
+        }
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
+        const cleared = store.clearMessages(scopeId);
+        sendJson(res, 200, { cleared, scope_id: scopeId });
+        return;
+      }
+
       // Memories
       if (method === "GET" && pathname === "/api/memories") {
         const scopeId = parsed.searchParams.get("scope_id") ?? "";
@@ -369,6 +408,17 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
         const updated = store.updateMemory(scopeId, memoryId, { title, content });
         if (!updated) {
           sendJson(res, 404, { error: "Memory not found in this scope." });
+          return;
+        }
+        const editInjections = scanForPromptInjection(title + "\n" + content);
+        if (editInjections.length > 0) {
+          store.setMemoryStatus(scopeId, memoryId, "quarantined");
+          sendJson(res, 200, {
+            ...updated,
+            status: "quarantined",
+            quarantined: true,
+            warning: "Moved to quarantine for review because prompt-injection-like text was detected."
+          });
           return;
         }
         sendJson(res, 200, updated);
@@ -755,7 +805,7 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
         return;
       }
 
-      // Single outbound chokepoint route — NO direct provider calls allowed here.
+      // Single outbound chokepoint route: NO direct provider calls allowed here.
       if (method === "POST" && pathname === "/api/dispatch") {
         const body = await readJsonBody(req);
         const scopeId = String(body.scope_id ?? "").trim();
@@ -788,12 +838,15 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
         const recallQuery = String(body.recall_query ?? "");
         const taskId = typeof body.task_id === "string" ? body.task_id.trim() : "";
         const attachedFileIds = Array.isArray(body.file_ids) ? body.file_ids.map(String) : [];
+        const persistMessage = body.persist_message === true;
 
         const scopeMeta = store.listScopes().find(s => s.id === scopeId);
         const scopePolicies = store.getPolicies(scopeId);
         const effectivePolicy: PolicyMatrix = { ...defaultPolicy(destType), ...scopePolicies[destType] };
         for (const rule of scopePolicies.remembered) {
-          if (rule.destination_id === destId) {
+          // Bind remembered exceptions to BOTH destination_id and destination_type
+          // so repointing a local runtime to a remote host never inherits a local exception.
+          if (rule.destination_id === destId && rule.destination_type === destType) {
             if (destType === "cloud" && rule.category === "api_keys_secrets") continue;
             effectivePolicy[rule.category] = rule.action;
           }
@@ -859,6 +912,22 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
           store.isFirstCloudUse(scopeId, destId)
         ) {
           store.approveCloudDestination(scopeId, destId);
+        }
+
+        if (result.status === "SENT" && persistMessage) {
+          // Persist the policy-checked outgoing text (not unredacted sensitive input)
+          // so workspace history survives restarts safely.
+          const userHistoryText =
+            result.jitTier === "tier_2_auto_handled" || jitDecision === "mask_and_send"
+              ? result.outgoing.split("\n\n[")[0]
+              : prompt;
+          if (scanText(userHistoryText).allowed) {
+            store.appendMessage(scopeId, "user", destId, result.jitTier, userHistoryText);
+          }
+          const replyStr = String(result.response ?? "");
+          if (replyStr && scanText(replyStr).allowed) {
+            store.appendMessage(scopeId, "assistant", destId, result.jitTier, replyStr);
+          }
         }
 
         const httpStatus = result.status === "BLOCKED" ? 403 : 200;

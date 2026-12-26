@@ -220,13 +220,41 @@ function buildPassport(def: ProviderDefinition, connectionClass: ConnectionClass
     };
   }
   return {
-    training_policy: "Not verified — check your provider account and API terms",
-    retention_policy: "Not verified — check abuse-monitoring / ZDR eligibility",
+    training_policy: "Not verified: check your provider account and API terms",
+    retention_policy: "Not verified: check abuse-monitoring / ZDR eligibility",
     data_residency: "External cloud API (data leaves this device)",
     verification_status: "Not verified",
     official_docs_url: def.officialDocsUrl,
     note: "Consumer subscriptions do not automatically cover API billing or data terms."
   };
+}
+
+const BLOCKED_METADATA_HOSTS = new Set([
+  "169.254.169.254",
+  "metadata.google.internal",
+  "metadata.goog",
+  "100.100.100.200",
+  "fd00:ec2::254"
+]);
+
+export function assertSafeProviderBaseUrl(rawUrl: string): URL {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    throw new Error("Base URL must be a valid http:// or https:// URL.");
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new Error("Base URL must use http:// or https://.");
+  }
+  if (parsed.username || parsed.password) {
+    throw new Error("Base URL must not include embedded credentials.");
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (BLOCKED_METADATA_HOSTS.has(host) || host.startsWith("169.254.")) {
+    throw new Error("Base URL points to a blocked link-local or cloud metadata host.");
+  }
+  return parsed;
 }
 
 export function listProviders(store: Store): ProviderView[] {
@@ -285,15 +313,7 @@ export function updateProviderConfig(
   const existing = store.getProviderConfigs().find(r => r.provider_id === def.id);
   const baseUrl = normalizeBaseUrl(input.base_url ?? existing?.base_url ?? def.defaultBaseUrl);
   if (def.id !== "sandbox") {
-    let parsed: URL;
-    try {
-      parsed = new URL(baseUrl);
-    } catch {
-      throw new Error("Base URL must be a valid http:// or https:// URL.");
-    }
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-      throw new Error("Base URL must use http:// or https://.");
-    }
+    assertSafeProviderBaseUrl(baseUrl);
   }
   let apiKeyEnc: string | null | undefined = undefined;
   let keyHint: string | null | undefined = undefined;
@@ -400,8 +420,11 @@ export async function testProviderConnection(
 
     if (def.id === "gemini") {
       res = await fetchWithTimeout(
-        `${view.base_url}/models?key=${encodeURIComponent(apiKey!)}`,
-        { method: "GET" },
+        `${view.base_url}/models`,
+        {
+          method: "GET",
+          headers: { "x-goog-api-key": apiKey! }
+        },
         8000
       );
       if (!res.ok) {
@@ -465,7 +488,7 @@ export async function testProviderConnection(
       };
     }
 
-    // OpenAI / LM Studio / vLLM — OpenAI-compatible GET /models
+    // OpenAI / LM Studio / vLLM: OpenAI-compatible GET /models
     const headers: Record<string, string> = {};
     if (apiKey) headers.authorization = `Bearer ${apiKey}`;
     res = await fetchWithTimeout(`${view.base_url}/models`, { method: "GET", headers }, 6000);
@@ -553,10 +576,13 @@ export async function invokeProviderAdapter(
     if (systemInstructions?.trim()) {
       body.systemInstruction = { parts: [{ text: systemInstructions.trim() }] };
     }
-    const url = `${view.base_url}/models/${encodeURIComponent(view.model)}:generateContent?key=${encodeURIComponent(apiKey!)}`;
+    const url = `${view.base_url}/models/${encodeURIComponent(view.model)}:generateContent`;
     const res = await fetchWithTimeout(url, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: {
+        "content-type": "application/json",
+        "x-goog-api-key": apiKey!
+      },
       body: JSON.stringify(body)
     }, 60_000);
     if (!res.ok) {
@@ -602,7 +628,7 @@ export async function invokeProviderAdapter(
     );
   }
 
-  // OpenAI / LM Studio / vLLM — OpenAI-compatible POST /chat/completions
+  // OpenAI / LM Studio / vLLM: OpenAI-compatible POST /chat/completions
   const messages = [];
   if (systemInstructions?.trim()) messages.push({ role: "system", content: systemInstructions.trim() });
   messages.push({ role: "user", content: payload });

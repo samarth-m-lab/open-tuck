@@ -94,6 +94,17 @@ export type Packet = {
   artifacts: string[];
   verification: string;
   created_at: string;
+  packet_hash?: string;
+};
+
+export type ChatMessageRow = {
+  id: string;
+  scope_id: string;
+  role: "user" | "assistant" | "system";
+  destination_id: string;
+  jit_tier: string;
+  content: string;
+  created_at: string;
 };
 
 export type AuditEventRow = {
@@ -293,6 +304,17 @@ export class Store {
         key_hint TEXT,
         updated_at TEXT NOT NULL
       );
+
+      CREATE TABLE IF NOT EXISTS messages (
+        id TEXT PRIMARY KEY,
+        scope_id TEXT NOT NULL REFERENCES scopes(id) ON DELETE CASCADE,
+        role TEXT NOT NULL CHECK (role IN ('user','assistant','system')),
+        destination_id TEXT NOT NULL,
+        jit_tier TEXT NOT NULL,
+        content_clean TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS messages_scope_idx ON messages(scope_id, created_at);
 
       CREATE TABLE IF NOT EXISTS audit_events (
         seq INTEGER PRIMARY KEY,
@@ -924,7 +946,9 @@ export class Store {
       }
 
       const next = current + 1;
-      const packet: Packet = { ...input, version: next, created_at: nowIso };
+      const packetBase: Omit<Packet, "packet_hash"> = { ...input, version: next, created_at: nowIso };
+      const packetHash = sha256(JSON.stringify(packetBase));
+      const packet: Packet = { ...packetBase, packet_hash: packetHash };
       const expiresAt = new Date(now.getTime() + leaseDurationMs).toISOString();
 
       this.db
@@ -949,6 +973,7 @@ export class Store {
         task_id: input.task_id,
         version: next,
         active_client: ownerId,
+        packet_hash: packetHash,
         decision: "allow"
       });
       return packet;
@@ -1031,7 +1056,11 @@ export class Store {
          ORDER BY version DESC`
       )
       .all(scope, taskId) as Array<{ packet_json: string }>;
-    return rows.map(r => JSON.parse(r.packet_json) as Packet);
+    return rows.map(r => {
+      const parsed = JSON.parse(r.packet_json) as Packet;
+      if (parsed.packet_hash) return parsed;
+      return { ...parsed, packet_hash: sha256(JSON.stringify(parsed)) };
+    });
   }
 
   resume(scope: string, taskId: string): Packet | null {
@@ -1049,7 +1078,9 @@ export class Store {
       decision: row ? "allow" : "not_found"
     });
     if (!row) return null;
-    return JSON.parse(row.packet_json) as Packet;
+    const parsed = JSON.parse(row.packet_json) as Packet;
+    if (parsed.packet_hash) return parsed;
+    return { ...parsed, packet_hash: sha256(JSON.stringify(parsed)) };
   }
 
   getPolicies(scope: string): ScopePolicies {
@@ -1225,33 +1256,23 @@ export class Store {
 
   flagStatus(scope: string, taskId: string) {
     this.assertScope(scope);
-    const allScopeEvents = this.db
+    const rows = this.db
       .prepare(
         `SELECT seq, ts, action, jit_tier, details
          FROM audit_events
-         WHERE scope_slug = ?
+         WHERE scope_slug = ? AND json_extract(details, '$.task_id') = ?
          ORDER BY seq DESC
-         LIMIT 100`
+         LIMIT 20`
       )
-      .all(scope) as Array<{ seq: number; ts: string; action: string; jit_tier: string; details: string }>;
+      .all(scope, taskId) as Array<{ seq: number; ts: string; action: string; jit_tier: string; details: string }>;
 
-    const recent_events = allScopeEvents
-      .filter(row => {
-        try {
-          const parsed = JSON.parse(row.details) as { task_id?: string };
-          return parsed.task_id === taskId;
-        } catch {
-          return false;
-        }
-      })
-      .slice(0, 20)
-      .map(row => ({
-        seq: row.seq,
-        action: row.action,
-        jit_tier: row.jit_tier,
-        details: JSON.parse(row.details) as Record<string, unknown>,
-        created_at: row.ts
-      }));
+    const recent_events = rows.map(row => ({
+      seq: row.seq,
+      action: row.action,
+      jit_tier: row.jit_tier,
+      details: JSON.parse(row.details) as Record<string, unknown>,
+      created_at: row.ts
+    }));
 
     const chain = this.verifyAuditChain();
     return {
@@ -1260,6 +1281,93 @@ export class Store {
       audit_chain_valid: chain.valid,
       recent_events
     };
+  }
+
+  appendMessage(
+    scope: string,
+    role: ChatMessageRow["role"],
+    destinationId: string,
+    jitTier: string,
+    content: string
+  ): ChatMessageRow {
+    this.assertScope(scope);
+    const id = randomUUID();
+    const created_at = new Date().toISOString();
+    this.db
+      .prepare(
+        `INSERT INTO messages (id, scope_id, role, destination_id, jit_tier, content_clean, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(id, scope, role, destinationId, jitTier, content, created_at);
+    return { id, scope_id: scope, role, destination_id: destinationId, jit_tier: jitTier, content, created_at };
+  }
+
+  listMessages(scope: string, limit = 100): ChatMessageRow[] {
+    this.assertScope(scope);
+    const bounded = Math.min(Math.max(limit, 1), 200);
+    const rows = this.db
+      .prepare(
+        `SELECT id, scope_id, role, destination_id, jit_tier, content_clean, created_at
+         FROM messages
+         WHERE scope_id = ?
+         ORDER BY created_at DESC
+         LIMIT ?`
+      )
+      .all(scope, bounded) as Array<{
+      id: string;
+      scope_id: string;
+      role: ChatMessageRow["role"];
+      destination_id: string;
+      jit_tier: string;
+      content_clean: string;
+      created_at: string;
+    }>;
+    return rows
+      .reverse()
+      .map(r => ({
+        id: r.id,
+        scope_id: r.scope_id,
+        role: r.role,
+        destination_id: r.destination_id,
+        jit_tier: r.jit_tier,
+        content: r.content_clean,
+        created_at: r.created_at
+      }));
+  }
+
+  clearMessages(scope: string): number {
+    this.assertScope(scope);
+    const info = this.db.prepare("DELETE FROM messages WHERE scope_id = ?").run(scope);
+    this.recordAuditEvent(scope, "ui", "tier_3_focused_gate", "messages_cleared", {
+      cleared_count: info.changes,
+      decision: "purged_by_user"
+    });
+    return info.changes;
+  }
+
+  /**
+   * Dashboard-only destructive project purge. Never expose as an MCP tool.
+   * Refuses to remove the last remaining project scope.
+   */
+  purgeScope(scope: string): boolean {
+    this.assertScope(scope);
+    if (this.scopes.length <= 1) {
+      throw new Error("Cannot delete the last remaining project scope.");
+    }
+    const tx = this.db.transaction(() => {
+      this.db.prepare("DELETE FROM memories_fts WHERE scope_id = ?").run(scope);
+      const info = this.db.prepare("DELETE FROM scopes WHERE id = ?").run(scope);
+      if (info.changes > 0) {
+        this.scopes = this.scopes.filter(s => s !== scope);
+        this.recordAuditEvent(scope, "ui", "tier_3_focused_gate", "scope_purged", {
+          scope_id: scope,
+          decision: "purged_by_user"
+        });
+        return true;
+      }
+      return false;
+    });
+    return tx();
   }
 
   exportEvidence(scope: string, opts: { from?: string; to?: string; action?: string } = {}) {
@@ -1300,6 +1408,8 @@ export class Store {
       }
     }
 
+    const actionTotal = Object.values(counts_by_action).reduce((a, b) => a + b, 0);
+    const decisionTotal = Object.values(counts_by_decision).reduce((a, b) => a + b, 0);
     const chain = this.verifyAuditChain();
     return {
       scope_id: scope,
@@ -1307,6 +1417,7 @@ export class Store {
       total_events: events.length,
       counts_by_action,
       counts_by_decision,
+      counts_reconciled: actionTotal === events.length && decisionTotal === events.length,
       chain_valid: chain.valid,
       chain_checked_total: chain.count,
       boundary_note:

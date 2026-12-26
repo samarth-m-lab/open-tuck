@@ -11,7 +11,7 @@
  */
 export function renderWorkspaceHtml(): string {
   const faviconSvg = encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="#0A0B0E"/><path d="M8 9.5A1.5 1.5 0 0 1 9.5 8H18L24 14V22.5A1.5 1.5 0 0 1 22.5 24H9.5A1.5 1.5 0 0 1 8 22.5V9.5Z" stroke="#FAFAFA" stroke-width="1.8" stroke-linejoin="round"/><path d="M18 8V12.5A1.5 1.5 0 0 0 19.5 14H24L18 8Z" fill="#FACC15" stroke="#FACC15" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 18.5H17.5" stroke="#6366F1" stroke-width="1.8" stroke-linecap="round"/></svg>`
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="#0A0B0E"/><path d="M8 8.5A2 2 0 0 1 10 6.5H18L24 12.5V23.5A2 2 0 0 1 22 25.5H10A2 2 0 0 1 8 23.5V8.5Z" fill="#121317" stroke="#FAFAFA" stroke-width="2" stroke-linejoin="round"/><path d="M18 6.5V11A1.5 1.5 0 0 0 19.5 12.5H24L18 6.5Z" fill="#FACC15" stroke="#FACC15" stroke-width="1" stroke-linejoin="round"/><path d="M12 17H20" stroke="#6366F1" stroke-width="2" stroke-linecap="round"/><path d="M12 21H16.5" stroke="#3B82F6" stroke-width="2" stroke-linecap="round"/></svg>`
   );
 
   return `<!DOCTYPE html>
@@ -19,7 +19,7 @@ export function renderWorkspaceHtml(): string {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Open Tuck — Governed AI Workspace</title>
+  <title>Open Tuck: Governed AI Workspace</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${faviconSvg}" />
   <style>
     :root, [data-theme="dark"] {
@@ -274,14 +274,16 @@ export function renderWorkspaceHtml(): string {
     <header class="topbar">
       <div class="brand">
         <svg class="logo-dark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="28" height="28" fill="none" aria-hidden="true">
-          <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H14L20 10V18.5A1.5 1.5 0 0 1 18.5 20H5.5A1.5 1.5 0 0 1 4 18.5V5.5Z" stroke="#FAFAFA" stroke-width="1.8" stroke-linejoin="round"/>
-          <path d="M14 4V8.5A1.5 1.5 0 0 0 15.5 10H20L14 4Z" fill="#FACC15" stroke="#FACC15" stroke-width="1.2" stroke-linejoin="round"/>
-          <path d="M8 14.5H13.5" stroke="#6366F1" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M4.5 5A2 2 0 0 1 6.5 3H14L19.5 8.5V19A2 2 0 0 1 17.5 21H6.5A2 2 0 0 1 4.5 19V5Z" fill="#121317" stroke="#FAFAFA" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M14 3V7A1.5 1.5 0 0 0 15.5 8.5H19.5L14 3Z" fill="#FACC15" stroke="#FACC15" stroke-width="1" stroke-linejoin="round"/>
+          <path d="M8.25 12.75H15.75" stroke="#6366F1" stroke-width="2" stroke-linecap="round"/>
+          <path d="M8.25 16.5H12.75" stroke="#3B82F6" stroke-width="2" stroke-linecap="round"/>
         </svg>
         <svg class="logo-light" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="28" height="28" fill="none" aria-hidden="true">
-          <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H14L20 10V18.5A1.5 1.5 0 0 1 18.5 20H5.5A1.5 1.5 0 0 1 4 18.5V5.5Z" stroke="#0A0B0E" stroke-width="1.8" stroke-linejoin="round"/>
-          <path d="M14 4V8.5A1.5 1.5 0 0 0 15.5 10H20L14 4Z" fill="#EAB308" stroke="#CA8A04" stroke-width="1.2" stroke-linejoin="round"/>
-          <path d="M8 14.5H13.5" stroke="#4F46E5" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M4.5 5A2 2 0 0 1 6.5 3H14L19.5 8.5V19A2 2 0 0 1 17.5 21H6.5A2 2 0 0 1 4.5 19V5Z" fill="#FFFFFF" stroke="#0A0B0E" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M14 3V7A1.5 1.5 0 0 0 15.5 8.5H19.5L14 3Z" fill="#EAB308" stroke="#CA8A04" stroke-width="1" stroke-linejoin="round"/>
+          <path d="M8.25 12.75H15.75" stroke="#4F46E5" stroke-width="2" stroke-linecap="round"/>
+          <path d="M8.25 16.5H12.75" stroke="#2563EB" stroke-width="2" stroke-linecap="round"/>
         </svg>
         <div>
           <div class="row">
@@ -347,16 +349,18 @@ export function renderWorkspaceHtml(): string {
       <main class="main">
         <!-- VIEW: CHAT & DISPATCH -->
         <section id="view-chat" class="stack" style="gap:14px;">
-          <div class="card row between">
-            <div>
+          <div class="card row between" style="gap:10px;">
+            <div style="min-width:180px;flex:1;">
               <div class="row">
-                <strong style="font-size:16px;" id="activeScopeTitle">Loading project…</strong>
+                <strong style="font-size:16px;" id="activeScopeTitle">Loading project...</strong>
                 <span class="pill local" id="destBadge"><span class="dot" id="destDot"></span><span id="destBadgeText">On device · Policy Sandbox</span></span>
               </div>
               <div class="muted" id="activeScopeDesc">Strictly isolated project space.</div>
             </div>
-            <div class="row">
-              <select class="input" id="destSelect" style="width:auto;min-width:220px;" aria-label="Choose model destination"></select>
+            <div class="row" style="flex-shrink:0;">
+              <select class="input" id="destSelect" style="width:auto;min-width:210px;max-width:280px;" aria-label="Choose model destination"></select>
+              <button type="button" class="btn sm ghost" id="clearChatBtn" title="Clear persisted messages for this project">Clear chat</button>
+              <button type="button" class="btn danger sm" id="deleteProjectBtn" title="Delete this project (dashboard only)">Delete</button>
             </div>
           </div>
 
@@ -403,7 +407,7 @@ export function renderWorkspaceHtml(): string {
                 </label>
                 <span class="muted" id="attachedFilesLabel"></span>
               </div>
-              <textarea class="input" id="promptInput" placeholder="Write a prompt, paste notes to save, or ask a connected model…"></textarea>
+              <textarea class="input" id="promptInput" placeholder="Write a prompt, paste notes to save, or ask a connected model... (Ctrl+Enter or Cmd+Enter to send)"></textarea>
               <div class="row between">
                 <div class="row">
                   <label class="btn sm" style="cursor:pointer;">
@@ -415,7 +419,7 @@ export function renderWorkspaceHtml(): string {
                 <button type="button" class="btn primary" id="sendBtn">Send through shield</button>
               </div>
               <div class="dev-only mono muted" style="font-size:11px;">
-                Chokepoint: POST /api/dispatch → dispatchThroughPolicyEngine() → src/providers/registry.ts
+                Chokepoint: POST /api/dispatch -> dispatchThroughPolicyEngine() -> src/providers/registry.ts
               </div>
             </div>
           </div>
@@ -490,7 +494,7 @@ export function renderWorkspaceHtml(): string {
         <section id="view-continuity" class="stack hidden" style="gap:14px;">
           <div class="card row between">
             <div>
-              <strong style="font-size:16px;">Tuck Continuity — Versioned Handoff Packets</strong>
+              <strong style="font-size:16px;">Tuck Continuity: Versioned Handoff Packets</strong>
               <div class="muted">Explicit work-state snapshots with separate transactional leases. Does not clone hidden provider sessions.</div>
             </div>
           </div>
@@ -531,7 +535,10 @@ export function renderWorkspaceHtml(): string {
           <div class="card stack">
             <div class="row between">
               <span class="label">Packet Version History &amp; Cross-Client Handoff</span>
-              <button type="button" class="btn sm" id="copyHandoffBtn">Copy handoff packet</button>
+              <div class="row">
+                <button type="button" class="btn sm" id="copyHandoffMdBtn">Copy Markdown brief</button>
+                <button type="button" class="btn sm" id="copyHandoffBtn">Copy packet JSON</button>
+              </div>
             </div>
             <div id="versionHistoryList" class="stack" style="gap:8px;">
               <div class="muted">Select or resume a task to inspect immutable version history.</div>
@@ -580,7 +587,7 @@ export function renderWorkspaceHtml(): string {
 
           <div class="grid-2">
             <div class="card stack">
-              <span class="label">Policy Matrix — <span id="policyScopeLabel"></span></span>
+              <span class="label">Policy Matrix: <span id="policyScopeLabel"></span></span>
               <table>
                 <thead><tr><th>Category</th><th>Local</th><th>External Cloud</th></tr></thead>
                 <tbody id="policyMatrixBody"></tbody>
@@ -598,7 +605,7 @@ export function renderWorkspaceHtml(): string {
             <div class="row between">
               <div class="row">
                 <span class="label">Hash-Chained Activity Ledger</span>
-                <span class="pill local" id="trustChainBadge">Checking…</span>
+                <span class="pill local" id="trustChainBadge">Checking...</span>
               </div>
               <div class="row">
                 <select class="input" id="auditActionFilter" style="width:auto;">
@@ -651,7 +658,7 @@ export function renderWorkspaceHtml(): string {
         </div>
 
         <div class="stack" style="gap:6px;">
-          <div class="row between"><span class="label">Recent safety log</span><span class="muted" id="inspectorChainBadge">—</span></div>
+          <div class="row between"><span class="label">Recent safety log</span><span class="muted" id="inspectorChainBadge">n/a</span></div>
           <div id="inspectorAuditList" class="stack" style="gap:4px;"></div>
           <div class="muted">Raw blocked secrets are never persisted or shown in logs.</div>
         </div>
@@ -835,6 +842,7 @@ export function renderWorkspaceHtml(): string {
       $("safetyCard").classList.add("hidden");
       await loadScopes();
       await loadTasks();
+      await loadMessages();
       if (state.activeView === "memory") { await loadMemoriesFull(); await loadProjectFiles(); }
       if (state.activeView === "trust") { await loadPolicies(); await loadTrustLedger(); }
       if (state.inspectorOpen) await refreshInspectorAudit();
@@ -853,7 +861,7 @@ export function renderWorkspaceHtml(): string {
       state.providers.forEach(p => {
         const label = p.id === "sandbox"
           ? "Sandbox · Dry-run (No external call)"
-          : p.label + (p.configured ? " (" + p.model + ")" : " — needs key");
+          : p.label + (p.configured ? " (" + p.model + ")" : " (needs key)");
         sel.appendChild(el("option", { value: p.id }, label));
       });
       if (prevSel && state.providers.some(p => p.id === prevSel)) sel.value = prevSel;
@@ -1016,6 +1024,7 @@ export function renderWorkspaceHtml(): string {
 
         const delBtn = el("button", { type: "button", class: "btn danger sm" }, "Delete (dashboard only)");
         delBtn.addEventListener("click", async () => {
+          if (!window.confirm("Permanently delete memory '" + m.title + "' from " + state.scopeId + "?")) return;
           await api("/api/memories/" + encodeURIComponent(m.id) + "?scope_id=" + encodeURIComponent(state.scopeId), {
             method: "DELETE"
           });
@@ -1147,7 +1156,10 @@ export function renderWorkspaceHtml(): string {
       clear(hist);
       data.versions.forEach(v => {
         const box = el("div", { class: "list-item" });
-        box.appendChild(el("strong", { class: "mono" }, "v" + v.version + " · " + v.created_at));
+        const head = el("div", { class: "row between" });
+        head.appendChild(el("strong", { class: "mono" }, "v" + v.version + " · " + v.created_at));
+        if (v.packet_hash) head.appendChild(el("span", { class: "muted mono" }, "sha256:" + v.packet_hash.slice(0, 12)));
+        box.appendChild(head);
         box.appendChild(el("div", {}, v.goal));
         if (v.last_completed) box.appendChild(el("div", { class: "muted" }, "Done: " + v.last_completed));
         if (v.open_steps.length) box.appendChild(el("div", { class: "muted" }, "Open: " + v.open_steps.join(" · ")));
@@ -1275,10 +1287,10 @@ export function renderWorkspaceHtml(): string {
       card.classList.toggle("blocked", blocked);
       const cats = (result.detections || []).map(d => d.label + " (" + d.confidence + ")").join(", ") || (result.firstCloud ? "First external cloud use in this project" : "Sensitive content");
       $("safetyBadge").className = "pill " + (blocked ? "block" : "cloud");
-      $("safetyBadge").textContent = blocked ? "Hard BLOCK — Non-overridable" : "Tier 3 Review";
+      $("safetyBadge").textContent = blocked ? "Hard BLOCK: Non-overridable" : "Tier 3 Review";
       $("safetyTitle").textContent = blocked ? "Blocked before leaving your device" : "Confirm before sending";
       $("safetyWhat").textContent = cats;
-      $("safetyWhere").textContent = dest.label + (blocked ? " (0 bytes dispatched)" : dest.destination_type === "cloud" ? " (External Cloud — leaves device)" : " (Local loopback)");
+      $("safetyWhere").textContent = dest.label + (blocked ? " (0 bytes dispatched)" : dest.destination_type === "cloud" ? " (External Cloud: leaves device)" : " (Local loopback)");
       $("safetyHow").textContent = blocked
         ? "Remove the secret or switch to a local provider. Hard BLOCK cannot be overridden."
         : "Cancel, mask detected items and send, or send once.";
@@ -1358,7 +1370,8 @@ export function renderWorkspaceHtml(): string {
           jit_decision: jitDecision,
           recall_query: $("useRecallCheckbox").checked ? promptText.slice(0, 60) : "",
           task_id: $("attachTaskSelect").value || "",
-          file_ids: state.attachedFileIds
+          file_ids: state.attachedFileIds,
+          persist_message: true
         })
       });
 
@@ -1400,7 +1413,7 @@ export function renderWorkspaceHtml(): string {
         setFlow("Waiting for review", "warn");
         showSafetyCard(data, dest, promptText);
       } else if (data.status === "BLOCKED") {
-        $("inspectorPayload").textContent = "[BLOCKED — Zero outbound bytes sent]";
+        $("inspectorPayload").textContent = "[BLOCKED: Zero outbound bytes sent]";
         $("inspectorStatus").textContent = "Blocked";
         setFlow("Blocked by Tuck Shield", "err");
         showSafetyCard(data, dest, promptText);
@@ -1589,10 +1602,76 @@ export function renderWorkspaceHtml(): string {
       if (res.ok) { showToast(res.data.released ? "Lease released." : "No active lease."); loadTasks(); }
     });
     $("refreshTasksBtn").addEventListener("click", loadTasks);
+    $("copyHandoffMdBtn").addEventListener("click", () => {
+      if (!state.latestPacket) { showToast("Resume a task first."); return; }
+      const p = state.latestPacket;
+      const lines = [
+        "# Open Tuck Handoff Packet",
+        "",
+        "- **Project:** " + p.scope_id,
+        "- **Task:** " + p.task_id + " (v" + p.version + ")",
+        "- **Created:** " + p.created_at,
+        p.packet_hash ? "- **SHA-256:** " + p.packet_hash : "",
+        "",
+        "## Goal",
+        p.goal,
+        "",
+        p.last_completed ? "## Last Completed\\n" + p.last_completed + "\\n" : "",
+        p.locked_decisions && p.locked_decisions.length ? "## Locked Decisions\\n" + p.locked_decisions.map(d => "- " + d).join("\\n") + "\\n" : "",
+        p.open_steps && p.open_steps.length ? "## Open Steps\\n" + p.open_steps.map(s => "- [ ] " + s).join("\\n") + "\\n" : "",
+        p.artifacts && p.artifacts.length ? "## Artifacts\\n" + p.artifacts.map(a => "- " + a).join("\\n") + "\\n" : "",
+        p.verification ? "## Verification\\n" + p.verification + "\\n" : "",
+        "> Inspect actual repository/files before continuing. This packet is an explicit snapshot, not hidden provider session state."
+      ].filter(Boolean).join("\\n");
+      navigator.clipboard?.writeText(lines);
+      showToast("Copied Markdown handoff brief.");
+    });
     $("copyHandoffBtn").addEventListener("click", () => {
       if (!state.latestPacket) { showToast("Resume a task first."); return; }
       navigator.clipboard?.writeText(JSON.stringify(state.latestPacket, null, 2));
       showToast("Copied versioned handoff packet JSON.");
+    });
+
+    async function loadMessages() {
+      if (!state.scopeId) return;
+      const { ok, data } = await api("/api/messages?scope_id=" + encodeURIComponent(state.scopeId));
+      if (!ok) return;
+      const area = $("messagesArea");
+      const empty = $("emptyState");
+      Array.from(area.querySelectorAll(".msg")).forEach(n => n.remove());
+      const msgs = data.messages || [];
+      empty.classList.toggle("hidden", msgs.length > 0);
+      msgs.forEach(m => {
+        area.appendChild(el("div", { class: "msg " + (m.role === "user" ? "user" : "ai") }, m.content));
+      });
+    }
+
+    $("clearChatBtn").addEventListener("click", async () => {
+      if (!state.scopeId) return;
+      if (!window.confirm("Clear saved chat history for project " + state.scopeId + "? Audit ledger events remain intact.")) return;
+      const res = await api("/api/messages?scope_id=" + encodeURIComponent(state.scopeId), { method: "DELETE" });
+      if (res.ok) { showToast("Chat history cleared."); loadMessages(); loadHealth(); }
+    });
+
+    $("deleteProjectBtn").addEventListener("click", async () => {
+      if (!state.scopeId) return;
+      if (state.scopes.length <= 1) { showToast("Cannot delete the last remaining project."); return; }
+      if (!window.confirm("Permanently delete project '" + state.scopeId + "' and all its memories, files, and checkpoints? (Dashboard-only action)")) return;
+      const res = await api("/api/scopes/" + encodeURIComponent(state.scopeId), { method: "DELETE" });
+      if (!res.ok) { showToast(res.data.error || "Could not delete project."); return; }
+      showToast("Deleted project " + state.scopeId);
+      state.scopeId = "";
+      await loadScopes();
+      await loadTasks();
+      await loadMessages();
+      loadHealth();
+    });
+
+    $("promptInput").addEventListener("keydown", ev => {
+      if ((ev.ctrlKey || ev.metaKey) && ev.key === "Enter") {
+        ev.preventDefault();
+        sendDispatch($("promptInput").value);
+      }
     });
 
     // Trust Centre
@@ -1616,6 +1695,7 @@ export function renderWorkspaceHtml(): string {
       await loadProviders();
       await loadScopes();
       await loadTasks();
+      await loadMessages();
     })();
   </script>
 </body>

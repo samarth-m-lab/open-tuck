@@ -100,15 +100,40 @@ test("runtime package and source files contain no stale OpenVouch/OPENVOUCH bran
   }
 });
 
-test("Vercel web demo is self-contained, rebranded, and blocks GPTBot in robots.txt", () => {
+test("Vercel web demo is self-contained, SEO-complete, rebranded, and blocks GPTBot in robots.txt", () => {
   const robots = readFileSync(join(ROOT, "demo", "robots.txt"), "utf8");
   assert.match(robots, /User-agent:\s*GPTBot\s+Disallow:\s*\//i);
   assert.match(robots, /User-agent:\s*Googlebot\s+Allow:\s*\//i);
   assert.match(robots, /User-agent:\s*Bingbot\s+Allow:\s*\//i);
   assert.match(robots, /User-agent:\s*OAI-SearchBot\s+Allow:\s*\//i);
+  assert.match(robots, /Sitemap:\s*https:\/\/www\.opentuck\.com\/sitemap\.xml/i);
+
+  const sitemap = readFileSync(join(ROOT, "demo", "sitemap.xml"), "utf8");
+  assert.match(sitemap, /<loc>https:\/\/www\.opentuck\.com\/<\/loc>/);
 
   const demoHtml = readFileSync(join(ROOT, "demo", "index.html"), "utf8");
   assert.doesNotMatch(demoHtml, /openvouch|open-vouch|OPENVOUCH_/i);
   assert.doesNotMatch(demoHtml, /<script[^>]+src="https?:/i);
-  assert.doesNotMatch(demoHtml, /<link[^>]+href="https?:/i);
+  assert.doesNotMatch(demoHtml, /<link[^>]+href="https?:\/\/(?!www\.opentuck\.com)/i);
+  assert.match(demoHtml, /<title>Open Tuck: Trust every context\. Continue every task\.<\/title>/);
+  assert.doesNotMatch(demoHtml, /<title>[^<]*Demo[^<]*<\/title>/i);
+  assert.match(demoHtml, /<link rel="canonical" href="https:\/\/www\.opentuck\.com\/"/);
+  assert.match(demoHtml, /property="og:title"/);
+  assert.match(demoHtml, /name="twitter:card"/);
+  assert.match(demoHtml, /application\/ld\+json/);
+  assert.match(demoHtml, /Trust every context\./);
+});
+
+test("repository source, demo, tests, and docs contain zero em dash characters", () => {
+  const targets = [
+    ...readSourceFiles().map(f => ({ rel: "src/" + f.rel, content: f.content })),
+    { rel: "demo/index.html", content: readFileSync(join(ROOT, "demo", "index.html"), "utf8") },
+    { rel: "README.md", content: readFileSync(join(ROOT, "README.md"), "utf8") },
+    ...readdirSync(join(ROOT, "docs"))
+      .filter(f => f.endsWith(".md"))
+      .map(f => ({ rel: "docs/" + f, content: readFileSync(join(ROOT, "docs", f), "utf8") }))
+  ];
+  for (const t of targets) {
+    assert.ok(!t.content.includes("\u2014"), `Prohibited em dash character found in ${t.rel}`);
+  }
 });
