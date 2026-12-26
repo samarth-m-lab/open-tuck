@@ -1,4 +1,4 @@
-# Open Tuck — Future Multi-Model Collaboration Direction
+# Open Tuck: Future Multi-Model Collaboration Direction
 
 **Status:** Proposed post-v0.1 product direction; not part of the locked v0.1 implementation contract.
 

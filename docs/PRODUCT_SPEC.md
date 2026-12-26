@@ -16,7 +16,7 @@ Open Tuck is a local-first AI workspace and Model Context Protocol (MCP) service
 
 ## 3. Job to be done
 
-“When I return to a client engagement in a different AI tool, help me restore the correct project state—decisions, open work and evidence—without exposing another client’s context or starting from scratch.”
+“When I return to a client engagement in a different AI tool, help me restore the correct project state: decisions, open work and evidence: without exposing another client’s context or starting from scratch.”
 
 Initial buyer hypothesis: partner, practice lead or fractional CISO. Daily user: consultant or analyst.
 
@@ -47,9 +47,9 @@ Append-only SHA-256 hash-chained events for operations routed through Open Tuck,
 
 The default workspace is a calm two-pane layout (left navigation + wide center work area). The Payload & Policy Inspector is a right-hand slide-over, collapsed by default.
 
-- **Tier 1 — Ambient:** clean/local allowed message; no interruption, quiet pill such as “Stayed on device · Ollama”.
-- **Tier 2 — Auto-handled:** policy automatically redacts an approved category/destination; send transformed content and show a non-blocking toast/pill with Inspect.
-- **Tier 3 — Focused JIT gate:** ASK, BLOCK or first use of an external cloud destination pauses before dispatch and shows What · Where · How, exact outgoing diff and equal-weight user actions.
+- **Tier 1: Ambient:** clean/local allowed message; no interruption, quiet pill such as “Stayed on device · Ollama”.
+- **Tier 2: Auto-handled:** policy automatically redacts an approved category/destination; send transformed content and show a non-blocking toast/pill with Inspect.
+- **Tier 3: Focused JIT gate:** ASK, BLOCK or first use of an external cloud destination pauses before dispatch and shows What · Where · How, exact outgoing diff and equal-weight user actions.
 
 Remember my choice is scoped to the current project + destination + data category. A remembered preference cannot override a hard BLOCK for secrets. The exact UI requirements are in [FRONTEND_UX_SPEC.md](FRONTEND_UX_SPEC.md).
 

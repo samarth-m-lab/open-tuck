@@ -1,4 +1,4 @@
-# Open Tuck — Frontend UX Specification (v0.1)
+# Open Tuck: Frontend UX Specification (v0.1)
 
 **Status:** Locked UX requirements translated from the Open Tuck Master Specification v1.0.  
 **Scope:** Localhost workspace at `127.0.0.1:3141`.  
@@ -36,7 +36,7 @@ The UI must not imply that Open Tuck controls a provider's retention or training
 
 ## 4. Three-tier Just-In-Time (JIT) model
 
-### Tier 1 — Ambient / silent
+### Tier 1: Ambient / silent
 
 **Trigger:** Clean message, or a message sent to an on-device local model where detected categories are allowed.
 
@@ -44,7 +44,7 @@ The UI must not imply that Open Tuck controls a provider's retention or training
 
 **Outcome:** Normal work continues without interruption.
 
-### Tier 2 — Auto-handled toast
+### Tier 2: Auto-handled toast
 
 **Trigger:** A configured policy automatically transforms content for an approved destination, such as redacting an email address or phone number.
 
@@ -52,7 +52,7 @@ The UI must not imply that Open Tuck controls a provider's retention or training
 
 **Outcome:** No stop-and-click. The user can inspect what was detected and what changed after the send.
 
-### Tier 3 — Focused JIT gate
+### Tier 3: Focused JIT gate
 
 **Trigger:**
 - A category has policy `ASK`.

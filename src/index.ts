@@ -103,6 +103,17 @@ if (parsed.subcommand === "ui") {
     )
   );
   store.close();
+} else if (parsed.subcommand === "founder-brief") {
+  const { buildMasterTuckSummary, isMasterTuckEnabled } = await import("./master-tuck.js");
+  if (!isMasterTuckEnabled()) {
+    console.error("founder-brief is an internal founder preview. Set OPENTUCK_MASTER_TUCK=1 to enable.");
+    process.exit(1);
+  }
+  const store = new Store(dbPath, explicitScopes ?? ["demo-client"], {
+    loadPersistedScopes: !explicitScopes
+  });
+  console.log(JSON.stringify(buildMasterTuckSummary(store), null, 2));
+  store.close();
 } else if (parsed.subcommand === "mcp") {
   // For MCP least-privilege isolation, honor OPENTUCK_SCOPES strictly when provided.
   const store = new Store(dbPath, explicitScopes ?? ["demo-client"], {

@@ -11,16 +11,16 @@ The host retains control over when and how it invokes MCP tools. Direct prompts/
 
 ## 2. Frozen v0.1 components
 
-1. **CLI/runtime** — starts the local workspace, local API and MCP stdio server.
-2. **Local web workspace** — binds to `127.0.0.1:3141`; provides Projects, chat, privacy controls, inspector, memory and continuity UI.
-3. **MCP interface** — six locked stdio tools with validated schemas.
-4. **Scope and project service** — resolves the active project and enforces explicit scope.
-5. **Memory service** — human-readable, inspectable project memory indexed with SQLite FTS5.
-6. **Continuity service** — immutable, monotonic handoff packet versions and separate transactional leases.
-7. **Shield / JIT policy service** — secret, PII and injection detection; category/project/destination policy; redact, ask or block.
-8. **Provider adapters** — local and cloud providers; callable only from the policy dispatch engine.
-9. **Activity ledger** — append-only SHA-256 hash-chained event records, excluding raw blocked secrets.
-10. **Vouch Report** — one-page, time-bounded export that describes only recorded Open Tuck events.
+1. **CLI/runtime**: starts the local workspace, local API and MCP stdio server.
+2. **Local web workspace**: binds to `127.0.0.1:3141`; provides Projects, chat, privacy controls, inspector, memory and continuity UI.
+3. **MCP interface**: six locked stdio tools with validated schemas.
+4. **Scope and project service**: resolves the active project and enforces explicit scope.
+5. **Memory service**: human-readable, inspectable project memory indexed with SQLite FTS5.
+6. **Continuity service**: immutable, monotonic handoff packet versions and separate transactional leases.
+7. **Shield / JIT policy service**: secret, PII and injection detection; category/project/destination policy; redact, ask or block.
+8. **Provider adapters**: local and cloud providers; callable only from the policy dispatch engine.
+9. **Activity ledger**: append-only SHA-256 hash-chained event records, excluding raw blocked secrets.
+10. **Vouch Report**: one-page, time-bounded export that describes only recorded Open Tuck events.
 
 ## 3. Single outbound chokepoint
 

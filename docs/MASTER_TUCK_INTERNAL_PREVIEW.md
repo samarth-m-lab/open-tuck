@@ -1,4 +1,4 @@
-# Master Tuck — Internal Founder Preview
+# Master Tuck: Internal Founder Preview
 
 **Programme:** Operation Magenta  
 **Status:** Approved direction; internal founder-only preview; not part of the current v0.1 implementation scope.  
@@ -131,7 +131,7 @@ Do not expose pricing, entitlement implementation, or public claims yet. Validat
 Treat this document as an approved direction for a future isolated premium feature and internal founder preview. Acknowledge it in planning and preserve it as a separate workstream. Do not start broad implementation or modify existing Open Tuck design/core v0.1 scope as part of unrelated current PRs. First propose the smallest additive architecture and feature-flag/data-isolation plan when implementation is explicitly scheduled. Existing Open Tuck tests, locked specifications and design must remain unchanged and passing.
 
 
-## 13. Cost discipline — zero-additional-cost-first
+## 13. Cost discipline: zero-additional-cost-first
 
 This is a core product and implementation constraint for Master Tuck.
 

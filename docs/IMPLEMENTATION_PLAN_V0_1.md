@@ -1,4 +1,4 @@
-# Open Tuck — v0.1 Developer Implementation Plan
+# Open Tuck: v0.1 Developer Implementation Plan
 
 **Status:** Implementation handoff derived from the locked Master Specification v1.0.  
 **Release target:** Local-first CLI + localhost workspace + MCP stdio server.  
@@ -199,7 +199,7 @@ Destructive scope deletion/purge remains authenticated UI/CLI-only and is never 
 
 ## 7. Ordered implementation PRs
 
-### PR 1 — Core Policy Engine, SQLite Schema & Proof Tests
+### PR 1: Core Policy Engine, SQLite Schema & Proof Tests
 - `db.ts`: SQLite migrations, FTS5 and hash-chain storage.
 - `continuity.ts`: immutable handoff packet versions and separate transactional leases.
 - Pluggable secret, PII and injection scanners.
@@ -208,7 +208,7 @@ Destructive scope deletion/purge remains authenticated UI/CLI-only and is never 
 
 **Do not start PR 2 until PR 1's security tests pass.**
 
-### PR 2 — Calm Two-Pane Chat UI & Three-Tier JIT
+### PR 2: Calm Two-Pane Chat UI & Three-Tier JIT
 - Localhost workspace, left navigation + center chat.
 - Green on-device/local and amber external-cloud destination badges.
 - Right Inspector drawer collapsed by default.
@@ -216,7 +216,7 @@ Destructive scope deletion/purge remains authenticated UI/CLI-only and is never 
 - Exact outgoing payload diff and confidence labels.
 - Project + destination + category-scoped Remember my choice persistence.
 
-### PR 3 — Projects, File Ingestion & Continuity UI
+### PR 3: Projects, File Ingestion & Continuity UI
 - Isolated project creation and selection.
 - Plain text, code, PDF and DOCX extraction.
 - File content passes through the same policy chokepoint as prompts and memories.
@@ -224,7 +224,7 @@ Destructive scope deletion/purge remains authenticated UI/CLI-only and is never 
 - One-click checkpoint creation and resume across supported models.
 - Explicit lease conflict handling and user-readable recovery.
 
-### PR 4 — MCP Bridge, Activity Ledger & One-Page Report
+### PR 4: MCP Bridge, Activity Ledger & One-Page Report
 - Wire six MCP stdio tools to the shared SQLite/application services.
 - Hash-chain verifier UI.
 - Print-ready one-page Vouch Report with explicit scope and date window.

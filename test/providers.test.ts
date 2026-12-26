@@ -184,3 +184,61 @@ test("real persistence across restart preserves created projects, memories, edit
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("SSRF guard blocks cloud metadata endpoints and embedded URL credentials", () => {
+  const dir = mkdtempSync(join(tmpdir(), "opentuck-ssrf-test-"));
+  const dbPath = join(dir, "opentuck.db");
+  const store = new Store(dbPath, ["demo"]);
+  try {
+    assert.throws(
+      () => updateProviderConfig(store, dbPath, { provider_id: "vllm", base_url: "http://169.254.169.254/latest/meta-data" }),
+      /blocked link-local/i
+    );
+    assert.throws(
+      () => updateProviderConfig(store, dbPath, { provider_id: "ollama", base_url: "http://metadata.google.internal/v1" }),
+      /blocked link-local/i
+    );
+    assert.throws(
+      () => updateProviderConfig(store, dbPath, { provider_id: "ollama", base_url: "http://user:pass@127.0.0.1:11434" }),
+      /embedded credentials/i
+    );
+  } finally {
+    store.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("packet_hash is generated deterministically and flagStatus finds task events past 100 unrelated logs", () => {
+  const dir = mkdtempSync(join(tmpdir(), "opentuck-flag-test-"));
+  const dbPath = join(dir, "opentuck.db");
+  const store = new Store(dbPath, ["demo"]);
+  try {
+    const packet = store.checkpoint(
+      {
+        task_id: "deep-task",
+        scope_id: "demo",
+        goal: "Verify deep history",
+        locked_decisions: [],
+        last_completed: "",
+        open_steps: [],
+        artifacts: [],
+        verification: ""
+      },
+      "antigravity",
+      0
+    );
+    assert.match(packet.packet_hash ?? "", /^[a-f0-9]{64}$/);
+    const resumed = store.resume("demo", "deep-task");
+    assert.equal(resumed?.packet_hash, packet.packet_hash);
+
+    for (let i = 0; i < 120; i++) {
+      store.recordAuditEvent("demo", "local", "tier_1_ambient", "memory_recall", { index: i, decision: "allow" });
+    }
+    const status = store.flagStatus("demo", "deep-task");
+    assert.ok(status.recent_events.some(ev => ev.action === "checkpoint"));
+    assert.equal(status.audit_chain_valid, true);
+  } finally {
+    store.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
