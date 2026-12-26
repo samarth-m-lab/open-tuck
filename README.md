@@ -62,10 +62,11 @@ Destructive scope deletion/purge is authenticated UI/CLI-only and is never an ag
 - [MVP roadmap](docs/ROADMAP.md)
 - [Engineering principles](docs/ENGINEERING_PRINCIPLES.md)
 - [Decision log](docs/DECISIONS.md)
+- [Audit, brand, and SEO review](docs/AUDIT_AND_SEO_REVIEW.md)
 
 ## Status
 
-Pre-PMF / concept stage. No customer interviews, paid pilots, activation, retention or renewal evidence is represented as completed in this repository.
+Pre-PMF / active local-first implementation. No customer interviews, paid pilots, activation, retention or renewal evidence is represented as completed in this repository.
 
 ## Environment Variables & Development
 
@@ -76,8 +77,20 @@ OPENTUCK_DB=~/.opentuck/opentuck.db
 
 ```bash
 npm install
+npm run typecheck
 npm run build
 npm test
 ```
 
-> **Note on npm 12 & native bindings:** `better-sqlite3` uses native install scripts (`prebuild-install || node-gyp rebuild --release`). On npm 12, approve its install script via `npm install-scripts approve better-sqlite3` if blocked.
+Run the built CLI locally (before npm publication):
+
+```bash
+node dist/index.js ui
+node dist/index.js mcp --scopes client-a,client-b
+node dist/index.js doctor
+node dist/index.js export --scope demo-client --format md
+```
+
+`doctor` / `status` exits with code `1` if the Node runtime is below `20.19.0`, SQLite FTS5 is unavailable, the hash-chained audit ledger fails verification, or `.keystore` is group/world readable.
+
+> **Note on npm 12 & native bindings:** `better-sqlite3` uses native install scripts (`prebuild-install || node-gyp rebuild --release`). On npm 12, approve its install script via `npm install-scripts approve better-sqlite3 esbuild` if blocked.

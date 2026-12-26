@@ -1432,6 +1432,16 @@ export class Store {
     }
   }
 
+  /** Read-only check verifying SQLite FTS5 virtual table is queryable. */
+  checkFts5(): boolean {
+    try {
+      this.db.prepare("SELECT count(*) AS n FROM memories_fts").get();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   close() {
     this.db.close();
   }
