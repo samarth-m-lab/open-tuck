@@ -412,7 +412,7 @@ export function renderWorkspaceHtml(): string {
                 <div class="row">
                   <label class="btn sm" style="cursor:pointer;">
                     Attach file
-                    <input type="file" id="composerFileInput" accept=".txt,.md,.json,.csv,.ts,.js,.py,.yml,.yaml,.sql,.html,.css,.log" class="hidden" />
+                    <input type="file" id="composerFileInput" accept=".txt,.md,.json,.csv,.ts,.js,.py,.yml,.yaml,.sql,.html,.css,.log,.docx,.pdf" class="hidden" />
                   </label>
                   <button type="button" class="btn sm" id="saveMemoryQuickBtn">Save as memory</button>
                 </div>
@@ -471,7 +471,7 @@ export function renderWorkspaceHtml(): string {
               <div class="row between">
                 <label class="btn sm" style="cursor:pointer;">
                   Load local file
-                  <input type="file" id="projectFileInput" accept=".txt,.md,.json,.csv,.ts,.js,.py,.yml,.yaml,.sql,.html,.css,.log" class="hidden" />
+                  <input type="file" id="projectFileInput" accept=".txt,.md,.json,.csv,.ts,.js,.py,.yml,.yaml,.sql,.html,.css,.log,.docx,.pdf" class="hidden" />
                 </label>
                 <button type="button" class="btn primary sm" id="fileSaveBtn">Save artifact</button>
               </div>
@@ -1490,20 +1490,45 @@ export function renderWorkspaceHtml(): string {
       loadScopes(); loadHealth();
     });
 
-    // Composer file attach -> saves as project file & attaches
+    async function fileToBase64(file) {
+      const buf = new Uint8Array(await file.arrayBuffer());
+      let bin = "";
+      for (let i = 0; i < buf.length; i += 0x8000) {
+        bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+      }
+      return btoa(bin);
+    }
+
+    // Composer file attach -> extracts DOCX/PDF locally or saves plain text as project file & attaches
     $("composerFileInput").addEventListener("change", async ev => {
       const file = ev.target.files && ev.target.files[0];
       if (!file || !state.scopeId) return;
-      const content = await file.text();
-      const res = await api("/api/files", {
-        method: "POST",
-        body: JSON.stringify({ scope_id: state.scopeId, name: file.name, mime_type: file.type || "text/plain", content })
-      });
+      const lower = file.name.toLowerCase();
+      const isBinaryDoc = lower.endsWith(".docx") || lower.endsWith(".pdf");
+      const res = isBinaryDoc
+        ? await api("/api/files/extract", {
+            method: "POST",
+            body: JSON.stringify({
+              scope_id: state.scopeId,
+              name: file.name,
+              mime_type: file.type || "application/octet-stream",
+              content_base64: await fileToBase64(file)
+            })
+          })
+        : await api("/api/files", {
+            method: "POST",
+            body: JSON.stringify({
+              scope_id: state.scopeId,
+              name: file.name,
+              mime_type: file.type || "text/plain",
+              content: await file.text()
+            })
+          });
       ev.target.value = "";
       if (!res.ok) { setFlow("File blocked", "err"); showToast(res.data.error || "File blocked by secret scan."); return; }
       if (!res.data.quarantined) state.attachedFileIds.push(res.data.file.id);
       $("attachedFilesLabel").textContent = state.attachedFileIds.length ? state.attachedFileIds.length + " file(s) attached" : "";
-      showToast(res.data.quarantined ? "File quarantined for review." : "Attached " + file.name);
+      showToast(res.data.quarantined ? "File quarantined for review." : (res.data.warning ? "Attached " + file.name + " (note: " + res.data.warning + ")" : "Attached " + file.name));
       loadHealth();
     });
 
@@ -1544,6 +1569,29 @@ export function renderWorkspaceHtml(): string {
     $("projectFileInput").addEventListener("change", async ev => {
       const file = ev.target.files && ev.target.files[0];
       if (!file) return;
+      const lower = file.name.toLowerCase();
+      if (lower.endsWith(".docx") || lower.endsWith(".pdf")) {
+        if (!state.scopeId) { ev.target.value = ""; return; }
+        const res = await api("/api/files/extract", {
+          method: "POST",
+          body: JSON.stringify({
+            scope_id: state.scopeId,
+            name: file.name,
+            mime_type: file.type || "application/octet-stream",
+            content_base64: await fileToBase64(file)
+          })
+        });
+        ev.target.value = "";
+        if (!res.ok) {
+          $("fileFormMsg").textContent = res.data.error || "Extraction or policy scan failed.";
+          return;
+        }
+        $("fileFormMsg").textContent = res.data.quarantined
+          ? "Extracted and saved to quarantine (injection indicator)."
+          : (res.data.warning ? "Extracted and saved. Note: " + res.data.warning : "Extracted and saved " + file.name + ".");
+        loadProjectFiles(); loadHealth();
+        return;
+      }
       $("fileNameInput").value = file.name;
       $("fileContentInput").value = await file.text();
       ev.target.value = "";

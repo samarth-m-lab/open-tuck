@@ -42,7 +42,7 @@ What remains deferred (requires separate approval): automated multi-venture conn
 
 Verified live against `https://opentuck.com` on 2026-12-26:
 
-1. **Duplicate Vercel projects:** Both `open-tuck` (`prj_7UyeY5YKelgL7EsOFktCTMwDIv4k`) and `open-tuck-yv8r` (`prj_o4OsWaWJcOdFHAFj3putNqAuiEEH`) build on PRs. Confirm which one holds `opentuck.com` and remove the duplicate after founder approval.
+1. **Duplicate Vercel projects:** Both `open-tuck` (`prj_7UyeY5YKelgL7EsOFktCTMwDIv4k`) and `open-tuck-yv8r` (`prj_o4OsWaWJcOdFHAFj3putNqAuiEEH`) build on PRs. Verified via Vercel API: **`open-tuck-yv8r` owns `opentuck.com` and `www.opentuck.com`**, while `open-tuck` only holds `open-tuck-ecru.vercel.app`. Do NOT delete `open-tuck-yv8r` unless you first transfer the custom domains to `open-tuck`.
 2. **Apex redirect without canonical:** `https://opentuck.com/` returns HTTP `308` to `https://www.opentuck.com/`, while the HTML had no `<link rel="canonical">`. Added `<link rel="canonical" href="https://www.opentuck.com/" />`.
 3. **Missing `sitemap.xml`:** `https://opentuck.com/sitemap.xml` returned HTTP `404` and `robots.txt` lacked a `Sitemap:` directive. Added `demo/sitemap.xml` and updated `demo/robots.txt`.
 4. **`"Demo"` in `<title>` and thin content:** Replaced title with `Open Tuck: Trust every context. Continue every task.`, removed misleading "private AI notebook" framing, added accurate Four Pillars, Local-First Architecture, Is/Is Not boundaries, and FAQ sections, and clearly labeled the interactive sandbox as a client-side simulation.
