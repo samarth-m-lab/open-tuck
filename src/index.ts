@@ -6,6 +6,56 @@ import { z } from "zod";
 import { scanForPromptInjection, scanText } from "./policy.js";
 import { Store, expandDbPath, resolveDefaultDbPath, resolveLegacyDbPath } from "./store.js";
 
+const VERSION = "0.1.0";
+
+function isNodeVersionSupported(version: string): boolean {
+  const [maj = 0, min = 0] = version.split(".").map(n => Number(n));
+  return maj > 20 || (maj === 20 && min >= 19);
+}
+
+function formatEvidenceMarkdown(ev: ReturnType<Store["exportEvidence"]>): string {
+  const lines: string[] = [
+    `# Open Tuck Evidence Report: ${ev.scope_id}`,
+    "",
+    `- **Window:** ${ev.window.from ?? "beginning"} to ${ev.window.to ?? "now"}`,
+    `- **Action filter:** ${ev.window.action ?? "all"}`,
+    `- **Total events in scope/window:** ${ev.total_events}`,
+    `- **Counts reconciled:** ${ev.counts_reconciled ? "yes" : "no"}`,
+    `- **Audit chain valid:** ${ev.chain_valid ? "yes" : "NO"} (${ev.chain_checked_total} total chained rows)`,
+    "",
+    `> ${ev.boundary_note}`,
+    "",
+    "## Counts by Decision",
+    ""
+  ];
+  const decisions = Object.entries(ev.counts_by_decision);
+  if (decisions.length === 0) {
+    lines.push("- None");
+  } else {
+    for (const [k, v] of decisions) lines.push(`- \`${k}\`: ${v}`);
+  }
+  lines.push("", "## Counts by Action", "");
+  const actions = Object.entries(ev.counts_by_action);
+  if (actions.length === 0) {
+    lines.push("- None");
+  } else {
+    for (const [k, v] of actions) lines.push(`- \`${k}\`: ${v}`);
+  }
+  lines.push("", "## Recorded Events", "");
+  if (ev.events.length === 0) {
+    lines.push("No events recorded in this scope/window.");
+  } else {
+    lines.push("| Seq | Timestamp | Destination | Tier | Action | Hash (prefix) |");
+    lines.push("| --- | --- | --- | --- | --- | --- |");
+    for (const row of ev.events) {
+      lines.push(
+        `| ${row.seq} | ${row.ts} | ${row.destination} | ${row.jit_tier} | ${row.action} | \`${row.row_hash.slice(0, 12)}\` |`
+      );
+    }
+  }
+  return lines.join("\n") + "\n";
+}
+
 function parseArgs(argv: string[]) {
   const args = argv.slice(2);
   const subcommand = args[0] && !args[0].startsWith("-") ? args[0] : "mcp";
@@ -17,8 +67,14 @@ function parseArgs(argv: string[]) {
   return {
     subcommand,
     hasHelp: args.includes("--help") || args.includes("-h"),
+    hasVersion: args.includes("--version") || args.includes("-v"),
     dbPath: getFlag("--db") ?? process.env.OPENTUCK_DB ?? resolveDefaultDbPath(),
     scopesRaw: getFlag("--scopes") ?? process.env.OPENTUCK_SCOPES,
+    scope: getFlag("--scope"),
+    from: getFlag("--from"),
+    to: getFlag("--to"),
+    action: getFlag("--action"),
+    format: getFlag("--format") ?? "json",
     port: Number(getFlag("--port") ?? process.env.OPENTUCK_PORT ?? "3141"),
     host: getFlag("--host") ?? process.env.OPENTUCK_HOST ?? "127.0.0.1"
   };
@@ -26,19 +82,32 @@ function parseArgs(argv: string[]) {
 
 const parsed = parseArgs(process.argv);
 
+if (parsed.hasVersion) {
+  console.log(VERSION);
+  process.exit(0);
+}
+
 if (parsed.hasHelp) {
-  console.log(`Open Tuck CLI (v0.1.0)
+  console.log(`Open Tuck CLI (v${VERSION})
 Usage:
   opentuck                 Start the 6-tool MCP stdio server (default)
   opentuck mcp             Start the 6-tool MCP stdio server
   opentuck ui              Start the local workspace UI on 127.0.0.1:3141
-  opentuck status          Check local database, scopes, and audit chain integrity
+  opentuck status          Verify Node, FTS5, keystore perms, scopes, and audit chain
+  opentuck doctor          Alias for status (exits 1 if any integrity check fails)
+  opentuck export          Export scope-isolated, hash-chained evidence report
 
 Options:
   --db <path>              SQLite database path (default: ~/.opentuck/opentuck.db)
   --scopes <a,b,c>         Comma-separated project scopes allowlist
+  --scope <id>             Target project scope for export
+  --from <iso>             Optional start timestamp filter for export
+  --to <iso>               Optional end timestamp filter for export
+  --action <name>          Optional event action filter for export
+  --format <json|md>       Export format (default: json)
   --port <num>             UI port (default: 3141)
   --host <addr>            UI loopback host (default: 127.0.0.1)
+  -v, --version            Show version number
   -h, --help               Show this help message`);
   process.exit(0);
 }
@@ -75,17 +144,28 @@ if (parsed.subcommand === "ui") {
   process.on("SIGINT", shutdown);
   process.on("SIGTERM", shutdown);
 } else if (parsed.subcommand === "status" || parsed.subcommand === "doctor") {
+  const { inspectKeystore } = await import("./providers/secrets.js");
   const store = new Store(dbPath, explicitScopes ?? ["demo-client"], {
     loadPersistedScopes: !explicitScopes
   });
   const chain = store.verifyAuditChain();
+  const fts5Available = store.checkFts5();
+  const nodeOk = isNodeVersionSupported(process.versions.node);
+  const keystore = inspectKeystore(dbPath);
   const scopes = store.listScopes();
   const legacyPath = resolveLegacyDbPath();
+  const healthy =
+    nodeOk && fts5Available && chain.valid && !keystore.world_or_group_readable;
   console.log(
     JSON.stringify(
       {
-        version: "0.1.0",
+        version: VERSION,
+        healthy,
+        node_version: process.versions.node,
+        node_ok: nodeOk,
         database: dbPath,
+        fts5_available: fts5Available,
+        keystore,
         legacy_db_detected: existsSync(legacyPath) ? legacyPath : null,
         audit_chain_valid: chain.valid,
         audit_events_total: chain.count,
@@ -102,6 +182,41 @@ if (parsed.subcommand === "ui") {
       2
     )
   );
+  store.close();
+  if (!healthy) process.exit(1);
+} else if (parsed.subcommand === "export") {
+  if (!parsed.scope) {
+    console.error("Missing required --scope <id> option for export.");
+    process.exit(1);
+  }
+  if (parsed.format !== "json" && parsed.format !== "md") {
+    console.error(`Unsupported --format "${parsed.format}". Use "json" or "md".`);
+    process.exit(1);
+  }
+  const store = new Store(dbPath, explicitScopes ?? ["demo-client"], {
+    loadPersistedScopes: !explicitScopes
+  });
+  try {
+    const evidence = store.exportEvidence(parsed.scope, {
+      from: parsed.from,
+      to: parsed.to,
+      action: parsed.action
+    });
+    if (parsed.format === "md") {
+      process.stdout.write(formatEvidenceMarkdown(evidence));
+    } else {
+      console.log(JSON.stringify(evidence, null, 2));
+    }
+    if (!evidence.chain_valid) {
+      console.error("Warning: audit chain integrity check failed.");
+      store.close();
+      process.exit(1);
+    }
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : "Evidence export failed.");
+    store.close();
+    process.exit(1);
+  }
   store.close();
 } else if (parsed.subcommand === "founder-brief") {
   const { buildMasterTuckSummary, isMasterTuckEnabled } = await import("./master-tuck.js");

@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 /**
@@ -12,6 +12,30 @@ import { dirname, join } from "node:path";
  */
 function resolveKeystorePath(dbPath: string): string {
   return join(dirname(dbPath), ".keystore");
+}
+
+export type KeystoreInspection = {
+  exists: boolean;
+  path: string;
+  mode: string | null;
+  world_or_group_readable: boolean;
+};
+
+/** Inspect `.keystore` existence and POSIX permissions without reading key bytes. */
+export function inspectKeystore(dbPath: string): KeystoreInspection {
+  const keyPath = resolveKeystorePath(dbPath);
+  if (!existsSync(keyPath)) {
+    return { exists: false, path: keyPath, mode: null, world_or_group_readable: false };
+  }
+  const st = statSync(keyPath);
+  const perms = st.mode & 0o777;
+  const worldOrGroup = process.platform !== "win32" && (perms & 0o077) !== 0;
+  return {
+    exists: true,
+    path: keyPath,
+    mode: "0" + perms.toString(8),
+    world_or_group_readable: worldOrGroup
+  };
 }
 
 function getOrCreateMasterKey(dbPath: string): Buffer {
