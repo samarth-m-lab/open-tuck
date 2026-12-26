@@ -32,6 +32,7 @@ import {
   testProviderConnection,
   updateProviderConfig
 } from "./providers/registry.js";
+import { extractLocalDocumentText } from "./extract.js";
 import { ConflictError, resolveDefaultDbPath, Store } from "./store.js";
 import { renderWorkspaceHtml } from "./ui.js";
 
@@ -51,6 +52,7 @@ export type OpenTuckServerOptions = {
 
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
 const MAX_BODY_BYTES = 1024 * 1024;
+const MAX_EXTRACT_BODY_BYTES = 7 * 1024 * 1024;
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const MCP_ENTRYPOINT = join(__dirname, "index.js");
 
@@ -182,13 +184,13 @@ function renderPrintableReport(evidence: ReturnType<Store["exportEvidence"]>): s
 </html>`;
 }
 
-async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknown>> {
+async function readJsonBody(req: IncomingMessage, maxBytes = MAX_BODY_BYTES): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
   let total = 0;
   for await (const chunk of req) {
     const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
     total += buf.length;
-    if (total > MAX_BODY_BYTES) {
+    if (total > maxBytes) {
       throw new Error("Request body too large.");
     }
     chunks.push(buf);
@@ -504,6 +506,52 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
           status: injections.length > 0 ? "quarantined" : "active"
         });
         sendJson(res, 201, { file: saved, quarantined: injections.length > 0 });
+        return;
+      }
+
+      if (method === "POST" && pathname === "/api/files/extract") {
+        const body = await readJsonBody(req, MAX_EXTRACT_BODY_BYTES);
+        const scopeId = String(body.scope_id ?? "").trim();
+        const name = String(body.name ?? "").trim();
+        const mimeType = body.mime_type ? String(body.mime_type) : "application/octet-stream";
+        const contentBase64 = String(body.content_base64 ?? "");
+        if (!scopeId || !name || !contentBase64) {
+          sendJson(res, 400, { error: "scope_id, name, and content_base64 are required." });
+          return;
+        }
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
+        const data = Buffer.from(contentBase64, "base64");
+        const extracted = extractLocalDocumentText(name, data);
+        if (!extracted.text) {
+          sendJson(res, 422, {
+            error: extracted.warning || "No readable text could be extracted from this document.",
+            format: extracted.format
+          });
+          return;
+        }
+        const scan = scanText(name + "\n" + extracted.text);
+        if (!scan.allowed) {
+          store.recordAuditEvent(scopeId, "ui", "tier_3_focused_gate", "file_blocked", {
+            name,
+            format: extracted.format,
+            decision: "blocked"
+          });
+          sendJson(res, 400, { error: scan.reason, blocked: true, format: extracted.format });
+          return;
+        }
+        const injections = scanForPromptInjection(extracted.text);
+        const saved = store.saveProjectFile(scopeId, {
+          name,
+          mime_type: mimeType,
+          content: extracted.text,
+          status: injections.length > 0 ? "quarantined" : "active"
+        });
+        sendJson(res, 201, {
+          file: saved,
+          format: extracted.format,
+          warning: extracted.warning ?? null,
+          quarantined: injections.length > 0
+        });
         return;
       }
 
