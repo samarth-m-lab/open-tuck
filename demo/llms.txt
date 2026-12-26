@@ -1,0 +1,29 @@
+# Open Tuck
+
+> Trust every context. Continue every task.
+
+Open Tuck is a local-first, MIT-licensed, governed AI memory and work-continuity layer for multi-model AI workflows (ChatGPT, Claude, Gemini, Antigravity, Cursor, Ollama, LM Studio, and vLLM). It is software infrastructure, not a gymnastics term.
+
+## Core Pillars
+- Tuck Memory: project-scoped, inspectable SQLite + FTS5 memory with provenance.
+- Tuck Continuity: explicit, versioned handoff packets with separate transactional leases.
+- Tuck Shield: single dispatchThroughPolicyEngine chokepoint with ALLOW, ASK, REDACT, and hard BLOCK checks.
+- Trust Evidence: tamper-evident, SHA-256 hash-chained audit ledger and reconciled evidence reports.
+
+## Key Technical Facts
+- Local-first runtime: TypeScript, Node.js 20+, SQLite with FTS5, localhost UI on 127.0.0.1:3141, MCP stdio server.
+- Six locked MCP tools: vouch_list_scopes, vouch_recall, vouch_save, vouch_checkpoint, vouch_resume, vouch_flag_status.
+- Supported model adapters: OpenAI API, Google Gemini API, Anthropic API, Ollama, LM Studio, vLLM (separate from MCP host configs).
+- Destructive deletion is dashboard-only and never exposed as an MCP tool.
+- Planned npm CLI: `npx opentuck` (run from source today; package is not yet published).
+
+## Honest Boundaries (What Open Tuck Is Not)
+- Not another chatbot, model router, or automatic provider failover service.
+- Not a universal DLP firewall or transparent proxy for direct external web app chats.
+- Not a way to automatically restore another provider's hidden conversation history.
+- Not a compliance certification or guarantee of downstream provider retention policies.
+
+## Links
+- Website: https://www.opentuck.com/
+- Repository: https://github.com/samarth-m-lab/open-tuck
+- Sitemap: https://www.opentuck.com/sitemap.xml

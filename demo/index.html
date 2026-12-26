@@ -25,14 +25,27 @@
   <meta name="twitter:title" content="Open Tuck: Trust every context. Continue every task." />
   <meta name="twitter:description" content="Local-first AI memory, versioned task handoffs, policy enforcement, and hash-chained evidence across AI tools." />
   <meta name="twitter:image" content="https://www.opentuck.com/og-image.png" />
+  <meta name="theme-color" content="#0A0B0E" />
+  <link rel="alternate" type="text/plain" href="https://www.opentuck.com/llms.txt" title="Open Tuck summary for LLMs" />
 
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "Organization",
+        "name": "Open Tuck",
+        "alternateName": ["opentuck", "Open Tuck Workspace"],
+        "url": "https://www.opentuck.com/",
+        "logo": "https://www.opentuck.com/opentuck-logo-dark.png",
+        "sameAs": [
+          "https://github.com/samarth-m-lab/open-tuck"
+        ]
+      },
+      {
         "@type": "WebSite",
         "name": "Open Tuck",
+        "alternateName": "opentuck",
         "url": "https://www.opentuck.com/",
         "description": "Trust every context. Continue every task. Governed AI memory and work-continuity layer."
       },
@@ -50,6 +63,35 @@
           "price": "0",
           "priceCurrency": "USD"
         }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Does Open Tuck inspect prompts I type directly into ChatGPT, Claude, or Gemini web apps?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Open Tuck governs and logs only context and dispatches that pass through its local workspace and connected MCP tools. Prompts or files pasted directly into external apps bypass Open Tuck."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does switching tools restore another provider's hidden chat history?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Tuck Continuity creates explicit, versioned Handoff Packets containing the task goal, locked decisions, completed work, open steps, artifacts, and verification status so another supported client can inspect and continue honestly."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do I need paid subscriptions or API credits to try Open Tuck?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. The core local workspace is MIT-licensed and runs on SQLite with FTS5 and a built-in dry-run Policy Sandbox, or with free local runtimes such as Ollama and LM Studio."
+            }
+          }
+        ]
       }
     ]
   }
@@ -442,7 +484,7 @@
           </div>
           <div class="stack" style="gap:6px;">
             <div class="row between"><span class="label">Outgoing payload</span><span class="muted" id="inspectorStatus">Ready</span></div>
-            <pre class="payload mono" id="inspectorPayload">Send a message to inspect the exact policy-checked text.</pre>
+            <pre class="payload mono" role="region" aria-label="Inspected policy payload" tabindex="0"><code id="inspectorPayload">Send a message to inspect the exact policy-checked text.</code></pre>
           </div>
           <div class="stack" style="gap:6px;">
             <div class="row between"><span class="label">Project memories</span><span class="muted" id="notesCount">0</span></div>
