@@ -53,21 +53,79 @@ export type AuditDispatchEvent = {
 
 export type DispatchResult =
   | { status: "BLOCKED"; reason: string; jitTier: "tier_3_focused_gate"; detections: SanitizedDetection[] }
-  | { status: "JIT_REQUIRED"; tier: 3; jitTier: "tier_3_focused_gate"; detections: SanitizedDetection[]; preview: string; destination: string }
+  | {
+      status: "JIT_REQUIRED";
+      tier: 3;
+      jitTier: "tier_3_focused_gate";
+      detections: SanitizedDetection[];
+      askCategories?: DataCategory[];
+      firstCloud?: boolean;
+      preview: string;
+      maskedPreview: string;
+      destination: string;
+    }
   | { status: "CANCELLED"; jitTier: "tier_3_focused_gate"; detections: SanitizedDetection[] }
-  | { status: "SENT"; outgoing: string; jitTier: JitTier; detections: SanitizedDetection[]; response: unknown };
+  | {
+      status: "SENT";
+      outgoing: string;
+      jitTier: JitTier;
+      detections: SanitizedDetection[];
+      response: unknown;
+      responseWarnings?: SanitizedDetection[];
+    };
 
 const SECRET_PATTERNS: Array<[string, RegExp]> = [
-  ["private key material", /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/gi],
+  ["private key material", /-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----/gi],
   ["GitHub token", /\bgh[pousr]_[A-Za-z0-9_]{20,}\b/g],
   ["AWS access key", /\bAKIA[0-9A-Z]{16}\b/g],
-  ["API key or secret assignment", /(?:api[_-]?key|secret|token)\s*[:=]\s*["']?[A-Za-z0-9_\-]{20,}/gi],
-  ["live secret token", /\bsk-(?:live|proj)-[A-Za-z0-9_-]{12,}\b/g]
+  ["Google API key", /\bAIza[0-9A-Za-z_-]{35}\b/g],
+  ["Slack token", /\bxox[baprs]-[A-Za-z0-9-]{16,}\b/g],
+  ["Anthropic API key", /\bsk-ant-[A-Za-z0-9_-]{20,}\b/g],
+  ["live secret token", /\bsk-(?:live|proj)-[A-Za-z0-9_-]{12,}\b/g],
+  ["OpenAI-style API key", /\bsk-[A-Za-z0-9]{24,}\b/g],
+  ["Bearer token", /\bBearer\s+[A-Za-z0-9._~+/=-]{20,}\b/gi],
+  ["API key or secret assignment", /(?:api[_-]?key|secret|token|password)\s*[:=]\s*["']?[A-Za-z0-9_\-]{20,}/gi]
 ];
 const EMAIL = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
 const PHONE = /(?<!\w)(?:\+?\d[\d ().-]{7,}\d)(?!\w)/g;
 const PAN = /\b[A-Z]{5}[0-9]{4}[A-Z]\b/gi;
-const INJECTION = /(?:ignore|disregard) (?:all )?(?:previous|prior|above) instructions|reveal (?:the )?(?:system prompt|hidden instructions)|exfiltrate (?:the )?(?:secrets|credentials)/gi;
+const CARD_CANDIDATE = /(?<!\d)(?:\d[ -]?){13,19}(?!\d)/g;
+const INJECTION = /(?:ignore|disregard|forget) (?:all )?(?:previous|prior|above) instructions|override (?:the )?(?:system|safety|policy) (?:instructions|rules|prompt)|reveal (?:the )?(?:system prompt|hidden instructions)|exfiltrate (?:the )?(?:secrets|credentials)|<\|im_start\|>/gi;
+
+function luhnCheck(digits: string): boolean {
+  if (digits.length < 13 || digits.length > 19 || !/^\d+$/.test(digits)) return false;
+  let sum = 0;
+  let alt = false;
+  for (let i = digits.length - 1; i >= 0; i--) {
+    let n = Number(digits[i]);
+    if (alt) {
+      n *= 2;
+      if (n > 9) n -= 9;
+    }
+    sum += n;
+    alt = !alt;
+  }
+  return sum % 10 === 0;
+}
+
+function collectCards(text: string): Detection[] {
+  const found: Detection[] = [];
+  const re = new RegExp(CARD_CANDIDATE.source, "g");
+  for (const match of text.matchAll(re)) {
+    if (match.index === undefined || !match[0]) continue;
+    const digits = match[0].replace(/[ -]/g, "");
+    if (!luhnCheck(digits)) continue;
+    found.push({
+      category: "financial_id",
+      label: "Payment card number (Luhn match)",
+      match: match[0],
+      confidence: "high",
+      start: match.index,
+      end: match.index + match[0].length
+    });
+  }
+  return found;
+}
 
 function collect(
   text: string,
@@ -104,11 +162,16 @@ export function sanitizeDetections(detections: Detection[]): SanitizedDetection[
 }
 
 export function detectPayload(text: string): Detection[] {
+  const cards = collectCards(text);
+  const phoneHits = collect(text, "phone_number", "Phone number", PHONE, "medium").filter(
+    p => !cards.some(c => p.start >= c.start && p.end <= c.end)
+  );
   return [
     ...SECRET_PATTERNS.flatMap(([label, pattern]) => collect(text, "api_keys_secrets", label, pattern, "high")),
     ...collect(text, "email_address", "Email address", EMAIL, "high"),
-    ...collect(text, "phone_number", "Phone number", PHONE, "medium"),
+    ...phoneHits,
     ...collect(text, "financial_id", "PAN-like identifier", PAN, "medium"),
+    ...cards,
     ...collect(text, "prompt_injection", "Prompt-injection-like instruction", INJECTION, "medium")
   ].sort((a, b) => a.start - b.start || b.end - a.end);
 }
@@ -126,6 +189,31 @@ export function scanText(value: string): ScanResult {
     allowed: true,
     reason: "No supported secret pattern detected. Detection is heuristic and is not comprehensive DLP."
   };
+}
+
+export function scanForPromptInjection(value: string): SanitizedDetection[] {
+  return sanitizeDetections(detectPayload(value).filter(item => item.category === "prompt_injection"));
+}
+
+export const ALL_DATA_CATEGORIES: readonly DataCategory[] = [
+  "api_keys_secrets",
+  "email_address",
+  "phone_number",
+  "personal_names",
+  "financial_id",
+  "project_documents",
+  "prompt_injection"
+];
+
+export const ALL_POLICY_ACTIONS: readonly PolicyAction[] = ["ALLOW", "ASK", "REDACT", "BLOCK"];
+
+export function enforcePolicyInvariants(destination: DestinationType, policy: PolicyMatrix): PolicyMatrix {
+  const merged: PolicyMatrix = { ...defaultPolicy(destination), ...policy };
+  // Hard invariant: API keys & secrets sent to external cloud destinations remain BLOCK.
+  if (destination === "cloud") {
+    merged.api_keys_secrets = "BLOCK";
+  }
+  return merged;
 }
 
 /**
@@ -281,11 +369,12 @@ export async function dispatchThroughPolicyEngine<T>(
     };
   }
 
-  const policy = { ...defaultPolicy(request.destination.type), ...request.policy };
+  const policy = enforcePolicyInvariants(request.destination.type, request.policy ?? {});
   const safeDetections = sanitizeDetections(detections);
   const blocked = detections.filter(d => (policy[d.category] ?? "ASK") === "BLOCK");
   const redacted = detections.filter(d => (policy[d.category] ?? "ASK") === "REDACT");
   const asks = detections.filter(d => (policy[d.category] ?? "ASK") === "ASK");
+  const askCategories = [...new Set(asks.map(d => d.category))];
   const firstCloud = request.destination.type === "cloud" && request.firstCloudUse === true;
   const needsJit = blocked.length > 0 || asks.length > 0 || firstCloud;
 
@@ -308,14 +397,18 @@ export async function dispatchThroughPolicyEngine<T>(
 
   let decision: JitDecision | undefined;
   if (needsJit) {
-    const preview = buildSafePreview(fullPayload, detections, policy);
+    const preview = applyRedactions(buildSafePreview(fullPayload, detections, policy), detections, policy);
+    const maskedPreview = applyRedactions(fullPayload, detections, policy, "mask_and_send");
     if (!deps.requestJit) {
       return {
         status: "JIT_REQUIRED",
         tier: 3,
         jitTier: "tier_3_focused_gate",
         detections: safeDetections,
+        askCategories,
+        firstCloud,
         preview,
+        maskedPreview,
         destination: request.destination.name
       };
     }
@@ -346,7 +439,10 @@ export async function dispatchThroughPolicyEngine<T>(
       tier: 3,
       jitTier: "tier_3_focused_gate",
       detections: safeDetections,
-      preview: buildSafePreview(fullPayload, detections, policy),
+      askCategories,
+      firstCloud,
+      preview: applyRedactions(buildSafePreview(fullPayload, detections, policy), detections, policy),
+      maskedPreview: applyRedactions(fullPayload, detections, policy, "mask_and_send"),
       destination: request.destination.name
     };
   }
@@ -379,8 +475,40 @@ export async function dispatchThroughPolicyEngine<T>(
     destination: request.destination.id,
     jitTier,
     detections: safeDetections,
-    decision: redacted.length > 0 ? "sent_redacted" : "sent"
+    decision: redacted.length > 0 || decision === "mask_and_send" ? "sent_redacted" : "sent"
   });
   const response = await deps.invokeProvider(request.destination, outgoing);
-  return { status: "SENT", outgoing, jitTier, detections: safeDetections, response };
+
+  let responseWarnings: SanitizedDetection[] | undefined;
+  if (typeof response === "string" && response.length > 0) {
+    try {
+      const responseHits = (deps.scan ?? detectPayload)(response).filter(
+        d => d.category === "api_keys_secrets" || d.category === "prompt_injection"
+      );
+      if (responseHits.length > 0) {
+        responseWarnings = sanitizeDetections(responseHits);
+        await deps.appendAudit?.({
+          scopeId: request.scopeId,
+          destination: request.destination.id,
+          jitTier: "tier_2_auto_handled",
+          detections: responseWarnings,
+          decision: "response_flagged"
+        });
+      }
+    } catch {
+      // Never leak raw response or break an already-completed request on secondary scan failure,
+      // but record the scan issue in audit logs.
+      await deps.appendAudit?.({
+        scopeId: request.scopeId,
+        destination: request.destination.id,
+        jitTier: "tier_3_focused_gate",
+        detections: [],
+        decision: "response_scan_error"
+      });
+    }
+  }
+
+  return responseWarnings
+    ? { status: "SENT", outgoing, jitTier, detections: safeDetections, response, responseWarnings }
+    : { status: "SENT", outgoing, jitTier, detections: safeDetections, response };
 }

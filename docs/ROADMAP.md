@@ -2,7 +2,7 @@
 
 Dates are intentionally not committed. Product breadth follows observed workflow and paid customer evidence.
 
-## Wave 0 — Discovery and concierge validation
+## Wave 0: Discovery and concierge validation
 
 **Goal:** prove the repeated workflow before scaling infrastructure.
 
@@ -15,16 +15,16 @@ Dates are intentionally not committed. Product breadth follows observed workflow
 
 **Gate:** repeated problem, value of project isolation/evidence and willingness to pay are evidenced. Compliments and free sign-ups are not PMF.
 
-## Wave 1 — Core local wedge (v0.1)
+## Wave 1: Core local wedge (v0.1)
 
 Single-command local workspace (planned package `opentuck`) at `127.0.0.1:3141`), six-tool MCP stdio service and one local SQLite database with FTS5.
 
 Build in this order:
 
-1. **PR 1 — Core Policy Engine, SQLite Schema & Proof Tests:** SQLite/FTS5, separate packet and lease state, secret/PII/injection scanners, single `dispatchThroughPolicyEngine(request)` chokepoint, SHA-256 hash chain and security proof tests.
-2. **PR 2 — Calm Two-Pane Chat UI & Three-Tier JIT:** local/cloud destination badges, collapsed Inspector, Tier 1 ambient pill, Tier 2 auto-handled toast, Tier 3 What · Where · How gate and narrowly scoped Remember my choice.
-3. **PR 3 — Projects, File Ingestion & Continuity UI:** isolated Projects, text/code/PDF/DOCX extraction through the same policy engine, editable Memory list and checkpoint/resume UX.
-4. **PR 4 — MCP Bridge, Activity Ledger & One-Page Report:** six locked MCP stdio tools, hash-chain verifier UI and truthful, time-bounded report.
+1. **PR 1: Core Policy Engine, SQLite Schema & Proof Tests:** SQLite/FTS5, separate packet and lease state, secret/PII/injection scanners, single `dispatchThroughPolicyEngine(request)` chokepoint, SHA-256 hash chain and security proof tests.
+2. **PR 2: Calm Two-Pane Chat UI & Three-Tier JIT:** local/cloud destination badges, collapsed Inspector, Tier 1 ambient pill, Tier 2 auto-handled toast, Tier 3 What · Where · How gate and narrowly scoped Remember my choice.
+3. **PR 3: Projects, File Ingestion & Continuity UI:** isolated Projects, text/code/PDF/DOCX extraction through the same policy engine, editable Memory list and checkpoint/resume UX.
+4. **PR 4: MCP Bridge, Activity Ledger & One-Page Report:** six locked MCP stdio tools, hash-chain verifier UI and truthful, time-bounded report.
 
 ### Seven mandatory v0.1 release gates
 
@@ -36,7 +36,7 @@ Build in this order:
 6. **Verified continuity:** second model restores exact structured packet; stale lease returns 409.
 7. **Honest hash-chained ledger:** every routed operation is recorded without raw blocked secrets; tampering is detected.
 
-## Wave 2 — Team and governance expansion
+## Wave 2: Team and governance expansion
 
 Only when paid customers request and fund it:
 - Tauri v2 native desktop packaging.
@@ -46,7 +46,7 @@ Only when paid customers request and fund it:
 - External WORM hash-chain anchoring.
 - Live shareable Trust Centre links.
 
-## Wave 3 — Ecosystem (deferred)
+## Wave 3: Ecosystem (deferred)
 
 Only after core retention is proven:
 - Signed Skills distribution aligned with MCP Skills.

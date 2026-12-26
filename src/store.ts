@@ -3,7 +3,27 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { defaultPolicy, type JitTier } from "./policy.js";
+import {
+  defaultPolicy,
+  enforcePolicyInvariants,
+  type DataCategory,
+  type DestinationType,
+  type JitTier,
+  type PolicyAction,
+  type PolicyMatrix
+} from "./policy.js";
+
+export type ScopeRow = {
+  id: string;
+  label: string;
+  name: string;
+  description: string | null;
+  instructions: string;
+  created_at: string;
+  memory_count: number;
+  task_count: number;
+  event_count: number;
+};
 
 export type MemoryRow = {
   id: string;
@@ -17,6 +37,52 @@ export type MemoryRow = {
   updated_at: string;
 };
 
+export type ProjectFileRow = {
+  id: string;
+  scope_id: string;
+  name: string;
+  mime_type: string;
+  size_bytes: number;
+  content: string;
+  content_hash: string;
+  status: "active" | "quarantined";
+  created_at: string;
+};
+
+export type TaskSummary = {
+  task_id: string;
+  scope_id: string;
+  latest_version: number;
+  goal: string;
+  last_completed: string;
+  open_steps: string[];
+  artifacts: string[];
+  locked_decisions: string[];
+  verification: string;
+  updated_at: string;
+  lease: {
+    active_client: string;
+    locked_version: number;
+    lease_expires_at: string;
+    active: boolean;
+  } | null;
+};
+
+export type RememberedRule = {
+  destination_id: string;
+  destination_type: DestinationType;
+  category: DataCategory;
+  action: PolicyAction;
+  created_at: string;
+};
+
+export type ScopePolicies = {
+  local: PolicyMatrix;
+  cloud: PolicyMatrix;
+  cloud_approved: Record<string, string>;
+  remembered: RememberedRule[];
+};
+
 export type Packet = {
   task_id: string;
   scope_id: string;
@@ -27,6 +93,17 @@ export type Packet = {
   open_steps: string[];
   artifacts: string[];
   verification: string;
+  created_at: string;
+  packet_hash?: string;
+};
+
+export type ChatMessageRow = {
+  id: string;
+  scope_id: string;
+  role: "user" | "assistant" | "system";
+  destination_id: string;
+  jit_tier: string;
+  content: string;
   created_at: string;
 };
 
@@ -49,6 +126,11 @@ export type AuditVerification = {
   reason?: string;
 };
 
+export type StoreOptions = {
+  /** When true, existing scopes persisted in SQLite are also loaded and allowed. */
+  loadPersistedScopes?: boolean;
+};
+
 export class ConflictError extends Error {
   readonly statusCode = 409;
   constructor(message: string) {
@@ -59,6 +141,10 @@ export class ConflictError extends Error {
 
 export function resolveDefaultDbPath(): string {
   return join(homedir(), ".opentuck", "opentuck.db");
+}
+
+export function resolveLegacyDbPath(): string {
+  return join(homedir(), ".openvouch", "vouch.db");
 }
 
 export function expandDbPath(rawPath?: string): string {
@@ -107,7 +193,7 @@ export class Store {
   private db: Database.Database;
   private scopes: string[];
 
-  constructor(path: string, scopes: string[]) {
+  constructor(path: string, scopes: string[], options: StoreOptions = {}) {
     const absolute = expandDbPath(path);
     mkdirSync(dirname(absolute), { recursive: true });
     this.db = new Database(absolute);
@@ -117,6 +203,16 @@ export class Store {
     this.scopes = [...new Set(scopes.map(s => s.trim()).filter(Boolean))];
     this.migrate();
     this.seedScopes();
+    if (options.loadPersistedScopes) {
+      const persisted = this.db
+        .prepare("SELECT id FROM scopes ORDER BY created_at ASC")
+        .all() as Array<{ id: string }>;
+      for (const row of persisted) {
+        if (!this.scopes.includes(row.id)) {
+          this.scopes.push(row.id);
+        }
+      }
+    }
   }
 
   private migrate() {
@@ -126,6 +222,7 @@ export class Store {
         slug TEXT UNIQUE NOT NULL,
         name TEXT NOT NULL,
         description TEXT,
+        instructions TEXT NOT NULL DEFAULT '',
         policies_json TEXT NOT NULL,
         cloud_approved_json TEXT NOT NULL DEFAULT '{}',
         created_at TEXT NOT NULL
@@ -150,6 +247,19 @@ export class Store {
         scope_id UNINDEXED,
         memory_id UNINDEXED
       );
+
+      CREATE TABLE IF NOT EXISTS project_files (
+        id TEXT PRIMARY KEY,
+        scope_id TEXT NOT NULL REFERENCES scopes(id) ON DELETE CASCADE,
+        name TEXT NOT NULL,
+        mime_type TEXT NOT NULL,
+        size_bytes INTEGER NOT NULL,
+        content_clean TEXT NOT NULL,
+        content_hash TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('active','quarantined')),
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS project_files_scope_idx ON project_files(scope_id, created_at);
 
       CREATE TABLE IF NOT EXISTS handoff_packets (
         id TEXT PRIMARY KEY,
@@ -184,6 +294,28 @@ export class Store {
         PRIMARY KEY (scope_id, task_id)
       );
 
+      CREATE TABLE IF NOT EXISTS provider_configs (
+        provider_id TEXT PRIMARY KEY,
+        label TEXT NOT NULL,
+        base_url TEXT NOT NULL,
+        model TEXT NOT NULL,
+        enabled INTEGER NOT NULL DEFAULT 0,
+        api_key_enc TEXT,
+        key_hint TEXT,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS messages (
+        id TEXT PRIMARY KEY,
+        scope_id TEXT NOT NULL REFERENCES scopes(id) ON DELETE CASCADE,
+        role TEXT NOT NULL CHECK (role IN ('user','assistant','system')),
+        destination_id TEXT NOT NULL,
+        jit_tier TEXT NOT NULL,
+        content_clean TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS messages_scope_idx ON messages(scope_id, created_at);
+
       CREATE TABLE IF NOT EXISTS audit_events (
         seq INTEGER PRIMARY KEY,
         ts TEXT NOT NULL,
@@ -208,16 +340,23 @@ export class Store {
         SELECT RAISE(ABORT, 'audit_events are append-only');
       END;
     `);
+
+    // Safe additive migration for existing v0.1 databases missing scopes.instructions
+    const cols = this.db.prepare("PRAGMA table_info(scopes)").all() as Array<{ name: string }>;
+    if (!cols.some(c => c.name === "instructions")) {
+      this.db.exec("ALTER TABLE scopes ADD COLUMN instructions TEXT NOT NULL DEFAULT ''");
+    }
   }
 
   private seedScopes() {
     const insertScope = this.db.prepare(`
-      INSERT OR IGNORE INTO scopes (id, slug, name, description, policies_json, cloud_approved_json, created_at)
-      VALUES (?, ?, ?, NULL, ?, '{}', ?)
+      INSERT OR IGNORE INTO scopes (id, slug, name, description, instructions, policies_json, cloud_approved_json, created_at)
+      VALUES (?, ?, ?, NULL, '', ?, '{}', ?)
     `);
     const policiesJson = JSON.stringify({
       local: defaultPolicy("local"),
-      cloud: defaultPolicy("cloud")
+      cloud: defaultPolicy("cloud"),
+      remembered: []
     });
     for (const scope of this.scopes) {
       const info = insertScope.run(scope, scope, scope, policiesJson, new Date().toISOString());
@@ -227,8 +366,106 @@ export class Store {
     }
   }
 
-  listScopes() {
-    return this.scopes.map(id => ({ id, label: id }));
+  listScopes(): ScopeRow[] {
+    if (!this.scopes.length) return [];
+    const placeholders = this.scopes.map(() => "?").join(",");
+    const rows = this.db
+      .prepare(
+        `SELECT s.id, s.name, s.description, s.instructions, s.created_at,
+                (SELECT COUNT(*) FROM memories m WHERE m.scope_id = s.id AND m.status = 'active') AS memory_count,
+                (SELECT COUNT(DISTINCT h.task_id) FROM handoff_packets h WHERE h.scope_id = s.id) AS task_count,
+                (SELECT COUNT(*) FROM audit_events a WHERE a.scope_slug = s.id) AS event_count
+         FROM scopes s
+         WHERE s.id IN (${placeholders})
+         ORDER BY s.created_at ASC`
+      )
+      .all(...this.scopes) as Array<{
+      id: string;
+      name: string;
+      description: string | null;
+      instructions: string;
+      created_at: string;
+      memory_count: number;
+      task_count: number;
+      event_count: number;
+    }>;
+    return rows.map(r => ({
+      id: r.id,
+      label: r.name || r.id,
+      name: r.name || r.id,
+      description: r.description,
+      instructions: r.instructions ?? "",
+      created_at: r.created_at,
+      memory_count: Number(r.memory_count ?? 0),
+      task_count: Number(r.task_count ?? 0),
+      event_count: Number(r.event_count ?? 0)
+    }));
+  }
+
+  createScope(input: { id: string; name?: string; description?: string; instructions?: string }): ScopeRow {
+    const slug = input.id.trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(slug)) {
+      throw new Error("Project ID must be 1-64 lowercase letters, numbers, or hyphens.");
+    }
+    const existing = this.db.prepare("SELECT id FROM scopes WHERE id = ?").get(slug) as { id: string } | undefined;
+    if (existing) {
+      throw new ConflictError(`Project "${slug}" already exists.`);
+    }
+    const name = (input.name ?? slug).trim().slice(0, 100) || slug;
+    const description = input.description?.trim().slice(0, 500) || null;
+    const instructions = input.instructions?.trim().slice(0, 10_000) ?? "";
+    const now = new Date().toISOString();
+    const policiesJson = JSON.stringify({
+      local: defaultPolicy("local"),
+      cloud: defaultPolicy("cloud"),
+      remembered: []
+    });
+    const tx = this.db.transaction(() => {
+      this.db
+        .prepare(
+          `INSERT INTO scopes (id, slug, name, description, instructions, policies_json, cloud_approved_json, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, '{}', ?)`
+        )
+        .run(slug, slug, name, description, instructions, policiesJson, now);
+      if (!this.scopes.includes(slug)) this.scopes.push(slug);
+      this.recordAuditEvent(slug, "local", "tier_1_ambient", "scope_created", {
+        scope_id: slug,
+        name,
+        decision: "allow"
+      });
+    });
+    tx();
+    return {
+      id: slug,
+      label: name,
+      name,
+      description,
+      instructions,
+      created_at: now,
+      memory_count: 0,
+      task_count: 0,
+      event_count: 1
+    };
+  }
+
+  updateScope(scope: string, input: { name?: string; description?: string; instructions?: string }): ScopeRow {
+    this.assertScope(scope);
+    const current = this.db
+      .prepare("SELECT name, description, instructions FROM scopes WHERE id = ?")
+      .get(scope) as { name: string; description: string | null; instructions: string };
+    const name = input.name !== undefined ? input.name.trim().slice(0, 100) || current.name : current.name;
+    const description =
+      input.description !== undefined ? input.description.trim().slice(0, 500) || null : current.description;
+    const instructions =
+      input.instructions !== undefined ? input.instructions.trim().slice(0, 10_000) : current.instructions;
+    this.db
+      .prepare("UPDATE scopes SET name = ?, description = ?, instructions = ? WHERE id = ?")
+      .run(name, description, instructions, scope);
+    this.recordAuditEvent(scope, "local", "tier_1_ambient", "scope_updated", {
+      scope_id: scope,
+      decision: "allow"
+    });
+    return this.listScopes().find(s => s.id === scope)!;
   }
 
   hasScope(scope: string) {
@@ -403,6 +640,166 @@ export class Store {
     }));
   }
 
+  listMemories(
+    scope: string,
+    opts: { status?: "active" | "quarantined" | "all"; query?: string; limit?: number } = {}
+  ): MemoryRow[] {
+    this.assertScope(scope);
+    const status = opts.status ?? "active";
+    const bounded = Math.min(Math.max(opts.limit ?? 50, 1), 200);
+    const ftsQuery = opts.query ? buildFtsQuery(opts.query) : null;
+
+    let rows: Array<{
+      id: string;
+      scope_id: string;
+      title: string;
+      content_clean: string;
+      content_hash: string;
+      source_client: string;
+      status: "active" | "quarantined" | "purged";
+      created_at: string;
+      updated_at: string;
+    }>;
+
+    if (ftsQuery && status === "active") {
+      rows = this.db
+        .prepare(
+          `SELECT m.id, m.scope_id, m.title, m.content_clean, m.content_hash, m.source_client, m.status, m.created_at, m.updated_at
+           FROM memories_fts f
+           JOIN memories m ON m.id = f.memory_id
+           WHERE memories_fts MATCH ? AND f.scope_id = ? AND m.scope_id = ? AND m.status = 'active'
+           ORDER BY bm25(memories_fts), m.updated_at DESC
+           LIMIT ?`
+        )
+        .all(ftsQuery, scope, scope, bounded) as typeof rows;
+    } else if (status === "all") {
+      rows = this.db
+        .prepare(
+          `SELECT id, scope_id, title, content_clean, content_hash, source_client, status, created_at, updated_at
+           FROM memories
+           WHERE scope_id = ? AND status IN ('active', 'quarantined')
+           ORDER BY updated_at DESC
+           LIMIT ?`
+        )
+        .all(scope, bounded) as typeof rows;
+    } else {
+      rows = this.db
+        .prepare(
+          `SELECT id, scope_id, title, content_clean, content_hash, source_client, status, created_at, updated_at
+           FROM memories
+           WHERE scope_id = ? AND status = ?
+           ORDER BY updated_at DESC
+           LIMIT ?`
+        )
+        .all(scope, status, bounded) as typeof rows;
+    }
+
+    return rows.map(row => ({
+      id: row.id,
+      scope_id: row.scope_id,
+      title: row.title,
+      content: row.content_clean,
+      content_hash: row.content_hash,
+      source: row.source_client,
+      status: row.status,
+      created_at: row.created_at,
+      updated_at: row.updated_at
+    }));
+  }
+
+  saveQuarantined(scope: string, title: string, content: string, source: string, reason: string) {
+    this.assertScope(scope);
+    const tx = this.db.transaction(() => {
+      const now = new Date().toISOString();
+      const id = randomUUID();
+      const contentHash = sha256(content);
+      this.db
+        .prepare(
+          `INSERT INTO memories (id, scope_id, title, content_clean, content_hash, source_client, status, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, 'quarantined', ?, ?)`
+        )
+        .run(id, scope, title, content, contentHash, source, now, now);
+      this.recordAuditEvent(scope, source, "tier_3_focused_gate", "memory_quarantined", {
+        memory_id: id,
+        source,
+        content_hash: contentHash,
+        reason,
+        decision: "quarantined"
+      });
+      return { id, scope_id: scope, title, source, content_hash: contentHash, status: "quarantined" as const, created_at: now };
+    });
+    return tx();
+  }
+
+  updateMemory(scope: string, memoryId: string, input: { title: string; content: string }): MemoryRow | null {
+    this.assertScope(scope);
+    const tx = this.db.transaction(() => {
+      const existing = this.db
+        .prepare(
+          "SELECT id, scope_id, title, content_clean, source_client, status, created_at FROM memories WHERE id = ? AND scope_id = ?"
+        )
+        .get(memoryId, scope) as
+        | { id: string; scope_id: string; title: string; content_clean: string; source_client: string; status: "active" | "quarantined" | "purged"; created_at: string }
+        | undefined;
+      if (!existing) return null;
+      const now = new Date().toISOString();
+      const contentHash = sha256(input.content);
+      this.db
+        .prepare("UPDATE memories SET title = ?, content_clean = ?, content_hash = ?, updated_at = ? WHERE id = ? AND scope_id = ?")
+        .run(input.title, input.content, contentHash, now, memoryId, scope);
+      this.db.prepare("DELETE FROM memories_fts WHERE memory_id = ? AND scope_id = ?").run(memoryId, scope);
+      if (existing.status === "active") {
+        this.db
+          .prepare("INSERT INTO memories_fts (title, content_clean, scope_id, memory_id) VALUES (?, ?, ?, ?)")
+          .run(input.title, input.content, scope, memoryId);
+      }
+      this.recordAuditEvent(scope, "ui", "tier_2_auto_handled", "memory_update", {
+        memory_id: memoryId,
+        content_hash: contentHash,
+        decision: "allow"
+      });
+      return {
+        id: existing.id,
+        scope_id: existing.scope_id,
+        title: input.title,
+        content: input.content,
+        content_hash: contentHash,
+        source: existing.source_client,
+        status: existing.status,
+        created_at: existing.created_at,
+        updated_at: now
+      };
+    });
+    return tx();
+  }
+
+  setMemoryStatus(scope: string, memoryId: string, status: "active" | "quarantined"): boolean {
+    this.assertScope(scope);
+    const tx = this.db.transaction(() => {
+      const existing = this.db
+        .prepare("SELECT id, title, content_clean FROM memories WHERE id = ? AND scope_id = ?")
+        .get(memoryId, scope) as { id: string; title: string; content_clean: string } | undefined;
+      if (!existing) return false;
+      const now = new Date().toISOString();
+      this.db
+        .prepare("UPDATE memories SET status = ?, updated_at = ? WHERE id = ? AND scope_id = ?")
+        .run(status, now, memoryId, scope);
+      this.db.prepare("DELETE FROM memories_fts WHERE memory_id = ? AND scope_id = ?").run(memoryId, scope);
+      if (status === "active") {
+        this.db
+          .prepare("INSERT INTO memories_fts (title, content_clean, scope_id, memory_id) VALUES (?, ?, ?, ?)")
+          .run(existing.title, existing.content_clean, scope, memoryId);
+      }
+      this.recordAuditEvent(scope, "ui", "tier_3_focused_gate", "memory_status_changed", {
+        memory_id: memoryId,
+        status,
+        decision: status === "active" ? "approved" : "quarantined"
+      });
+      return true;
+    });
+    return tx();
+  }
+
   /**
    * Dashboard-only destructive deletion helper. Never expose this as an MCP tool.
    */
@@ -422,6 +819,90 @@ export class Store {
       return true;
     });
     return tx();
+  }
+
+  saveProjectFile(
+    scope: string,
+    input: { name: string; mime_type?: string; content: string; status?: "active" | "quarantined" }
+  ): ProjectFileRow {
+    this.assertScope(scope);
+    const now = new Date().toISOString();
+    const id = randomUUID();
+    const name = input.name.trim().slice(0, 200) || "attachment.txt";
+    const mime = input.mime_type?.trim().slice(0, 120) || "text/plain";
+    const sizeBytes = Buffer.byteLength(input.content, "utf8");
+    const contentHash = sha256(input.content);
+    const status = input.status ?? "active";
+    this.db
+      .prepare(
+        `INSERT INTO project_files (id, scope_id, name, mime_type, size_bytes, content_clean, content_hash, status, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(id, scope, name, mime, sizeBytes, input.content, contentHash, status, now);
+    this.recordAuditEvent(scope, "ui", status === "quarantined" ? "tier_3_focused_gate" : "tier_1_ambient", "file_saved", {
+      file_id: id,
+      name,
+      size_bytes: sizeBytes,
+      content_hash: contentHash,
+      decision: status === "quarantined" ? "quarantined" : "allow"
+    });
+    return {
+      id,
+      scope_id: scope,
+      name,
+      mime_type: mime,
+      size_bytes: sizeBytes,
+      content: input.content,
+      content_hash: contentHash,
+      status,
+      created_at: now
+    };
+  }
+
+  listProjectFiles(scope: string): ProjectFileRow[] {
+    this.assertScope(scope);
+    const rows = this.db
+      .prepare(
+        `SELECT id, scope_id, name, mime_type, size_bytes, content_clean, content_hash, status, created_at
+         FROM project_files
+         WHERE scope_id = ?
+         ORDER BY created_at DESC`
+      )
+      .all(scope) as Array<{
+      id: string;
+      scope_id: string;
+      name: string;
+      mime_type: string;
+      size_bytes: number;
+      content_clean: string;
+      content_hash: string;
+      status: "active" | "quarantined";
+      created_at: string;
+    }>;
+    return rows.map(r => ({
+      id: r.id,
+      scope_id: r.scope_id,
+      name: r.name,
+      mime_type: r.mime_type,
+      size_bytes: r.size_bytes,
+      content: r.content_clean,
+      content_hash: r.content_hash,
+      status: r.status,
+      created_at: r.created_at
+    }));
+  }
+
+  purgeProjectFile(scope: string, fileId: string): boolean {
+    this.assertScope(scope);
+    const info = this.db.prepare("DELETE FROM project_files WHERE id = ? AND scope_id = ?").run(fileId, scope);
+    if (info.changes > 0) {
+      this.recordAuditEvent(scope, "ui", "tier_3_focused_gate", "file_purge", {
+        file_id: fileId,
+        decision: "purged_by_user"
+      });
+      return true;
+    }
+    return false;
   }
 
   checkpoint(
@@ -465,7 +946,9 @@ export class Store {
       }
 
       const next = current + 1;
-      const packet: Packet = { ...input, version: next, created_at: nowIso };
+      const packetBase: Omit<Packet, "packet_hash"> = { ...input, version: next, created_at: nowIso };
+      const packetHash = sha256(JSON.stringify(packetBase));
+      const packet: Packet = { ...packetBase, packet_hash: packetHash };
       const expiresAt = new Date(now.getTime() + leaseDurationMs).toISOString();
 
       this.db
@@ -490,6 +973,7 @@ export class Store {
         task_id: input.task_id,
         version: next,
         active_client: ownerId,
+        packet_hash: packetHash,
         decision: "allow"
       });
       return packet;
@@ -504,6 +988,79 @@ export class Store {
       .get(scope, taskId) as
       | { scope_id: string; task_id: string; locked_version: number; active_client: string; lease_expires_at: string }
       | undefined;
+  }
+
+  releaseLease(scope: string, taskId: string): boolean {
+    this.assertScope(scope);
+    const info = this.db.prepare("DELETE FROM task_leases WHERE scope_id = ? AND task_id = ?").run(scope, taskId);
+    if (info.changes > 0) {
+      this.recordAuditEvent(scope, "ui", "tier_1_ambient", "lease_released", {
+        task_id: taskId,
+        decision: "allow"
+      });
+      return true;
+    }
+    return false;
+  }
+
+  listTasks(scope: string): TaskSummary[] {
+    this.assertScope(scope);
+    const rows = this.db
+      .prepare(
+        `SELECT h.task_id, h.packet_json, h.version, h.created_at
+         FROM handoff_packets h
+         INNER JOIN (
+           SELECT task_id, MAX(version) AS max_version
+           FROM handoff_packets
+           WHERE scope_id = ?
+           GROUP BY task_id
+         ) latest ON h.task_id = latest.task_id AND h.version = latest.max_version
+         WHERE h.scope_id = ?
+         ORDER BY h.created_at DESC`
+      )
+      .all(scope, scope) as Array<{ task_id: string; packet_json: string; version: number; created_at: string }>;
+
+    const now = Date.now();
+    return rows.map(row => {
+      const packet = JSON.parse(row.packet_json) as Packet;
+      const lease = this.getLease(scope, row.task_id);
+      return {
+        task_id: row.task_id,
+        scope_id: scope,
+        latest_version: row.version,
+        goal: packet.goal,
+        last_completed: packet.last_completed,
+        open_steps: packet.open_steps,
+        artifacts: packet.artifacts,
+        locked_decisions: packet.locked_decisions,
+        verification: packet.verification,
+        updated_at: row.created_at,
+        lease: lease
+          ? {
+              active_client: lease.active_client,
+              locked_version: lease.locked_version,
+              lease_expires_at: lease.lease_expires_at,
+              active: new Date(lease.lease_expires_at).getTime() > now
+            }
+          : null
+      };
+    });
+  }
+
+  listPacketVersions(scope: string, taskId: string): Packet[] {
+    this.assertScope(scope);
+    const rows = this.db
+      .prepare(
+        `SELECT packet_json FROM handoff_packets
+         WHERE scope_id = ? AND task_id = ?
+         ORDER BY version DESC`
+      )
+      .all(scope, taskId) as Array<{ packet_json: string }>;
+    return rows.map(r => {
+      const parsed = JSON.parse(r.packet_json) as Packet;
+      if (parsed.packet_hash) return parsed;
+      return { ...parsed, packet_hash: sha256(JSON.stringify(parsed)) };
+    });
   }
 
   resume(scope: string, taskId: string): Packet | null {
@@ -521,38 +1078,201 @@ export class Store {
       decision: row ? "allow" : "not_found"
     });
     if (!row) return null;
-    return JSON.parse(row.packet_json) as Packet;
+    const parsed = JSON.parse(row.packet_json) as Packet;
+    if (parsed.packet_hash) return parsed;
+    return { ...parsed, packet_hash: sha256(JSON.stringify(parsed)) };
+  }
+
+  getPolicies(scope: string): ScopePolicies {
+    this.assertScope(scope);
+    const row = this.db
+      .prepare("SELECT policies_json, cloud_approved_json FROM scopes WHERE id = ?")
+      .get(scope) as { policies_json: string; cloud_approved_json: string };
+    const parsed = JSON.parse(row.policies_json || "{}") as {
+      local?: PolicyMatrix;
+      cloud?: PolicyMatrix;
+      remembered?: RememberedRule[];
+    };
+    const cloudApproved = JSON.parse(row.cloud_approved_json || "{}") as Record<string, string>;
+    return {
+      local: enforcePolicyInvariants("local", parsed.local ?? {}),
+      cloud: enforcePolicyInvariants("cloud", parsed.cloud ?? {}),
+      cloud_approved: cloudApproved,
+      remembered: Array.isArray(parsed.remembered) ? parsed.remembered : []
+    };
+  }
+
+  setPolicyRule(scope: string, destinationType: DestinationType, category: DataCategory, action: PolicyAction): ScopePolicies {
+    this.assertScope(scope);
+    if (destinationType === "cloud" && category === "api_keys_secrets" && action !== "BLOCK") {
+      throw new Error("Hard invariant: API keys & secrets sent to cloud destinations must remain BLOCK.");
+    }
+    const current = this.getPolicies(scope);
+    const updated = {
+      ...current,
+      [destinationType]: enforcePolicyInvariants(destinationType, {
+        ...current[destinationType],
+        [category]: action
+      })
+    };
+    this.db
+      .prepare("UPDATE scopes SET policies_json = ? WHERE id = ?")
+      .run(
+        JSON.stringify({ local: updated.local, cloud: updated.cloud, remembered: updated.remembered }),
+        scope
+      );
+    this.recordAuditEvent(scope, destinationType, "tier_3_focused_gate", "policy_updated", {
+      destination_type: destinationType,
+      category,
+      action,
+      decision: "allow"
+    });
+    return updated;
+  }
+
+  rememberChoice(
+    scope: string,
+    destinationId: string,
+    destinationType: DestinationType,
+    category: DataCategory,
+    action: PolicyAction
+  ): ScopePolicies {
+    this.assertScope(scope);
+    if (destinationType === "cloud" && category === "api_keys_secrets") {
+      throw new Error("Hard invariant: API keys & secrets cannot be exempted by a remembered rule.");
+    }
+    const current = this.getPolicies(scope);
+    const filtered = current.remembered.filter(
+      r => !(r.destination_id === destinationId && r.category === category)
+    );
+    const nextRule: RememberedRule = {
+      destination_id: destinationId,
+      destination_type: destinationType,
+      category,
+      action,
+      created_at: new Date().toISOString()
+    };
+    const remembered = [...filtered, nextRule];
+    this.db
+      .prepare("UPDATE scopes SET policies_json = ? WHERE id = ?")
+      .run(JSON.stringify({ local: current.local, cloud: current.cloud, remembered }), scope);
+    this.recordAuditEvent(scope, destinationId, "tier_3_focused_gate", "policy_remembered", {
+      destination_id: destinationId,
+      category,
+      action,
+      decision: "allow"
+    });
+    return { ...current, remembered };
+  }
+
+  revokeRememberedChoice(scope: string, destinationId: string, category: DataCategory): ScopePolicies {
+    this.assertScope(scope);
+    const current = this.getPolicies(scope);
+    const remembered = current.remembered.filter(
+      r => !(r.destination_id === destinationId && r.category === category)
+    );
+    this.db
+      .prepare("UPDATE scopes SET policies_json = ? WHERE id = ?")
+      .run(JSON.stringify({ local: current.local, cloud: current.cloud, remembered }), scope);
+    this.recordAuditEvent(scope, destinationId, "tier_2_auto_handled", "policy_revoked", {
+      destination_id: destinationId,
+      category,
+      decision: "allow"
+    });
+    return { ...current, remembered };
+  }
+
+  isFirstCloudUse(scope: string, destinationId: string): boolean {
+    const policies = this.getPolicies(scope);
+    return !policies.cloud_approved[destinationId];
+  }
+
+  approveCloudDestination(scope: string, destinationId: string): void {
+    this.assertScope(scope);
+    const policies = this.getPolicies(scope);
+    const cloudApproved = { ...policies.cloud_approved, [destinationId]: new Date().toISOString() };
+    this.db
+      .prepare("UPDATE scopes SET cloud_approved_json = ? WHERE id = ?")
+      .run(JSON.stringify(cloudApproved), scope);
+    this.recordAuditEvent(scope, destinationId, "tier_3_focused_gate", "cloud_destination_approved", {
+      destination_id: destinationId,
+      decision: "approved"
+    });
+  }
+
+  saveProviderConfig(row: {
+    provider_id: string;
+    label: string;
+    base_url: string;
+    model: string;
+    enabled: boolean;
+    api_key_enc?: string | null;
+    key_hint?: string | null;
+  }): void {
+    const now = new Date().toISOString();
+    const existing = this.db
+      .prepare("SELECT api_key_enc, key_hint FROM provider_configs WHERE provider_id = ?")
+      .get(row.provider_id) as { api_key_enc: string | null; key_hint: string | null } | undefined;
+    const apiKeyEnc = row.api_key_enc !== undefined ? row.api_key_enc : existing?.api_key_enc ?? null;
+    const keyHint = row.key_hint !== undefined ? row.key_hint : existing?.key_hint ?? null;
+    this.db
+      .prepare(
+        `INSERT INTO provider_configs (provider_id, label, base_url, model, enabled, api_key_enc, key_hint, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(provider_id) DO UPDATE SET
+           label = excluded.label,
+           base_url = excluded.base_url,
+           model = excluded.model,
+           enabled = excluded.enabled,
+           api_key_enc = excluded.api_key_enc,
+           key_hint = excluded.key_hint,
+           updated_at = excluded.updated_at`
+      )
+      .run(row.provider_id, row.label, row.base_url, row.model, row.enabled ? 1 : 0, apiKeyEnc, keyHint, now);
+  }
+
+  getProviderConfigs() {
+    return this.db
+      .prepare(
+        "SELECT provider_id, label, base_url, model, enabled, api_key_enc, key_hint, updated_at FROM provider_configs"
+      )
+      .all() as Array<{
+      provider_id: string;
+      label: string;
+      base_url: string;
+      model: string;
+      enabled: number;
+      api_key_enc: string | null;
+      key_hint: string | null;
+      updated_at: string;
+    }>;
+  }
+
+  deleteProviderKey(providerId: string): void {
+    this.db
+      .prepare("UPDATE provider_configs SET api_key_enc = NULL, key_hint = NULL, updated_at = ? WHERE provider_id = ?")
+      .run(new Date().toISOString(), providerId);
   }
 
   flagStatus(scope: string, taskId: string) {
     this.assertScope(scope);
-    const allScopeEvents = this.db
+    const rows = this.db
       .prepare(
         `SELECT seq, ts, action, jit_tier, details
          FROM audit_events
-         WHERE scope_slug = ?
+         WHERE scope_slug = ? AND json_extract(details, '$.task_id') = ?
          ORDER BY seq DESC
-         LIMIT 100`
+         LIMIT 20`
       )
-      .all(scope) as Array<{ seq: number; ts: string; action: string; jit_tier: string; details: string }>;
+      .all(scope, taskId) as Array<{ seq: number; ts: string; action: string; jit_tier: string; details: string }>;
 
-    const recent_events = allScopeEvents
-      .filter(row => {
-        try {
-          const parsed = JSON.parse(row.details) as { task_id?: string };
-          return parsed.task_id === taskId;
-        } catch {
-          return false;
-        }
-      })
-      .slice(0, 20)
-      .map(row => ({
-        seq: row.seq,
-        action: row.action,
-        jit_tier: row.jit_tier,
-        details: JSON.parse(row.details) as Record<string, unknown>,
-        created_at: row.ts
-      }));
+    const recent_events = rows.map(row => ({
+      seq: row.seq,
+      action: row.action,
+      jit_tier: row.jit_tier,
+      details: JSON.parse(row.details) as Record<string, unknown>,
+      created_at: row.ts
+    }));
 
     const chain = this.verifyAuditChain();
     return {
@@ -563,22 +1283,145 @@ export class Store {
     };
   }
 
-  exportEvidence(scope: string) {
+  appendMessage(
+    scope: string,
+    role: ChatMessageRow["role"],
+    destinationId: string,
+    jitTier: string,
+    content: string
+  ): ChatMessageRow {
     this.assertScope(scope);
+    const id = randomUUID();
+    const created_at = new Date().toISOString();
+    this.db
+      .prepare(
+        `INSERT INTO messages (id, scope_id, role, destination_id, jit_tier, content_clean, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(id, scope, role, destinationId, jitTier, content, created_at);
+    return { id, scope_id: scope, role, destination_id: destinationId, jit_tier: jitTier, content, created_at };
+  }
+
+  listMessages(scope: string, limit = 100): ChatMessageRow[] {
+    this.assertScope(scope);
+    const bounded = Math.min(Math.max(limit, 1), 200);
+    const rows = this.db
+      .prepare(
+        `SELECT id, scope_id, role, destination_id, jit_tier, content_clean, created_at
+         FROM messages
+         WHERE scope_id = ?
+         ORDER BY created_at DESC
+         LIMIT ?`
+      )
+      .all(scope, bounded) as Array<{
+      id: string;
+      scope_id: string;
+      role: ChatMessageRow["role"];
+      destination_id: string;
+      jit_tier: string;
+      content_clean: string;
+      created_at: string;
+    }>;
+    return rows
+      .reverse()
+      .map(r => ({
+        id: r.id,
+        scope_id: r.scope_id,
+        role: r.role,
+        destination_id: r.destination_id,
+        jit_tier: r.jit_tier,
+        content: r.content_clean,
+        created_at: r.created_at
+      }));
+  }
+
+  clearMessages(scope: string): number {
+    this.assertScope(scope);
+    const info = this.db.prepare("DELETE FROM messages WHERE scope_id = ?").run(scope);
+    this.recordAuditEvent(scope, "ui", "tier_3_focused_gate", "messages_cleared", {
+      cleared_count: info.changes,
+      decision: "purged_by_user"
+    });
+    return info.changes;
+  }
+
+  /**
+   * Dashboard-only destructive project purge. Never expose as an MCP tool.
+   * Refuses to remove the last remaining project scope.
+   */
+  purgeScope(scope: string): boolean {
+    this.assertScope(scope);
+    if (this.scopes.length <= 1) {
+      throw new Error("Cannot delete the last remaining project scope.");
+    }
+    const tx = this.db.transaction(() => {
+      this.db.prepare("DELETE FROM memories_fts WHERE scope_id = ?").run(scope);
+      const info = this.db.prepare("DELETE FROM scopes WHERE id = ?").run(scope);
+      if (info.changes > 0) {
+        this.scopes = this.scopes.filter(s => s !== scope);
+        this.recordAuditEvent(scope, "ui", "tier_3_focused_gate", "scope_purged", {
+          scope_id: scope,
+          decision: "purged_by_user"
+        });
+        return true;
+      }
+      return false;
+    });
+    return tx();
+  }
+
+  exportEvidence(scope: string, opts: { from?: string; to?: string; action?: string } = {}) {
+    this.assertScope(scope);
+    const clauses: string[] = ["scope_slug = ?"];
+    const params: unknown[] = [scope];
+    if (opts.from) {
+      clauses.push("ts >= ?");
+      params.push(opts.from);
+    }
+    if (opts.to) {
+      clauses.push("ts <= ?");
+      params.push(opts.to);
+    }
+    if (opts.action) {
+      clauses.push("action = ?");
+      params.push(opts.action);
+    }
     const events = this.db
       .prepare(
         `SELECT seq, ts, scope_slug, destination, jit_tier, action, details, prev_hash, row_hash
          FROM audit_events
-         WHERE scope_slug = ?
+         WHERE ${clauses.join(" AND ")}
          ORDER BY seq ASC`
       )
-      .all(scope) as AuditEventRow[];
+      .all(...params) as AuditEventRow[];
+
+    const counts_by_action: Record<string, number> = {};
+    const counts_by_decision: Record<string, number> = {};
+    for (const ev of events) {
+      counts_by_action[ev.action] = (counts_by_action[ev.action] ?? 0) + 1;
+      try {
+        const parsed = JSON.parse(ev.details) as { decision?: string };
+        const dec = parsed.decision ?? "unknown";
+        counts_by_decision[dec] = (counts_by_decision[dec] ?? 0) + 1;
+      } catch {
+        counts_by_decision.unknown = (counts_by_decision.unknown ?? 0) + 1;
+      }
+    }
+
+    const actionTotal = Object.values(counts_by_action).reduce((a, b) => a + b, 0);
+    const decisionTotal = Object.values(counts_by_decision).reduce((a, b) => a + b, 0);
     const chain = this.verifyAuditChain();
     return {
       scope_id: scope,
+      window: { from: opts.from ?? null, to: opts.to ?? null, action: opts.action ?? null },
       total_events: events.length,
+      counts_by_action,
+      counts_by_decision,
+      counts_reconciled: actionTotal === events.length && decisionTotal === events.length,
       chain_valid: chain.valid,
       chain_checked_total: chain.count,
+      boundary_note:
+        "Records only operations routed through Open Tuck and connected MCP tools. Direct activity outside Open Tuck is not covered.",
       events
     };
   }
