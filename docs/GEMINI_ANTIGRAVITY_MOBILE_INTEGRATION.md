@@ -9,7 +9,7 @@ Use two distinct paths:
 1. **Google Antigravity (desktop/IDE/CLI):** connect Open Tuck directly as a local stdio MCP server. This is the supported v0.1 path. Antigravity can call the six existing `vouch_*` tools against the same local SQLite workspace.
 2. **Gemini consumer mobile app:** do not treat it as an MCP client for the local v0.1 server. Google's published Connected Apps requirements currently require the user to be in the United States, use a personal Google Account, and have Gemini Apps Activity/History enabled. Custom apps are added through Gemini web settings and then become available in the mobile app. These published requirements do not currently make this a viable integration path for a user in India.
 
-A Gemini API key is a separate integration: it enables API calls from an application that you build, but it does not connect the consumer Gemini mobile app to Open Tuck or make the app use your API key.
+A Gemini API key is a separate integration: it enables API calls from an application that you build, but it does not connect the consumer Gemini mobile app to Open Tuck or make the app use your API key. ChatGPT has a separate constraint too: OpenAI's current help says custom MCP server connections are available on Business and Enterprise/Edu workspaces, are configured on web, and do not connect directly to ChatGPT mobile. The user's current ChatGPT Go mobile app therefore cannot be treated as a direct custom-MCP client.
 
 ## 1. Connect Antigravity to local Open Tuck
 
@@ -99,9 +99,9 @@ Until a supported remote connection is available, use Gemini mobile for independ
 
 For cross-model work that must remain inside the Open Tuck governance boundary, use Antigravity as the Gemini-side agent connected over local MCP, and use the existing user-directed checkpoint/resume process. The mobile app is not part of that governed workflow yet.
 
-## 3. Future mobile connection: separate, gated project
+## 3. Future cloud/mobile connection: separate, gated project
 
-A future Gemini consumer Connected App would require a remote MCP endpoint using the transport and registration/authentication flow accepted by Gemini Apps. This is not a small config change to v0.1.
+A future Gemini consumer Connected App would require a remote MCP endpoint using the transport and registration/authentication flow accepted by Gemini Apps. ChatGPT custom MCP also requires a remote HTTPS endpoint or supported Secure MCP Tunnel, and currently requires an eligible Business or Enterprise/Edu workspace for custom server connections. These are not small config changes to v0.1.
 
 Before building it, Open Tuck would need a separately reviewed remote mode with at least:
 
@@ -121,12 +121,13 @@ Keep this outside the locked local-first v0.1 contract. Do not add model routing
 - **Antigravity:** local MCP client and development agent; can call the existing six tools.
 - **Gemini mobile app:** independent consumer app; not connected to local Open Tuck in the current India-based setup.
 - **Gemini API:** optional future provider adapter for a separately built application workflow; not a bridge into the consumer mobile app.
-- **ChatGPT:** a separate MCP client integration; it must connect to the same Open Tuck workspace through a supported host connection, not through Gemini.
+- **ChatGPT:** a separate MCP client integration. The current Go mobile app cannot directly connect to a custom MCP server. OpenAI's current custom-server workflow is web-only and requires an eligible Business or Enterprise/Edu workspace; a remote HTTPS endpoint or supported Secure MCP Tunnel is required. This remains future work, not a v0.1 capability.
 
 The model/provider adapter and the coding-agent MCP adapter remain separate. The fact that Antigravity can call Open Tuck tools does not mean Open Tuck is invoking the Gemini API.
 
 ## Official references
 
+- [OpenAI: Connecting custom MCP servers in ChatGPT](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)
 - [Google Antigravity MCP documentation](https://antigravity.google/docs/mcp/)
 - [Google Antigravity MCP configuration](https://antigravity.google/docs/mcp/?tab=cli)
 - [Google Gemini Apps custom Connected Apps requirements and setup](https://support.google.com/gemini/answer/17209137)
