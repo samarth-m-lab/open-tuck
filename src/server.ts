@@ -33,6 +33,17 @@ import {
   updateProviderConfig
 } from "./providers/registry.js";
 import { extractLocalDocumentText } from "./extract.js";
+import {
+  buildCollabBriefMarkdown,
+  parseAgentResponseInput,
+  REPLY_TEMPLATE_MARKDOWN,
+  summarizeCollabEntries,
+  type CollabKind,
+  type CollabRelayMode,
+  type CollabRole,
+  type CollabStatus,
+  type CriterionStatus
+} from "./collab.js";
 import { ConflictError, resolveDefaultDbPath, Store } from "./store.js";
 import { renderWorkspaceHtml } from "./ui.js";
 
@@ -720,6 +731,312 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
         const packet = store.resume(scopeId, taskId);
         const lease = store.getLease(scopeId, taskId);
         sendJson(res, 200, { packet, lease });
+        return;
+      }
+
+      // Three-agent human-relayed collaboration record (local UI/REST only; MCP contract unchanged)
+      const buildCollabPayload = (scopeId: string, taskId: string) => {
+        const entries = store.listCollabEntries(scopeId, taskId);
+        const summary = summarizeCollabEntries(scopeId, taskId, entries);
+        const rawPacket = store.resume(scopeId, taskId);
+        const packetSafe = rawPacket && scanText(JSON.stringify(rawPacket)).allowed;
+        if (rawPacket && !packetSafe) {
+          store.recordAuditEvent(scopeId, "ui", "tier_3_focused_gate", "collab_recall_blocked", {
+            task_id: taskId,
+            source: "checkpoint",
+            decision: "blocked"
+          });
+        }
+        const packet = packetSafe ? rawPacket : null;
+        const query = summary.task_spec?.objective || packet?.goal || "";
+        const rawMemories = store.recall(scopeId, query, 6);
+        const contextMemories: Array<{ title: string; source: string; snippet: string }> = [];
+        let blockedMemoryCount = 0;
+        for (const m of rawMemories) {
+          if (!scanText(m.title + "\n" + m.content).allowed) {
+            blockedMemoryCount += 1;
+            continue;
+          }
+          contextMemories.push({
+            title: m.title,
+            source: m.source,
+            snippet: m.content.replace(/\s+/g, " ").trim().slice(0, 180)
+          });
+        }
+        if (blockedMemoryCount > 0) {
+          store.recordAuditEvent(scopeId, "ui", "tier_3_focused_gate", "collab_recall_blocked", {
+            task_id: taskId,
+            source: "memory",
+            blocked_count: blockedMemoryCount,
+            decision: "blocked"
+          });
+        }
+        const brief_markdown = buildCollabBriefMarkdown({
+          summary,
+          checkpoint: packet
+            ? {
+                version: packet.version,
+                goal: packet.goal,
+                last_completed: packet.last_completed,
+                open_steps: packet.open_steps,
+                artifacts: packet.artifacts,
+                verification: packet.verification,
+                packet_hash: packet.packet_hash,
+                created_at: packet.created_at
+              }
+            : null,
+          contextMemories
+        });
+        return {
+          summary,
+          checkpoint: packet,
+          context_memories: contextMemories,
+          reply_template: REPLY_TEMPLATE_MARKDOWN,
+          brief_markdown
+        };
+      };
+
+      if (method === "GET" && pathname === "/api/collab") {
+        const scopeId = parsed.searchParams.get("scope_id") ?? "";
+        const taskId = parsed.searchParams.get("task_id") ?? "";
+        if (!scopeId || !taskId) {
+          sendJson(res, 400, { error: "scope_id and task_id are required." });
+          return;
+        }
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
+        sendJson(res, 200, buildCollabPayload(scopeId, taskId));
+        return;
+      }
+
+      if (method === "GET" && pathname === "/api/collab/brief") {
+        const scopeId = parsed.searchParams.get("scope_id") ?? "";
+        const taskId = parsed.searchParams.get("task_id") ?? "";
+        const format = parsed.searchParams.get("format") ?? "md";
+        if (!scopeId || !taskId) {
+          sendJson(res, 400, { error: "scope_id and task_id are required." });
+          return;
+        }
+        assertScopeAccess(await resolvePrincipal(req), scopeId);
+        const data = buildCollabPayload(scopeId, taskId);
+        if (format === "json") {
+          sendJson(res, 200, data);
+        } else {
+          res.writeHead(200, {
+            "content-type": "text/markdown; charset=utf-8",
+            "x-content-type-options": "nosniff",
+            "cache-control": "no-store"
+          });
+          res.end(data.brief_markdown);
+        }
+        return;
+      }
+
+      if (method === "POST" && pathname === "/api/collab/entries") {
+        const body = await readJsonBody(req);
+        const scopeId = String(body.scope_id ?? "").trim();
+        const taskId = String(body.task_id ?? "").trim();
+        const kind = String(body.kind ?? "").trim() as CollabKind;
+        const validKinds: CollabKind[] = [
+          "task_spec",
+          "agent_response",
+          "disagreement",
+          "founder_decision",
+          "execution_evidence"
+        ];
+        if (!scopeId || !taskId || !validKinds.includes(kind)) {
+          sendJson(res, 400, {
+            error: "scope_id, task_id, and a valid kind are required."
+          });
+          return;
+        }
+        const principal = await resolvePrincipal(req);
+        assertScopeAccess(principal, scopeId);
+
+        // Scan task_id first so raw secrets in task_id never leak into DB or audit logs.
+        const taskIdScan = scanText(taskId);
+        if (!taskIdScan.allowed) {
+          store.recordAuditEvent(scopeId, "ui", "tier_3_focused_gate", "collab_blocked", {
+            task_id: "[blocked]",
+            kind,
+            decision: "blocked"
+          });
+          sendJson(res, 400, { error: taskIdScan.reason, blocked: true });
+          return;
+        }
+
+        const validRoles: CollabRole[] = ["antigravity", "chatgpt", "gemini", "founder"];
+        const requestedRole = String(body.role ?? "").trim().toLowerCase() as CollabRole;
+        // HTTP/UI callers must never forge mcp_tool provenance.
+        const validHttpRelays: CollabRelayMode[] = ["manual_relay", "local_ui", "builder_session"];
+        const rawRelayInput = body.relay_mode !== undefined ? String(body.relay_mode).trim() : "";
+        if (rawRelayInput && !validHttpRelays.includes(rawRelayInput as CollabRelayMode)) {
+          sendJson(res, 400, {
+            error: "Invalid relay_mode for HTTP submission. Use manual_relay, local_ui, or builder_session."
+          });
+          return;
+        }
+        const requestedRelay = rawRelayInput as CollabRelayMode;
+        const toList = (v: unknown): string[] =>
+          Array.isArray(v)
+            ? v.map(String).map(s => s.trim()).filter(Boolean)
+            : typeof v === "string"
+              ? v
+                  .split(/\r?\n|;/)
+                  .map(s => s.replace(/^[-*]\s*/, "").trim())
+                  .filter(Boolean)
+              : [];
+
+        let role: CollabRole = validRoles.includes(requestedRole) ? requestedRole : "founder";
+        let relayMode: CollabRelayMode = requestedRelay || "manual_relay";
+        let agentName = String(body.agent_name ?? "").trim();
+        let status: CollabStatus = "active";
+        let refId: string | null = body.ref_id ? String(body.ref_id).trim() || null : null;
+        let payload: Record<string, unknown> = {};
+        let rawTextForScan = "";
+
+        if (kind === "task_spec") {
+          const objective = String(body.objective ?? "").trim();
+          if (!objective) {
+            sendJson(res, 400, { error: "objective is required for task_spec." });
+            return;
+          }
+          role = "founder";
+          relayMode = "local_ui";
+          agentName = agentName || "Founder";
+          status = "active";
+          payload = {
+            objective,
+            context_notes: String(body.context_notes ?? "").trim(),
+            constraints: toList(body.constraints),
+            acceptance_criteria: toList(body.acceptance_criteria)
+          };
+        } else if (kind === "agent_response") {
+          const rawText = typeof body.raw_text === "string" ? body.raw_text : "";
+          rawTextForScan = rawText;
+          const parsedReply = rawText.trim()
+            ? parseAgentResponseInput(rawText)
+            : {
+                summary: String(body.summary ?? "").trim(),
+                proposal: String(body.proposal ?? "").trim(),
+                risks: toList(body.risks),
+                disagreements: toList(body.disagreements),
+                verification_notes: String(body.verification_notes ?? "").trim(),
+                artifacts: toList(body.artifacts)
+              };
+          if (!parsedReply.summary && !parsedReply.proposal) {
+            sendJson(res, 400, { error: "summary or proposal (or raw_text) is required." });
+            return;
+          }
+          if (role === "founder") role = "chatgpt";
+          // Never imply direct ChatGPT/Gemini integration when pasted via UI.
+          if (!requestedRelay) {
+            relayMode = role === "antigravity" ? "builder_session" : "manual_relay";
+          }
+          agentName =
+            agentName ||
+            (role === "chatgpt" ? "ChatGPT" : role === "gemini" ? "Gemini" : "Antigravity");
+          // Agent recommendations are NEVER automatically approved.
+          status = "proposed";
+          payload = parsedReply;
+        } else if (kind === "disagreement") {
+          const topic = String(body.topic ?? "").trim();
+          const positions = toList(body.positions);
+          if (!topic || positions.length === 0) {
+            sendJson(res, 400, { error: "topic and positions are required for disagreement." });
+            return;
+          }
+          if (!requestedRelay) relayMode = "manual_relay";
+          agentName = agentName || role;
+          status = "open";
+          payload = {
+            topic,
+            positions,
+            impact: String(body.impact ?? "").trim()
+          };
+        } else if (kind === "founder_decision") {
+          if (hasCustomResolver && (!principal || principal.kind !== "local")) {
+            sendJson(res, 403, { error: "Founder decisions are restricted to the local workspace owner." });
+            return;
+          }
+          const allowedDecisions = ["approved", "rejected", "deferred", "resolved_by_founder"];
+          const decision = String(body.decision ?? "").trim();
+          const summary = String(body.summary ?? "").trim();
+          const rationale = String(body.rationale ?? "").trim();
+          if (!allowedDecisions.includes(decision) || (!summary && !rationale)) {
+            sendJson(res, 400, {
+              error: "Valid decision and summary/rationale are required for founder_decision."
+            });
+            return;
+          }
+          role = "founder";
+          relayMode = "local_ui";
+          agentName = agentName || "Founder";
+          status = decision as CollabStatus;
+          payload = { decision, summary, rationale };
+        } else if (kind === "execution_evidence") {
+          const summary = String(body.summary ?? "").trim();
+          if (!summary) {
+            sendJson(res, 400, { error: "summary is required for execution_evidence." });
+            return;
+          }
+          role = validRoles.includes(requestedRole) ? requestedRole : "antigravity";
+          relayMode = requestedRelay || "builder_session";
+          agentName = agentName || "Antigravity";
+          status = "active";
+          const allowedCrit: CriterionStatus[] = ["pending", "met", "partial", "not_met"];
+          const criteriaStatus: Record<string, CriterionStatus> = {};
+          if (body.criteria_status && typeof body.criteria_status === "object") {
+            for (const [k, v] of Object.entries(body.criteria_status as Record<string, unknown>)) {
+              const s = String(v) as CriterionStatus;
+              if (allowedCrit.includes(s)) criteriaStatus[k] = s;
+            }
+          }
+          payload = {
+            summary,
+            artifacts: toList(body.artifacts),
+            tests_run: String(body.tests_run ?? "").trim(),
+            pr_or_commit: String(body.pr_or_commit ?? "").trim(),
+            criteria_status: criteriaStatus,
+            deviations: String(body.deviations ?? "").trim()
+          };
+        }
+
+        const serialized = JSON.stringify(payload);
+        const scanTarget = `${agentName}\n${rawTextForScan}\n${serialized}`;
+        const scan = scanText(scanTarget);
+        if (!scan.allowed) {
+          store.recordAuditEvent(scopeId, "ui", "tier_3_focused_gate", "collab_blocked", {
+            task_id: taskId,
+            kind,
+            decision: "blocked"
+          });
+          sendJson(res, 400, { error: scan.reason, blocked: true });
+          return;
+        }
+
+        if (kind === "agent_response" || kind === "disagreement") {
+          const injections = scanForPromptInjection(scanTarget);
+          if (injections.length > 0) {
+            status = "quarantined";
+          }
+        }
+
+        const entry = store.addCollabEntry({
+          scope_id: scopeId,
+          task_id: taskId,
+          kind,
+          role,
+          agent_name: agentName,
+          relay_mode: relayMode,
+          status,
+          ref_id: refId,
+          payload
+        });
+        sendJson(res, 201, {
+          entry,
+          quarantined: entry.status === "quarantined",
+          ...buildCollabPayload(scopeId, taskId)
+        });
         return;
       }
 
