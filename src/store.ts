@@ -339,6 +339,12 @@ export class Store {
       BEGIN
         SELECT RAISE(ABORT, 'audit_events are append-only');
       END;
+
+      CREATE TABLE IF NOT EXISTS app_state (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
     `);
 
     // Safe additive migration for existing v0.1 databases missing scopes.instructions
@@ -1424,6 +1430,188 @@ export class Store {
         "Records only operations routed through Open Tuck and connected MCP tools. Direct activity outside Open Tuck is not covered.",
       events
     };
+  }
+
+  getOnboardingState(): {
+    completed: boolean;
+    dismissed: boolean;
+    mode: "sandbox" | "local" | "cloud" | null;
+    step: "welcome" | "mode" | "project" | "task" | "done";
+    created_scope_id: string | null;
+    checklist: {
+      saved_memory: boolean;
+      recalled_memory: boolean;
+      checkpointed: boolean;
+      resumed: boolean;
+      viewed_ledger: boolean;
+      viewed_report: boolean;
+    };
+  } {
+    const fallback = {
+      completed: false,
+      dismissed: false,
+      mode: null as "sandbox" | "local" | "cloud" | null,
+      step: "welcome" as "welcome" | "mode" | "project" | "task" | "done",
+      created_scope_id: null as string | null,
+      checklist: {
+        saved_memory: false,
+        recalled_memory: false,
+        checkpointed: false,
+        resumed: false,
+        viewed_ledger: false,
+        viewed_report: false
+      }
+    };
+    const row = this.db
+      .prepare("SELECT value FROM app_state WHERE key = 'onboarding_state'")
+      .get() as { value: string } | undefined;
+    if (!row) return fallback;
+    try {
+      const parsed = JSON.parse(row.value) as Partial<typeof fallback>;
+      const validModes = new Set(["sandbox", "local", "cloud"]);
+      const validSteps = new Set(["welcome", "mode", "project", "task", "done"]);
+      return {
+        completed: Boolean(parsed.completed),
+        dismissed: Boolean(parsed.dismissed),
+        mode: parsed.mode && validModes.has(parsed.mode) ? parsed.mode : null,
+        step: parsed.step && validSteps.has(parsed.step) ? parsed.step : "welcome",
+        created_scope_id:
+          typeof parsed.created_scope_id === "string" && parsed.created_scope_id.trim()
+            ? parsed.created_scope_id.trim()
+            : null,
+        checklist: {
+          saved_memory: Boolean(parsed.checklist?.saved_memory),
+          recalled_memory: Boolean(parsed.checklist?.recalled_memory),
+          checkpointed: Boolean(parsed.checklist?.checkpointed),
+          resumed: Boolean(parsed.checklist?.resumed),
+          viewed_ledger: Boolean(parsed.checklist?.viewed_ledger),
+          viewed_report: Boolean(parsed.checklist?.viewed_report)
+        }
+      };
+    } catch {
+      return fallback;
+    }
+  }
+
+  updateOnboardingState(patch: {
+    completed?: boolean;
+    dismissed?: boolean;
+    mode?: "sandbox" | "local" | "cloud" | null;
+    step?: "welcome" | "mode" | "project" | "task" | "done";
+    created_scope_id?: string | null;
+    checklist?: Partial<{
+      saved_memory: boolean;
+      recalled_memory: boolean;
+      checkpointed: boolean;
+      resumed: boolean;
+      viewed_ledger: boolean;
+      viewed_report: boolean;
+    }>;
+  }) {
+    const current = this.getOnboardingState();
+    const validModes = new Set(["sandbox", "local", "cloud"]);
+    const validSteps = new Set(["welcome", "mode", "project", "task", "done"]);
+    const next = {
+      completed: typeof patch.completed === "boolean" ? patch.completed : current.completed,
+      dismissed: typeof patch.dismissed === "boolean" ? patch.dismissed : current.dismissed,
+      mode:
+        patch.mode === null
+          ? null
+          : patch.mode && validModes.has(patch.mode)
+            ? patch.mode
+            : current.mode,
+      step: patch.step && validSteps.has(patch.step) ? patch.step : current.step,
+      created_scope_id:
+        patch.created_scope_id === null
+          ? null
+          : typeof patch.created_scope_id === "string" && patch.created_scope_id.trim()
+            ? patch.created_scope_id.trim()
+            : current.created_scope_id,
+      checklist: {
+        saved_memory:
+          typeof patch.checklist?.saved_memory === "boolean"
+            ? patch.checklist.saved_memory
+            : current.checklist.saved_memory,
+        recalled_memory:
+          typeof patch.checklist?.recalled_memory === "boolean"
+            ? patch.checklist.recalled_memory
+            : current.checklist.recalled_memory,
+        checkpointed:
+          typeof patch.checklist?.checkpointed === "boolean"
+            ? patch.checklist.checkpointed
+            : current.checklist.checkpointed,
+        resumed:
+          typeof patch.checklist?.resumed === "boolean"
+            ? patch.checklist.resumed
+            : current.checklist.resumed,
+        viewed_ledger:
+          typeof patch.checklist?.viewed_ledger === "boolean"
+            ? patch.checklist.viewed_ledger
+            : current.checklist.viewed_ledger,
+        viewed_report:
+          typeof patch.checklist?.viewed_report === "boolean"
+            ? patch.checklist.viewed_report
+            : current.checklist.viewed_report
+      }
+    };
+    const now = new Date().toISOString();
+    this.db
+      .prepare(
+        `INSERT INTO app_state (key, value, updated_at)
+         VALUES ('onboarding_state', ?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
+      )
+      .run(JSON.stringify(next), now);
+    return next;
+  }
+
+  /** Safely remove only the explicit onboarding sample project ("sandbox-demo"), never user projects. */
+  resetOnboardingDemo(): { deleted_demo: boolean; onboarding: ReturnType<Store["getOnboardingState"]> } {
+    const demoId = "sandbox-demo";
+    let deletedDemo = false;
+    const allRows = this.db.prepare("SELECT id FROM scopes").all() as Array<{ id: string }>;
+    const hasDemo = allRows.some(r => r.id === demoId);
+    if (hasDemo && allRows.length > 1) {
+      const tx = this.db.transaction(() => {
+        this.db.prepare("DELETE FROM memories_fts WHERE scope_id = ?").run(demoId);
+        const info = this.db.prepare("DELETE FROM scopes WHERE id = ?").run(demoId);
+        if (info.changes > 0) {
+          this.scopes = this.scopes.filter(s => s !== demoId);
+          this.recordAuditEvent(demoId, "ui", "tier_3_focused_gate", "scope_purged", {
+            scope_id: demoId,
+            decision: "purged_by_user"
+          });
+          return true;
+        }
+        return false;
+      });
+      deletedDemo = tx();
+    } else if (hasDemo && allRows.length === 1) {
+      // Clear only demo rows while keeping the sole required scope valid.
+      this.db.prepare("DELETE FROM memories_fts WHERE scope_id = ?").run(demoId);
+      this.db.prepare("DELETE FROM memories WHERE scope_id = ?").run(demoId);
+      this.db.prepare("DELETE FROM project_files WHERE scope_id = ?").run(demoId);
+      this.db.prepare("DELETE FROM handoff_packets WHERE scope_id = ?").run(demoId);
+      this.db.prepare("DELETE FROM task_leases WHERE scope_id = ?").run(demoId);
+      this.db.prepare("DELETE FROM messages WHERE scope_id = ?").run(demoId);
+      deletedDemo = true;
+    }
+    const onboarding = this.updateOnboardingState({
+      completed: false,
+      dismissed: false,
+      step: "welcome",
+      mode: null,
+      created_scope_id: null,
+      checklist: {
+        saved_memory: false,
+        recalled_memory: false,
+        checkpointed: false,
+        resumed: false,
+        viewed_ledger: false,
+        viewed_report: false
+      }
+    });
+    return { deleted_demo: deletedDemo, onboarding };
   }
 
   private assertScope(scope: string) {
