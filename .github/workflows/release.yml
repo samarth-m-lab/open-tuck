@@ -1,0 +1,50 @@
+name: Release (npm)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run npm publish --dry-run instead of publishing live"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: "https://registry.npmjs.org"
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm test
+      - name: Verify package contents (dry-run)
+        run: npm pack --dry-run
+      - name: Publish dry-run or live
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          IS_DISPATCH: ${{ github.event_name == 'workflow_dispatch' }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "$IS_DISPATCH" = "true" ] && [ "$DRY_RUN" != "false" ]; then
+            echo "Running dry-run publish (no changes pushed to npm)."
+            npm publish --dry-run --access public
+            exit 0
+          fi
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "NPM_TOKEN secret is not configured. Running dry-run instead of failing."
+            npm publish --dry-run --access public
+            exit 1
+          fi
+          npm publish --provenance --access public

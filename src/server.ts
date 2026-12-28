@@ -33,6 +33,7 @@ import {
   updateProviderConfig
 } from "./providers/registry.js";
 import { fetchGitHubReadOnlySignals } from "./providers/github-readonly.js";
+import { fetchNotionReadOnlySignals } from "./providers/notion-readonly.js";
 import { extractLocalDocumentText } from "./extract.js";
 import { ConflictError, resolveDefaultDbPath, Store } from "./store.js";
 import { renderWorkspaceHtml } from "./ui.js";
@@ -757,7 +758,7 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
             commandPath: MCP_ENTRYPOINT
           }),
           secret_storage_note:
-            "Environment variables are preferred. Optional UI-entered keys are encrypted locally using AES-256-GCM; master key uses native OS keychain (macOS Keychain / Linux secret-tool) when available and OPENTUCK_KEYCHAIN != off, falling back to a 0600 .keystore file beside the SQLite database."
+            "Environment variables are preferred. Optional UI-entered keys are encrypted locally using AES-256-GCM; master key uses native OS keychain (macOS Keychain / Linux secret-tool / Windows DPAPI) when available and OPENTUCK_KEYCHAIN != off, falling back to a 0600 .keystore file beside the SQLite database."
         });
         return;
       }
@@ -853,8 +854,13 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
         const windowRaw = parsed.searchParams.get("window");
         const decisionWindowMinutes = windowRaw ? Number(windowRaw) : undefined;
         const repoParam = parsed.searchParams.get("github_repo")?.trim() || process.env.OPENTUCK_MASTER_TUCK_GITHUB_REPO?.trim();
-        const githubSignals = repoParam ? await fetchGitHubReadOnlySignals(repoParam) : null;
-        sendJson(res, 200, buildMasterTuckSummary(store, { decisionWindowMinutes, githubSignals }));
+        const includeNotion = parsed.searchParams.get("notion") === "1" || process.env.OPENTUCK_MASTER_TUCK_NOTION === "1";
+        const notionQuery = parsed.searchParams.get("notion_query")?.trim() || undefined;
+        const [githubSignals, notionSignals] = await Promise.all([
+          repoParam ? fetchGitHubReadOnlySignals(repoParam) : Promise.resolve(null),
+          includeNotion ? fetchNotionReadOnlySignals({ query: notionQuery }) : Promise.resolve(null)
+        ]);
+        sendJson(res, 200, buildMasterTuckSummary(store, { decisionWindowMinutes, githubSignals, notionSignals }));
         return;
       }
 

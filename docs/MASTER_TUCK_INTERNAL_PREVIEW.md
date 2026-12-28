@@ -163,9 +163,10 @@ Strictly isolated behind `OPENTUCK_MASTER_TUCK=1` (`404` / exit 1 by default; ze
 - **Zero-Additional-Cost Posture:** Reports ready local providers vs configured cloud providers (`env` / `local_encrypted`) without fabricating billing totals.
 - **Executive Markdown Briefing:** `opentuck founder-brief --format md` outputs a concise daily briefing.
 - **Opt-In Read-Only GitHub Signals (`src/providers/github-readonly.ts`):** GET-only, pinned to `https://api.github.com`, 5s timeout, off unless caller explicitly supplies `--github-repo` / `?github_repo=` / `OPENTUCK_MASTER_TUCK_GITHUB_REPO`. Surfaces CI failures, open PRs, and open issues without mutating anything.
+- **Opt-In Read-Only Notion Signals (`src/providers/notion-readonly.ts`, Phase 3):** Search-only (`POST /v1/search`), pinned to `https://api.notion.com`, 5s timeout, off unless caller explicitly supplies `--notion` / `?notion=1` / `OPENTUCK_MASTER_TUCK_NOTION=1` with `NOTION_API_KEY` or `NOTION_TOKEN`. Surfaces recently edited pages/databases and discloses auth/API errors honestly under `## Connector Warnings`.
 
 Still deferred (requires explicit founder approval):
-- Read-only Notion / revenue / billing connectors.
+- Revenue / billing connectors.
 - Always-on cloud scheduler / control plane.
 - Windows local companion runtime.
 - Any exposure in standard Open Tuck UI or public docs.

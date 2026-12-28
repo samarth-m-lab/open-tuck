@@ -1,14 +1,15 @@
 import type { Store } from "./store.js";
 import type { GitHubRepoSignals } from "./providers/github-readonly.js";
+import type { NotionWorkspaceSignals } from "./providers/notion-readonly.js";
 import { listProviders } from "./providers/registry.js";
 
 /**
- * Operation Magenta: Master Tuck internal founder preview (Phase 2).
+ * Operation Magenta: Master Tuck internal founder preview (Phase 3).
  *
  * Strictly isolated behind OPENTUCK_MASTER_TUCK=1.
  * Disabled by default and never exposed in the standard Open Tuck v0.1 UI.
  * Builds a concise, zero-additional-cost executive briefing from real SQLite
- * records, provider configuration posture, and optional read-only GitHub signals.
+ * records, provider configuration posture, and optional read-only GitHub/Notion signals.
  */
 export function isMasterTuckEnabled(): boolean {
   return process.env.OPENTUCK_MASTER_TUCK === "1";
@@ -68,6 +69,7 @@ export type MasterTuckPortfolioSummary = {
   deferred_to_next_window: MasterTuckDecisionItem[];
   cost_posture: MasterTuckCostPosture;
   github_signals: GitHubRepoSignals | null;
+  notion_signals: NotionWorkspaceSignals | null;
   total_open_steps: number;
   total_blocked_events: number;
   boundary_note: string;
@@ -107,10 +109,15 @@ function buildCostPosture(store: Store): MasterTuckCostPosture {
 
 export function buildMasterTuckSummary(
   store: Store,
-  options?: { decisionWindowMinutes?: number; githubSignals?: GitHubRepoSignals | null }
+  options?: {
+    decisionWindowMinutes?: number;
+    githubSignals?: GitHubRepoSignals | null;
+    notionSignals?: NotionWorkspaceSignals | null;
+  }
 ): MasterTuckPortfolioSummary {
   const decisionWindowMinutes = clampDecisionWindow(options?.decisionWindowMinutes);
   const githubSignals = options?.githubSignals ?? null;
+  const notionSignals = options?.notionSignals ?? null;
   const scopes = store.listScopes();
   const chain = store.verifyAuditChain();
   const rawQueue: Array<Omit<MasterTuckDecisionItem, "rank" | "scheduled_today">> = [];
@@ -285,13 +292,29 @@ export function buildMasterTuckSummary(
     return ranked;
   });
 
-  const connectorNote = !githubSignals
-    ? "Local Open Tuck SQLite records only; no external connector queried."
-    : githubSignals.status === "ok" && githubSignals.repo
-      ? `Includes read-only GitHub signals from ${githubSignals.repo} (GET only; zero mutations).`
-      : githubSignals.status === "error"
-        ? `Read-only GitHub connector for ${githubSignals.repo ?? "unknown"} failed (${githubSignals.error ?? "unknown error"}); showing local Open Tuck SQLite records only.`
-        : "GitHub read-only connector not configured; showing local Open Tuck SQLite records only.";
+  const connectorParts: string[] = [];
+  if (githubSignals) {
+    if (githubSignals.status === "ok" && githubSignals.repo) {
+      connectorParts.push(`read-only GitHub (${githubSignals.repo}, GET only)`);
+    } else if (githubSignals.status === "error") {
+      connectorParts.push(`GitHub (${githubSignals.repo ?? "unknown"}) failed: ${githubSignals.error ?? "unknown error"}`);
+    } else {
+      connectorParts.push("GitHub not configured");
+    }
+  }
+  if (notionSignals) {
+    if (notionSignals.status === "ok") {
+      connectorParts.push(`read-only Notion (${notionSignals.items.length} item${notionSignals.items.length === 1 ? "" : "s"})`);
+    } else if (notionSignals.status === "error") {
+      connectorParts.push(`Notion failed: ${notionSignals.error ?? "unknown error"}`);
+    } else {
+      connectorParts.push(`Notion not configured (${notionSignals.error ?? "missing token"})`);
+    }
+  }
+  const connectorNote =
+    connectorParts.length > 0
+      ? `External signals: ${connectorParts.join("; ")}.`
+      : "Local Open Tuck SQLite records only; no external connector queried.";
 
   return {
     generated_at: new Date().toISOString(),
@@ -305,6 +328,7 @@ export function buildMasterTuckSummary(
     deferred_to_next_window: deferredToNextWindow,
     cost_posture: buildCostPosture(store),
     github_signals: githubSignals,
+    notion_signals: notionSignals,
     total_open_steps: totalOpenSteps,
     total_blocked_events: totalBlockedEvents,
     boundary_note: `Read-only internal founder preview (Operation Magenta). ${connectorNote} Does not fetch revenue data or automate spending/publishing.`
@@ -324,13 +348,19 @@ export function formatMasterTuckMarkdown(summary: MasterTuckPortfolioSummary): s
     `> ${summary.boundary_note}`,
     ""
   ];
+  const warnings: string[] = [];
   if (summary.github_signals?.status === "error") {
-    lines.push(
-      "## Connector Warnings",
-      "",
-      `- **GitHub (${summary.github_signals.repo ?? "unconfigured"}):** ${summary.github_signals.error ?? "request failed"} (authenticated: ${summary.github_signals.authenticated ? "yes" : "no"})`,
-      ""
+    warnings.push(
+      `- **GitHub (${summary.github_signals.repo ?? "unconfigured"}):** ${summary.github_signals.error ?? "request failed"} (authenticated: ${summary.github_signals.authenticated ? "yes" : "no"})`
     );
+  }
+  if (summary.notion_signals?.status === "error") {
+    warnings.push(
+      `- **Notion:** ${summary.notion_signals.error ?? "request failed"}`
+    );
+  }
+  if (warnings.length > 0) {
+    lines.push("## Connector Warnings", "", ...warnings, "");
   }
   lines.push("## Scheduled Today", "");
   if (summary.scheduled_today.length === 0) {
@@ -350,6 +380,14 @@ export function formatMasterTuckMarkdown(summary: MasterTuckPortfolioSummary): s
     for (const item of summary.deferred_to_next_window) {
       lines.push(
         `- **[${item.priority.toUpperCase()} · ${item.estimated_minutes}m]** ${item.title} (${item.project_name}) - ${item.source_ref}`
+      );
+    }
+  }
+  if (summary.notion_signals?.status === "ok" && summary.notion_signals.items.length > 0) {
+    lines.push("", "## Recent Notion Context", "");
+    for (const item of summary.notion_signals.items) {
+      lines.push(
+        `- [${item.title}](${item.url}) (${item.object}, edited ${item.last_edited_time.slice(0, 10)})`
       );
     }
   }
