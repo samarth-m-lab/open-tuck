@@ -41,13 +41,13 @@ A single-command local workspace (planned CLI: `npx opentuck`) serving:
 - One local SQLite database with FTS5.
 - Isolated Projects, Tuck Memory and Tuck Continuity.
 - Three-tier JIT privacy UX.
-- Hash-chained Activity Ledger and a one-page Vouch Report.
+- Hash-chained Activity Ledger and a one-page Tuck Report.
 
 The npm package is not yet published. Do not treat `npx opentuck` as installable until a verified release exists.
 
 ## Locked MCP tools
 
-`vouch_list_scopes`, `vouch_recall`, `vouch_save`, `vouch_checkpoint`, `vouch_resume`, `vouch_flag_status`.
+`tuck_list_scopes`, `tuck_recall`, `tuck_save`, `tuck_checkpoint`, `tuck_resume`, `tuck_flag_status`.
 
 Destructive scope deletion/purge is authenticated UI/CLI-only and is never an agent-callable MCP tool in v0.1.
 

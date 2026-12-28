@@ -64,7 +64,7 @@ The existing repository already has substantial foundations. Preserve and extend
 
 - TypeScript CLI, local web workspace and MCP stdio server.
 - SQLite + FTS5 local persistence.
-- Six locked MCP tools: `vouch_list_scopes`, `vouch_recall`, `vouch_save`, `vouch_checkpoint`, `vouch_resume`, `vouch_flag_status`.
+- Six locked MCP tools: `tuck_list_scopes`, `tuck_recall`, `tuck_save`, `tuck_checkpoint`, `tuck_resume`, `tuck_flag_status`.
 - Project/scope-bound memory and continuity packets.
 - Separate lease/concurrency state and stale-write conflict handling.
 - Policy pipeline with ALLOW / ASK / REDACT / BLOCK concepts, secret and PII detection, injection indicators and quarantine.
@@ -192,9 +192,9 @@ Use one consistent vocabulary across app, site and docs:
 - **Activity Ledger** = records Open Tuck operations.
 - **Evidence Report** = export of selected recorded events.
 
-Use **Trust Evidence** as the product pillar. “Evidence Report” is the export artifact. Avoid inconsistent labels such as “Trust Centre”, “Vouch Report” and “Proof Log” unless they are intentionally differentiated and explained.
+Use **Trust Evidence** as the product pillar. “Evidence Report” is the export artifact. Avoid inconsistent labels such as “Trust Centre”, “Tuck Report” and “Proof Log” unless they are intentionally differentiated and explained.
 
-Keep the six locked MCP identifiers unchanged in v0.1. Their internal `vouch_*` prefix is an implementation compatibility detail, not the product name. Do not rename them in this task.
+The six locked MCP identifiers use the `tuck_*` prefix (`tuck_list_scopes`, `tuck_recall`, `tuck_save`, `tuck_checkpoint`, `tuck_resume`, `tuck_flag_status`).
 
 ### P1 - Accessibility and mobile usability of local workspace
 

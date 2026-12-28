@@ -820,12 +820,12 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
         requirePrincipal(await resolvePrincipal(req));
         const entrypointExists = existsSync(MCP_ENTRYPOINT);
         const lockedTools = [
-          "vouch_list_scopes",
-          "vouch_recall",
-          "vouch_save",
-          "vouch_checkpoint",
-          "vouch_resume",
-          "vouch_flag_status"
+          "tuck_list_scopes",
+          "tuck_recall",
+          "tuck_save",
+          "tuck_checkpoint",
+          "tuck_resume",
+          "tuck_flag_status"
         ];
         sendJson(res, 200, {
           ok: entrypointExists,
@@ -886,7 +886,7 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
         return;
       }
 
-      // Trust Centre Evidence & Printable Vouch Report
+      // Trust Centre Evidence & Printable Tuck Report
       if (method === "GET" && pathname === "/api/evidence") {
         const scopeId = parsed.searchParams.get("scope_id") ?? "";
         if (!scopeId) {

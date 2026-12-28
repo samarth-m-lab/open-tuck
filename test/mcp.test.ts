@@ -29,22 +29,22 @@ test("MCP stdio server exposes exact 6 locked tools and enforces scope, secret b
     const listed = await client.listTools();
     const names = listed.tools.map(t => t.name).sort();
     assert.deepEqual(names, [
-      "vouch_checkpoint",
-      "vouch_flag_status",
-      "vouch_list_scopes",
-      "vouch_recall",
-      "vouch_resume",
-      "vouch_save"
+      "tuck_checkpoint",
+      "tuck_flag_status",
+      "tuck_list_scopes",
+      "tuck_recall",
+      "tuck_resume",
+      "tuck_save"
     ]);
 
-    // 2. vouch_list_scopes
-    const scopesRes = await client.callTool({ name: "vouch_list_scopes", arguments: {} });
+    // 2. tuck_list_scopes
+    const scopesRes = await client.callTool({ name: "tuck_list_scopes", arguments: {} });
     const scopesJson = JSON.parse((scopesRes.content as Array<{ text: string }>)[0].text) as Array<{ id: string }>;
     assert.deepEqual(scopesJson.map(s => s.id).sort(), ["project-a", "project-b"]);
 
-    // 3. vouch_save clean memory in project-a
+    // 3. tuck_save clean memory in project-a
     const saveOk = await client.callTool({
-      name: "vouch_save",
+      name: "tuck_save",
       arguments: {
         scope_id: "project-a",
         title: "Architecture note",
@@ -54,10 +54,10 @@ test("MCP stdio server exposes exact 6 locked tools and enforces scope, secret b
     });
     assert.ok(!saveOk.isError);
 
-    // 4. vouch_save blocks secrets without returning raw secret
+    // 4. tuck_save blocks secrets without returning raw secret
     const secret = "ghp_1234567890abcdefghij1234567890";
     const saveSecret = await client.callTool({
-      name: "vouch_save",
+      name: "tuck_save",
       arguments: {
         scope_id: "project-a",
         title: "Leak",
@@ -69,9 +69,9 @@ test("MCP stdio server exposes exact 6 locked tools and enforces scope, secret b
     const secretErrText = (saveSecret.content as Array<{ text: string }>)[0].text;
     assert.doesNotMatch(secretErrText, new RegExp(secret));
 
-    // 5. vouch_save quarantines prompt-injection-like memory (excluded from active recall)
+    // 5. tuck_save quarantines prompt-injection-like memory (excluded from active recall)
     const saveInj = await client.callTool({
-      name: "vouch_save",
+      name: "tuck_save",
       arguments: {
         scope_id: "project-a",
         title: "Suspicious note",
@@ -84,9 +84,9 @@ test("MCP stdio server exposes exact 6 locked tools and enforces scope, secret b
     assert.equal(injParsed.flag, "quarantined");
     assert.equal(injParsed.status, "quarantined");
 
-    // 6. vouch_recall strictly scoped & excludes quarantined note
+    // 6. tuck_recall strictly scoped & excludes quarantined note
     const recallA = await client.callTool({
-      name: "vouch_recall",
+      name: "tuck_recall",
       arguments: { scope_id: "project-a", query: "cobalt", limit: 10 }
     });
     const rowsA = JSON.parse((recallA.content as Array<{ text: string }>)[0].text) as Array<{ title: string }>;
@@ -94,7 +94,7 @@ test("MCP stdio server exposes exact 6 locked tools and enforces scope, secret b
     assert.equal(rowsA[0].title, "Architecture note");
 
     const recallB = await client.callTool({
-      name: "vouch_recall",
+      name: "tuck_recall",
       arguments: { scope_id: "project-b", query: "cobalt", limit: 10 }
     });
     const rowsB = JSON.parse((recallB.content as Array<{ text: string }>)[0].text) as Array<{ title: string }>;
@@ -102,14 +102,14 @@ test("MCP stdio server exposes exact 6 locked tools and enforces scope, secret b
 
     // Cross-scope unauthorized access denied
     const recallC = await client.callTool({
-      name: "vouch_recall",
+      name: "tuck_recall",
       arguments: { scope_id: "project-z", query: "cobalt", limit: 10 }
     });
     assert.equal(recallC.isError, true);
 
-    // 7. vouch_checkpoint + lease conflict + vouch_resume + vouch_flag_status
+    // 7. tuck_checkpoint + lease conflict + tuck_resume + tuck_flag_status
     const cp1 = await client.callTool({
-      name: "vouch_checkpoint",
+      name: "tuck_checkpoint",
       arguments: {
         task_id: "mcp-task-1",
         scope_id: "project-a",
@@ -129,7 +129,7 @@ test("MCP stdio server exposes exact 6 locked tools and enforces scope, secret b
 
     // Competing client gets conflict error while lease is active
     const cpConflict = await client.callTool({
-      name: "vouch_checkpoint",
+      name: "tuck_checkpoint",
       arguments: {
         task_id: "mcp-task-1",
         scope_id: "project-a",
@@ -142,7 +142,7 @@ test("MCP stdio server exposes exact 6 locked tools and enforces scope, secret b
     assert.match((cpConflict.content as Array<{ text: string }>)[0].text, /leased/i);
 
     const resumed = await client.callTool({
-      name: "vouch_resume",
+      name: "tuck_resume",
       arguments: { scope_id: "project-a", task_id: "mcp-task-1" }
     });
     const packet = JSON.parse((resumed.content as Array<{ text: string }>)[0].text) as { version: number; goal: string };
@@ -150,7 +150,7 @@ test("MCP stdio server exposes exact 6 locked tools and enforces scope, secret b
     assert.equal(packet.goal, "Implement local-first handoff");
 
     const status = await client.callTool({
-      name: "vouch_flag_status",
+      name: "tuck_flag_status",
       arguments: { scope_id: "project-a", task_id: "mcp-task-1" }
     });
     const statusJson = JSON.parse((status.content as Array<{ text: string }>)[0].text) as {

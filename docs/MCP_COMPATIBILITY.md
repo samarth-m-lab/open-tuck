@@ -1,9 +1,9 @@
 # MCP Compatibility Matrix (v0.1)
 
 Open Tuck exposes six locked tools over **local `stdio` MCP transport**:
-`vouch_list_scopes`, `vouch_recall`, `vouch_save`, `vouch_checkpoint`, `vouch_resume`, `vouch_flag_status`.
+`tuck_list_scopes`, `tuck_recall`, `tuck_save`, `tuck_checkpoint`, `tuck_resume`, `tuck_flag_status`.
 
-*(The `vouch_*` prefix is kept intentionally for v0.1 compatibility; existing configs never break.)*
+*(Breaking change: MCP tool identifiers were renamed from the prior `vouch_*` prefix to `tuck_*` to match the Open Tuck name. Update any existing prompts or host instructions that reference the old tool names.)*
 
 > **Important:** Connecting an AI host over MCP is separate from adding a model API key in the Open Tuck UI. Adding an API key does not connect a consumer ChatGPT, Gemini, or Claude web app.
 
@@ -39,8 +39,8 @@ A host is marked **manually verified** only after an end-to-end live test on tha
 
 1. Run `node dist/index.js doctor` to confirm Node version, SQLite FTS5, keystore permissions, and audit chain integrity.
 2. In the Open Tuck UI (`Providers & MCP`), click **Check MCP readiness** (calls local `POST /api/mcp/selftest`).
-3. Confirm the host detects all 6 `vouch_*` tools and test calling `vouch_list_scopes`.
-4. Note on `owner_id`: `vouch_checkpoint` accepts a caller-supplied `owner_id` string to guard against accidental stale overwrites between local sessions. It is **not** authenticated cryptographic identity.
+3. Confirm the host detects all 6 `tuck_*` tools and test calling `tuck_list_scopes`.
+4. Note on `owner_id`: `tuck_checkpoint` accepts a caller-supplied `owner_id` string to guard against accidental stale overwrites between local sessions. It is **not** authenticated cryptographic identity.
 
 ## Troubleshooting
 

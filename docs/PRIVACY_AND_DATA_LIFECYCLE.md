@@ -33,5 +33,5 @@ This page describes where Open Tuck stores data, what may leave your computer, a
 
 - **Governance boundary:** Covers only operations routed through Open Tuck and connected MCP tools. Direct browser pastes into ChatGPT, Claude, or Gemini web apps are not covered.
 - **Pattern scanning:** Regex/heuristic scanners catch common PII and secret formats, not every sensitive phrase or proprietary document.
-- **Local `owner_id`:** `vouch_checkpoint` accepts a caller-supplied `owner_id` for optimistic concurrency and lease hygiene, not authenticated multi-user identity.
+- **Local `owner_id`:** `tuck_checkpoint` accepts a caller-supplied `owner_id` for optimistic concurrency and lease hygiene, not authenticated multi-user identity.
 - **No compliance certification:** Open Tuck is a workflow helper, not a SOC 2, ISO 27001, GDPR, or DPDP certification.

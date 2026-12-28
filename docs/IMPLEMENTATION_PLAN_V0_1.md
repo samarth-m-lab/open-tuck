@@ -188,12 +188,12 @@ Keep the identifiers from the locked v1.0 contract; product branding does not si
 
 | Tool | Access | Contract |
 |---|---|---|
-| `vouch_list_scopes` | Read-only | List only scopes permitted for the active session |
-| `vouch_recall` | Read-only | FTS5 search within one explicit scope; scan retrieved output before returning |
-| `vouch_save` | Write, gated | Run secret/PII/injection checks; return saved, sanitized, quarantined or blocked |
-| `vouch_checkpoint` | Write, leased | Save monotonic packet version; stale lease returns 409 |
-| `vouch_resume` | Read-only | Load latest verified packet plus authorised scoped context |
-| `vouch_flag_status` | Read-only | Report whether a prior write was approved, sanitized, quarantined or blocked |
+| `tuck_list_scopes` | Read-only | List only scopes permitted for the active session |
+| `tuck_recall` | Read-only | FTS5 search within one explicit scope; scan retrieved output before returning |
+| `tuck_save` | Write, gated | Run secret/PII/injection checks; return saved, sanitized, quarantined or blocked |
+| `tuck_checkpoint` | Write, leased | Save monotonic packet version; stale lease returns 409 |
+| `tuck_resume` | Read-only | Load latest verified packet plus authorised scoped context |
+| `tuck_flag_status` | Read-only | Report whether a prior write was approved, sanitized, quarantined or blocked |
 
 Destructive scope deletion/purge remains authenticated UI/CLI-only and is never exposed as an agent-callable MCP tool in v0.1.
 
@@ -227,7 +227,7 @@ Destructive scope deletion/purge remains authenticated UI/CLI-only and is never 
 ### PR 4: MCP Bridge, Activity Ledger & One-Page Report
 - Wire six MCP stdio tools to the shared SQLite/application services.
 - Hash-chain verifier UI.
-- Print-ready one-page Vouch Report with explicit scope and date window.
+- Print-ready one-page Tuck Report with explicit scope and date window.
 - Report totals exactly reconcile to the selected event set.
 - No claim that the report covers direct activity outside Open Tuck.
 

@@ -12,7 +12,7 @@ Open Tuck is a local-first, MIT-licensed, governed AI memory and work-continuity
 
 ## Key Technical Facts
 - Local-first runtime: TypeScript, Node.js 20+, SQLite with FTS5, localhost UI on 127.0.0.1:3141, MCP stdio server.
-- Six locked MCP tools: vouch_list_scopes, vouch_recall, vouch_save, vouch_checkpoint, vouch_resume, vouch_flag_status.
+- Six locked MCP tools: tuck_list_scopes, tuck_recall, tuck_save, tuck_checkpoint, tuck_resume, tuck_flag_status.
 - Supported model adapters: OpenAI API, Google Gemini API, Anthropic API, Ollama, LM Studio, vLLM (separate from MCP host configs).
 - Destructive deletion is dashboard-only and never exposed as an MCP tool.
 - Planned npm CLI: `npx opentuck` (run from source today; package is not yet published).

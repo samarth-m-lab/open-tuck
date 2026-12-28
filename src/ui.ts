@@ -384,7 +384,7 @@ export function renderWorkspaceHtml(): string {
           </div>
           <div class="muted">Local SQLite + FTS5 on <span class="mono">127.0.0.1</span>. Only actions passing through Open Tuck are governed and logged.</div>
           <div class="dev-only mono muted" style="font-size:11px;">
-            MCP: vouch_list_scopes · vouch_recall · vouch_save · vouch_checkpoint · vouch_resume · vouch_flag_status
+            MCP: tuck_list_scopes · tuck_recall · tuck_save · tuck_checkpoint · tuck_resume · tuck_flag_status
           </div>
         </div>
       </aside>
@@ -622,7 +622,7 @@ export function renderWorkspaceHtml(): string {
           <div class="card">
             <strong style="font-size:16px;">Coding-Agent MCP Integrations (stdio)</strong>
             <div class="muted" style="margin-top:4px;">
-              Connect Antigravity, Claude Desktop, Cursor, or any compatible MCP host to Open Tuck's six locked <span class="mono">vouch_*</span> tools. Remote Streamable HTTP MCP is planned for Remote Mode.
+              Connect Antigravity, Claude Desktop, Cursor, or any compatible MCP host to Open Tuck's six locked <span class="mono">tuck_*</span> tools. Remote Streamable HTTP MCP is planned for Remote Mode.
             </div>
           </div>
 
