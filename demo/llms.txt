@@ -24,6 +24,8 @@ Open Tuck is a local-first, MIT-licensed, governed AI memory and work-continuity
 - Not a compliance certification or guarantee of downstream provider retention policies.
 
 ## Links
-- Website: https://www.opentuck.com/
-- Repository: https://github.com/samarth-m-lab/open-tuck
-- Sitemap: https://www.opentuck.com/sitemap.xml
+- [Open Tuck Website](https://www.opentuck.com/): Product overview, four core pillars, interactive browser simulation, architecture notes, and FAQ.
+- [GitHub Repository](https://github.com/samarth-m-lab/open-tuck): MIT-licensed TypeScript source code, MCP server, local workspace UI, and security tests.
+- [Sitemap](https://www.opentuck.com/sitemap.xml): XML sitemap for search crawlers.
+- [Robots Policy](https://www.opentuck.com/robots.txt): Crawler directives (allows search indexing, blocks GPTBot training).
+

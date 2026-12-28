@@ -154,3 +154,19 @@ Before adding any paid dependency, answer:
 - What is the cheapest safe option, and what measurable benefit justifies the cost?
 
 If no clear benefit justifies the spend, do not add it. Master Tuck must be useful and operationally disciplined before it becomes expensive.
+
+## 14. Internal Preview Implementation Status (Updated 2026-12-28)
+
+Strictly isolated behind `OPENTUCK_MASTER_TUCK=1` (`404` / exit 1 by default; zero impact on standard v0.1 UI or 6 locked MCP tools):
+- **Portfolio & Ledger Summary:** Real SQLite project counts, quarantined memories, active leases, open tasks, and audit-chain integrity check.
+- **Decision Window Scheduler:** Ranks items by priority (`high`, `medium`, `normal`), attaches estimated minutes, rationale, consequence of inaction, and source references, and splits into `scheduled_today` vs `deferred_to_next_window` (default 120 minutes, configurable via `--window` / `?window=`).
+- **Zero-Additional-Cost Posture:** Reports ready local providers vs configured cloud providers (`env` / `local_encrypted`) without fabricating billing totals.
+- **Executive Markdown Briefing:** `opentuck founder-brief --format md` outputs a concise daily briefing.
+- **Opt-In Read-Only GitHub Signals (`src/providers/github-readonly.ts`):** GET-only, pinned to `https://api.github.com`, 5s timeout, off unless caller explicitly supplies `--github-repo` / `?github_repo=` / `OPENTUCK_MASTER_TUCK_GITHUB_REPO`. Surfaces CI failures, open PRs, and open issues without mutating anything.
+
+Still deferred (requires explicit founder approval):
+- Read-only Notion / revenue / billing connectors.
+- Always-on cloud scheduler / control plane.
+- Windows local companion runtime.
+- Any exposure in standard Open Tuck UI or public docs.
+

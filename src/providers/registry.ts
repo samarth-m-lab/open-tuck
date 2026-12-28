@@ -124,7 +124,7 @@ const PROVIDER_DEFS: ProviderDefinition[] = [
     label: "Google Gemini API",
     description: "Official Google Gemini API (AI Studio). Separate from consumer Gemini web chat.",
     defaultBaseUrl: "https://generativelanguage.googleapis.com/v1beta",
-    defaultModel: process.env.GEMINI_MODEL ?? "gemini-2.0-flash",
+    defaultModel: process.env.GEMINI_MODEL ?? "gemini-3.6-flash",
     requiresApiKey: true,
     envKeys: ["GEMINI_API_KEY", "GOOGLE_API_KEY"],
     officialDocsUrl: "https://ai.google.dev/gemini-api/docs",

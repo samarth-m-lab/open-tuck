@@ -32,6 +32,7 @@ import {
   testProviderConnection,
   updateProviderConfig
 } from "./providers/registry.js";
+import { fetchGitHubReadOnlySignals } from "./providers/github-readonly.js";
 import { extractLocalDocumentText } from "./extract.js";
 import { ConflictError, resolveDefaultDbPath, Store } from "./store.js";
 import { renderWorkspaceHtml } from "./ui.js";
@@ -756,7 +757,7 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
             commandPath: MCP_ENTRYPOINT
           }),
           secret_storage_note:
-            "Environment variables are preferred. Optional UI-entered keys are encrypted locally using AES-256-GCM with a 0600 keystore beside the SQLite database."
+            "Environment variables are preferred. Optional UI-entered keys are encrypted locally using AES-256-GCM; master key uses native OS keychain (macOS Keychain / Linux secret-tool) when available and OPENTUCK_KEYCHAIN != off, falling back to a 0600 .keystore file beside the SQLite database."
         });
         return;
       }
@@ -849,7 +850,11 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
           sendJson(res, 403, { error: "Master Tuck founder preview is restricted." });
           return;
         }
-        sendJson(res, 200, buildMasterTuckSummary(store));
+        const windowRaw = parsed.searchParams.get("window");
+        const decisionWindowMinutes = windowRaw ? Number(windowRaw) : undefined;
+        const repoParam = parsed.searchParams.get("github_repo")?.trim() || process.env.OPENTUCK_MASTER_TUCK_GITHUB_REPO?.trim();
+        const githubSignals = repoParam ? await fetchGitHubReadOnlySignals(repoParam) : null;
+        sendJson(res, 200, buildMasterTuckSummary(store, { decisionWindowMinutes, githubSignals }));
         return;
       }
 
