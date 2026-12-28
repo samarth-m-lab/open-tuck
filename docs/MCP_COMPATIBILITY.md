@@ -13,10 +13,14 @@ Open Tuck exposes six locked tools over **local `stdio` MCP transport**:
 |---|---|---|---|---|---|
 | **Claude Desktop** | `stdio` | Passed (`test/mcp.test.ts`) | Pending founder/live check | macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`<br>Windows: `%APPDATA%\Claude\claude_desktop_config.json`<br>Linux: `~/.config/Claude/claude_desktop_config.json` (if supported) | Reads only scopes listed in `OPENTUCK_SCOPES`. Restart app fully after edits. |
 | **Cursor** | `stdio` | Passed (`test/mcp.test.ts`) | Pending founder/live check | macOS/Linux: `~/.cursor/mcp.json`<br>Windows: `%USERPROFILE%\.cursor\mcp.json` | Restart or refresh MCP settings after saving. |
-| **Antigravity** | `stdio` | Passed (`test/mcp.test.ts`) | Pending founder/live check | Settings > MCP Servers (Linux: `~/.gemini/antigravity/mcp_config.json`) | Remote Streamable HTTP is not in v0.1. |
+| **Antigravity** | `stdio` | Passed (`test/mcp.test.ts`) | Pending founder/live check | Global: `~/.gemini/config/mcp_config.json`; workspace: `<workspace>/.agents/mcp_config.json`; app MCP Servers UI | Local stdio only in v0.1. See [Gemini + Antigravity Integration Guide](GEMINI_ANTIGRAVITY_MOBILE_INTEGRATION.md). |
 | **Other stdio MCP hosts** | `stdio` | Passed (`test/mcp.test.ts`) | Varies by host | Host-specific MCP JSON config | Remote-only MCP hosts are not supported in v0.1. |
 
 A host is marked **manually verified** only after an end-to-end live test on that host version and operating system.
+
+## Gemini and Antigravity
+
+See [Gemini + Antigravity Integration Guide](GEMINI_ANTIGRAVITY_MOBILE_INTEGRATION.md) for the current Antigravity setup and the consumer Gemini mobile-app limitation. Automated MCP protocol tests do not establish live host compatibility.
 
 ## Minimal config snippet
 
