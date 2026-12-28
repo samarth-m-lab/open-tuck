@@ -1,4 +1,4 @@
-# TIME-BOXED EXECUTION OVERRIDE — ONE-WEEK SPRINT
+# TIME-BOXED EXECUTION OVERRIDE - ONE-WEEK SPRINT
 
 This section overrides any interpretation of the longer checklist that would delay a usable release candidate. The founder has one week for this sprint. Work at high pace, keep PRs small, and report blockers immediately with a workaround.
 
@@ -78,7 +78,7 @@ Important distinction: the public browser sandbox is a demonstration. It is not 
 
 ## 3. Key gaps to close
 
-### P0 — First-run experience is still too technical
+### P0 - First-run experience is still too technical
 
 The current CLI defaults and environment-variable path can make a new user feel they must understand scopes, providers and MCP before they can use the product. The product should guide users through a safe first task.
 
@@ -126,7 +126,7 @@ Implement an onboarding state machine with these stages:
 - Do not conflate an MCP connection with a model API connection: they are separate integrations.
 - Do not imply that adding an API key connects the consumer web app.
 
-### P0 — Install and launch must be reliable
+### P0 - Install and launch must be reliable
 
 The README says the npm package is not yet published. Do not publish from AG's task or invent that it is installable.
 
@@ -141,7 +141,7 @@ The README says the npm package is not yet published. Do not publish from AG's t
 9. Confirm first launch creates a secure application data directory and database with correct permissions where supported.
 10. Preserve legacy database detection/migration safety. Never overwrite or discard legacy data silently.
 
-### P0 — Real onboarding docs and connection matrix
+### P0 - Real onboarding docs and connection matrix
 
 Create one canonical **Getting Started** guide for non-technical users. It must answer:
 - What Open Tuck is, in plain English.
@@ -159,7 +159,7 @@ Create one canonical **Getting Started** guide for non-technical users. It must 
 
 Add a compatibility matrix: host/client, supported transport, tested OS, tested host version/date, setup method, and known limitations. A host is “verified” only after a real end-to-end connection test, not because a JSON snippet looks plausible.
 
-### P0 — Security and trust verification
+### P0 - Security and trust verification
 
 The current test suite covers several core invariants, but the release gates need stronger adversarial proof. Review implementation and add tests for:
 
@@ -181,7 +181,7 @@ The current test suite covers several core invariants, but the release gates nee
 
 Do not claim that pattern-based secret/PII detection catches all sensitive data. Keep the product boundary honest.
 
-### P1 — Make core concepts understandable
+### P1 - Make core concepts understandable
 
 Use one consistent vocabulary across app, site and docs:
 - **Project** = a client/work boundary.
@@ -196,7 +196,7 @@ Use **Trust Evidence** as the product pillar. “Evidence Report” is the expor
 
 Keep the six locked MCP identifiers unchanged in v0.1. Their internal `vouch_*` prefix is an implementation compatibility detail, not the product name. Do not rename them in this task.
 
-### P1 — Accessibility and mobile usability of local workspace
+### P1 - Accessibility and mobile usability of local workspace
 
 - Test the real local workspace, not only the public landing page.
 - Keyboard-only completion of onboarding and Tier 3 JIT.
@@ -207,7 +207,7 @@ Keep the six locked MCP identifiers unchanged in v0.1. Their internal `vouch_*` 
 - Clear confirmation before destructive project deletion/purge.
 - Avoid requiring a user to understand JSON before they can connect an assistant.
 
-### P1 — Release documentation and support readiness
+### P1 - Release documentation and support readiness
 
 - Update README to link to the canonical Getting Started guide and compatibility matrix.
 - Add troubleshooting with exact common errors and recovery steps.
@@ -247,31 +247,31 @@ Keep the six locked MCP identifiers unchanged in v0.1. Their internal `vouch_*` 
 
 Keep PRs small, reviewable and independently testable. Do not put everything into one giant PR.
 
-**PR A — First-run onboarding (highest priority)**
+**PR A - First-run onboarding (highest priority)**
 - Onboarding state, welcome, safe start choice, create first project, guided sandbox task, progress and resume.
 - Use existing visual system and current workspace layout. No redesign.
 - Ensure no API key is required for the first successful product experience.
 
-**PR B — MCP connection setup**
+**PR B - MCP connection setup**
 - Verified host compatibility matrix.
 - Platform-aware copyable config snippets.
 - Connection test / troubleshooting.
 - Clearly distinguish host MCP configuration from model API provider configuration.
 
-**PR C — Provider setup and privacy passport**
+**PR C - Provider setup and privacy passport**
 - Guided provider configuration and connectivity status.
 - Sandbox always available.
 - Explain local loopback vs remote self-hosted vs cloud API.
 - API-key storage and masking; no secret logging.
 
-**PR D — Security/release hardening**
+**PR D - Security/release hardening**
 - Add adversarial and race tests.
 - Fix any bypasses found.
 - Clean tarball install smoke test.
 - OS/Node CI matrix.
 - Diagnostics and recovery.
 
-**PR E — Documentation and final acceptance**
+**PR E - Documentation and final acceptance**
 - Getting Started, compatibility matrix, privacy/data lifecycle, troubleshooting.
 - Update README and website links only where necessary.
 - Run complete acceptance suite.
@@ -301,7 +301,7 @@ A PR is not complete because the page renders or unit tests pass. Attach evidenc
 - [ ] No new paid service or mandatory cloud dependency introduced.
 - [ ] README and in-app copy preserve the honest governance boundary.
 
-## 8. Founder-only items — do not block AG
+## 8. Founder-only items - do not block AG
 
 These require Samarth's accounts, judgement or real-world participation. AG should prepare the product and give precise instructions, but must not invent completion:
 
@@ -320,4 +320,4 @@ AG must continue all code, tests, documentation, local sandbox and CI work witho
 4. The exact founder action list, limited to actions that truly require founder access.
 5. A final release recommendation: **GO**, **CONDITIONAL GO**, or **NO-GO**, with explicit reasons.
 
-**Priority rule:** make the first real task work reliably before expanding the roadmap. “98% close” means a near-complete, tested v0.1 release candidate with only account setup, founder acceptance and customer validation outstanding—not a claim of 98% security or PMF.
+**Priority rule:** make the first real task work reliably before expanding the roadmap. “98% close” means a near-complete, tested v0.1 release candidate with only account setup, founder acceptance and customer validation outstanding - not a claim of 98% security or PMF.
