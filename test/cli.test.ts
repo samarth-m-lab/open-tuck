@@ -61,19 +61,22 @@ test("doctor reports healthy status and exits 1 on tampered audit chain or permi
     assert.equal(report.keystore.exists, false);
 
     // Permissive .keystore must be flagged and cause exit code 1 (without leaking contents).
-    const keyPath = join(dir, ".keystore");
-    writeFileSync(keyPath, "a".repeat(64), { mode: 0o644 });
-    chmodSync(keyPath, 0o644);
-    const badKey = runCli(CLI_BIN, ["doctor", "--db", dbPath, "--scopes", "client-a"]);
-    assert.equal(badKey.status, 1);
-    assert.equal(badKey.stdout.includes("a".repeat(64)), false);
-    const badKeyJson = JSON.parse(badKey.stdout) as { healthy: boolean; keystore: { world_or_group_readable: boolean } };
-    assert.equal(badKeyJson.healthy, false);
-    assert.equal(badKeyJson.keystore.world_or_group_readable, true);
+    // Windows does not enforce POSIX chmod mode bits, so gate mode-bit assertions to POSIX OSes.
+    if (process.platform !== "win32") {
+      const keyPath = join(dir, ".keystore");
+      writeFileSync(keyPath, "a".repeat(64), { mode: 0o644 });
+      chmodSync(keyPath, 0o644);
+      const badKey = runCli(CLI_BIN, ["doctor", "--db", dbPath, "--scopes", "client-a"]);
+      assert.equal(badKey.status, 1);
+      assert.equal(badKey.stdout.includes("a".repeat(64)), false);
+      const badKeyJson = JSON.parse(badKey.stdout) as { healthy: boolean; keystore: { world_or_group_readable: boolean } };
+      assert.equal(badKeyJson.healthy, false);
+      assert.equal(badKeyJson.keystore.world_or_group_readable, true);
+      chmodSync(keyPath, 0o600);
+    }
 
-    // Fix keystore mode, confirm append-only trigger blocks direct UPDATE,
+    // Confirm append-only trigger blocks direct UPDATE,
     // then drop trigger to simulate offline database file tampering.
-    chmodSync(keyPath, 0o600);
     const rawDb = new Database(dbPath);
     assert.throws(
       () => rawDb.prepare("UPDATE audit_events SET action = 'tampered' WHERE seq = 1").run(),

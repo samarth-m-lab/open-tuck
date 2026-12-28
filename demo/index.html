@@ -455,10 +455,10 @@
       <p class="lead">
         Stop pasting passwords into AI by accident, keep each client's notes separate, and pick up the exact same task when you switch between ChatGPT, Claude, Gemini, Cursor, or local AI.
       </p>
-      <div class="row">
+      <div class="row" style="gap:8px;">
         <a class="btn primary" href="#tour">Watch narrated tour</a>
         <a class="btn" href="#preview">Try live sandbox</a>
-        <a class="btn" href="https://github.com/samarth-m-lab/open-tuck" target="_blank" rel="noopener noreferrer">View source on GitHub</a>
+        <a class="btn sm" href="https://github.com/samarth-m-lab/open-tuck" target="_blank" rel="noopener noreferrer" style="background:transparent;border-color:transparent;color:var(--muted);">GitHub source &rarr;</a>
       </div>
     </section>
 
@@ -471,7 +471,7 @@
             <button type="button" class="chapter-btn" data-seek="0">Overview</button>
             <button type="button" class="chapter-btn" data-seek="10">Mask &amp; block secrets</button>
             <button type="button" class="chapter-btn" data-seek="31">Switch AI cleanly</button>
-            <button type="button" class="chapter-btn" data-seek="49">Proof report</button>
+            <button type="button" class="chapter-btn" data-seek="49">Evidence Report</button>
           </div>
           <div style="margin-top:4px;">
             <button type="button" class="btn sm" id="openReportModalBtn">Preview sample report</button>
@@ -519,7 +519,7 @@
           <p class="tech-note"><strong>Under the hood:</strong> every outgoing message goes through one gate (<span class="mono">dispatchThroughPolicyEngine</span>).</p>
         </article>
         <article class="card stack" style="gap:8px;">
-          <span class="pillar-tag" style="color:var(--ok);">Trust Centre</span>
+          <span class="pillar-tag" style="color:var(--ok);">Trust Evidence</span>
           <strong>A receipt you can prove wasn't edited</strong>
           <p class="muted" style="margin:0;">Shows what was sent, masked, or blocked, without ever saving the blocked password itself.</p>
           <p class="tech-note"><strong>Under the hood:</strong> SHA-256 hash-chained log where each line links mathematically to the line before it.</p>
@@ -725,7 +725,7 @@
           <pre class="payload mono" id="quickstartCode">git clone https://github.com/samarth-m-lab/open-tuck.git
 cd open-tuck && npm ci && npm run build
 node dist/index.js ui</pre>
-          <p class="small" style="margin:0;">Runs strictly on <span class="mono">127.0.0.1:3141</span>. Requires Node.js 20.19+. Zero cloud account or API key needed for local sandbox or Ollama.</p>
+          <p class="small" style="margin:0;">Runs strictly on <span class="mono">127.0.0.1:3141</span>. Requires Node.js 20.19+. Zero cloud account or API key needed for local sandbox or Ollama. New to this? <a href="https://github.com/samarth-m-lab/open-tuck/blob/main/docs/GETTING_STARTED.md" target="_blank" rel="noopener noreferrer">Read the step-by-step Getting Started guide</a>.</p>
         </div>
         <div class="card stack" style="gap:10px;">
           <div class="code-head">

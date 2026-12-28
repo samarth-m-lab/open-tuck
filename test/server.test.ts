@@ -59,6 +59,10 @@ test("serves beginner-friendly workspace UI with Simple/Developer toggle", async
     assert.match(html, /Developer details/);
     assert.match(html, /See what gets sent/);
     assert.match(html, /What we spotted/);
+    // Ensure rendered inline script has valid JavaScript syntax (catches template-literal escaping bugs).
+    const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
+    assert.ok(scriptMatch && scriptMatch[1], "Expected inline <script> in workspace UI");
+    assert.doesNotThrow(() => new Function(scriptMatch[1]));
   });
 });
 

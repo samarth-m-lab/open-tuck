@@ -20,6 +20,7 @@ export function renderWorkspaceHtml(): string {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Open Tuck: Governed AI Workspace</title>
+  <meta name="description" content="Open Tuck local workspace: keep each AI project separate, review prompts before sending, hand off checkpoints cleanly, and export tamper-evident Evidence Reports." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${faviconSvg}" />
   <style>
     :root, [data-theme="dark"] {
@@ -167,7 +168,8 @@ export function renderWorkspaceHtml(): string {
     }
     .btn.primary:hover { opacity: 0.94; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.34); }
     .btn.indigo { background: #4F46E5; border-color: #4F46E5; color: #FFFFFF; }
-    .btn.danger { color: var(--trust-block); border-color: var(--trust-block-bg); background: var(--trust-block-bg); }
+    .btn.danger { color: #FCA5A5; border-color: rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.14); }
+    [data-theme="light"] .btn.danger { color: #B91C1C; border-color: rgba(220, 38, 38, 0.30); background: rgba(220, 38, 38, 0.10); }
     .btn.sm { padding: 4px 9px; font-size: 12px; border-radius: 7px; }
     .btn.ghost { background: transparent; border-color: transparent; }
     .btn.ghost:hover { background: var(--bg-elevated); border-color: var(--border-subtle); }
@@ -355,9 +357,9 @@ export function renderWorkspaceHtml(): string {
             <button type="button" class="btn sm" id="newProjectToggleBtn">+ New</button>
           </div>
           <div id="newProjectForm" class="card elevated stack hidden" style="padding:10px;gap:8px;">
-            <input class="input" id="newScopeId" placeholder="project-id (lowercase, hyphens)" />
-            <input class="input" id="newScopeName" placeholder="Project display name" />
-            <input class="input" id="newScopeDesc" placeholder="Short description (optional)" />
+            <input class="input" id="newScopeId" name="scope_id" aria-label="Project ID" placeholder="project-id (lowercase, hyphens)" />
+            <input class="input" id="newScopeName" name="scope_name" aria-label="Project display name" placeholder="Project display name" />
+            <input class="input" id="newScopeDesc" name="scope_description" aria-label="Project description" placeholder="Short description (optional)" />
             <div class="row between">
               <button type="button" class="btn sm" id="cancelNewProjectBtn">Cancel</button>
               <button type="button" class="btn primary sm" id="createProjectBtn">Create project</button>
@@ -372,12 +374,12 @@ export function renderWorkspaceHtml(): string {
           <button type="button" class="nav-btn" data-view="memory"><span>Tuck Memory &amp; Files</span><span class="muted mono" id="navMemoryCount">0</span></button>
           <button type="button" class="nav-btn" data-view="continuity"><span>Tuck Continuity</span><span class="muted mono" id="navTaskCount">0</span></button>
           <button type="button" class="nav-btn" data-view="providers"><span>Providers &amp; MCP</span></button>
-          <button type="button" class="nav-btn" data-view="trust"><span>Shield &amp; Trust Centre</span></button>
+          <button type="button" class="nav-btn" data-view="trust"><span>Shield &amp; Trust Evidence</span></button>
         </div>
 
         <div class="card elevated stack" style="gap:6px;margin-top:auto;">
           <div class="row between">
-            <span class="label">Ledger</span>
+            <span class="label">Activity Ledger</span>
             <span class="mono" id="sidebarChainStatus">Checking…</span>
           </div>
           <div class="muted">Local SQLite + FTS5 on <span class="mono">127.0.0.1</span>. Only actions passing through Open Tuck are governed and logged.</div>
@@ -416,8 +418,8 @@ export function renderWorkspaceHtml(): string {
               </div>
               <div class="muted" id="activeScopeDesc">Strictly isolated project space.</div>
             </div>
-            <div class="row" style="flex-shrink:0;">
-              <select class="input" id="destSelect" style="width:auto;min-width:210px;max-width:280px;" aria-label="Choose model destination"></select>
+            <div class="row" style="flex-wrap:wrap;min-width:0;max-width:100%;">
+              <select class="input" id="destSelect" name="destination" style="flex:1 1 180px;width:auto;min-width:0;max-width:280px;" aria-label="Choose model destination"></select>
               <button type="button" class="btn sm ghost" id="clearChatBtn" title="Clear persisted messages for this project">Clear chat</button>
               <button type="button" class="btn danger sm" id="deleteProjectBtn" title="Delete this project (dashboard only)">Delete</button>
             </div>
@@ -505,7 +507,7 @@ export function renderWorkspaceHtml(): string {
                 <option value="quarantined">Quarantined review</option>
                 <option value="all">All</option>
               </select>
-              <input class="input" id="memorySearchInput" placeholder="Search via FTS5…" style="width:200px;" />
+              <input class="input" id="memorySearchInput" name="memory_query" aria-label="Search project memories" placeholder="Search memories…" style="width:200px;" />
               <button type="button" class="btn sm" id="memorySearchBtn">Search</button>
             </div>
           </div>
@@ -627,16 +629,16 @@ export function renderWorkspaceHtml(): string {
           <div id="mcpClientsList" class="grid-2"></div>
         </section>
 
-        <!-- VIEW: SHIELD & TRUST CENTRE -->
+        <!-- VIEW: SHIELD & TRUST EVIDENCE -->
         <section id="view-trust" class="stack hidden" style="gap:14px;">
           <div class="card row between">
             <div>
-              <strong style="font-size:16px;">Tuck Shield &amp; Trust Centre</strong>
-              <div class="muted">Project policies, remembered choices, hash-chained evidence ledger, and printable report.</div>
+              <strong style="font-size:16px;">Tuck Shield &amp; Trust Evidence</strong>
+              <div class="muted">Project policies, remembered choices, hash-chained Activity Ledger, and printable Evidence Report.</div>
             </div>
             <div class="row">
-              <button type="button" class="btn sm" id="exportEvidenceBtn">Export JSON</button>
-              <a class="btn primary sm" id="openReportLink" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Open Vouch Report</a>
+              <button type="button" class="btn sm" id="exportEvidenceBtn">Export Evidence Report (JSON)</button>
+              <a class="btn primary sm" id="openReportLink" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Open Evidence Report</a>
             </div>
           </div>
 
@@ -667,7 +669,7 @@ export function renderWorkspaceHtml(): string {
                 <span class="pill local" id="trustChainBadge">Checking...</span>
               </div>
               <div class="row">
-                <select class="input" id="auditActionFilter" style="width:auto;">
+                <select class="input" id="auditActionFilter" name="audit_action" aria-label="Filter Activity Ledger by action" style="width:auto;">
                   <option value="">All actions</option>
                   <option value="blocked">blocked</option>
                   <option value="save_blocked">save_blocked</option>
@@ -1033,15 +1035,40 @@ export function renderWorkspaceHtml(): string {
         statusRow.appendChild(el("span", {}, "· Privacy: " + p.privacy_passport.verification_status));
         card.appendChild(statusRow);
 
-        const urlInput = el("input", { class: "input mono", value: p.base_url, placeholder: "Base URL" });
-        const modelInput = el("input", { class: "input mono", value: p.model, placeholder: "Model name" });
+        const urlInput = el("input", {
+          id: "provider-url-" + p.id,
+          name: "base_url",
+          "aria-label": p.label + " base URL",
+          class: "input mono",
+          value: p.base_url,
+          placeholder: "Base URL"
+        });
+        const modelInput = el("input", {
+          id: "provider-model-" + p.id,
+          name: "model",
+          "aria-label": p.label + " model name",
+          class: "input mono",
+          value: p.model,
+          placeholder: "Model name"
+        });
         let keyInput = null;
         if (p.id !== "sandbox") {
-          card.appendChild(el("div", { class: "label" }, "Endpoint & Model"));
-          card.appendChild(urlInput);
-          card.appendChild(modelInput);
-          keyInput = el("input", { class: "input mono", type: "password", placeholder: p.requires_api_key ? "Optional: save API key locally (AES-256-GCM)" : "Optional Bearer token" });
-          card.appendChild(keyInput);
+          const pForm = el("form", { class: "stack", autocomplete: "off", style: "gap:6px;" });
+          pForm.addEventListener("submit", ev => ev.preventDefault());
+          pForm.appendChild(el("div", { class: "label" }, "Endpoint & Model"));
+          pForm.appendChild(urlInput);
+          pForm.appendChild(modelInput);
+          keyInput = el("input", {
+            id: "provider-key-" + p.id,
+            name: "api_key",
+            "aria-label": p.label + " API key",
+            autocomplete: "new-password",
+            class: "input mono",
+            type: "password",
+            placeholder: p.requires_api_key ? "Optional: save API key locally (AES-256-GCM)" : "Optional Bearer token"
+          });
+          pForm.appendChild(keyInput);
+          card.appendChild(pForm);
         }
 
         const testOut = el("div", { class: "muted" }, p.privacy_passport.data_residency + ". " + p.privacy_passport.note);
@@ -1111,11 +1138,10 @@ export function renderWorkspaceHtml(): string {
         card.appendChild(head);
         card.appendChild(el("div", { class: "muted" }, c.verification_status || c.status));
         if (c.platform_paths) {
-          const pBox = el("div", { class: "small mono", style: "line-height:1.6;" });
-          pBox.textContent =
-            "macOS: " + c.platform_paths.macos + "\n" +
-            "Windows: " + c.platform_paths.windows + "\n" +
-            "Linux: " + c.platform_paths.linux;
+          const pBox = el("div", { class: "small mono stack", style: "gap:2px;line-height:1.5;" });
+          pBox.appendChild(el("div", {}, "macOS: " + c.platform_paths.macos));
+          pBox.appendChild(el("div", {}, "Windows: " + c.platform_paths.windows));
+          pBox.appendChild(el("div", {}, "Linux: " + c.platform_paths.linux));
           card.appendChild(pBox);
         }
         card.appendChild(el("pre", { class: "code" }, c.config_json));
