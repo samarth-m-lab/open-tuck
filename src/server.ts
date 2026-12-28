@@ -255,6 +255,62 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
         return;
       }
 
+      // First-run onboarding state (local-only, persisted in SQLite app_state)
+      if (method === "GET" && pathname === "/api/onboarding") {
+        const onboarding = store.getOnboardingState();
+        sendJson(res, 200, {
+          onboarding,
+          scopes_count: store.listScopes().length
+        });
+        return;
+      }
+
+      if (method === "PATCH" && pathname === "/api/onboarding") {
+        const principal = requirePrincipal(await resolvePrincipal(req));
+        if (hasCustomResolver && principal.kind !== "local") {
+          sendJson(res, 403, { error: "Onboarding settings are restricted to the local workspace owner." });
+          return;
+        }
+        const body = await readJsonBody(req);
+        const onboarding = store.updateOnboardingState({
+          completed: typeof body.completed === "boolean" ? body.completed : undefined,
+          dismissed: typeof body.dismissed === "boolean" ? body.dismissed : undefined,
+          mode:
+            body.mode === null || body.mode === "sandbox" || body.mode === "local" || body.mode === "cloud"
+              ? body.mode
+              : undefined,
+          step:
+            body.step === "welcome" ||
+            body.step === "mode" ||
+            body.step === "project" ||
+            body.step === "task" ||
+            body.step === "done"
+              ? body.step
+              : undefined,
+          created_scope_id:
+            body.created_scope_id === null || typeof body.created_scope_id === "string"
+              ? body.created_scope_id
+              : undefined,
+          checklist:
+            body.checklist && typeof body.checklist === "object"
+              ? (body.checklist as Record<string, boolean>)
+              : undefined
+        });
+        sendJson(res, 200, { onboarding });
+        return;
+      }
+
+      if (method === "POST" && pathname === "/api/onboarding/reset-demo") {
+        const principal = requirePrincipal(await resolvePrincipal(req));
+        if (hasCustomResolver && principal.kind !== "local") {
+          sendJson(res, 403, { error: "Resetting demo data is restricted to the local workspace owner." });
+          return;
+        }
+        const result = store.resetOnboardingDemo();
+        sendJson(res, 200, result);
+        return;
+      }
+
       // Scopes / Projects
       if (method === "GET" && pathname === "/api/scopes") {
         const principal = requirePrincipal(await resolvePrincipal(req));

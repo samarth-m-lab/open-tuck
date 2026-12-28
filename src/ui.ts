@@ -276,6 +276,38 @@ export function renderWorkspaceHtml(): string {
       border: 1px solid var(--border-subtle); background: var(--bg-elevated);
       font-size: 12px; color: var(--text-muted);
     }
+
+    dialog.ob-dialog {
+      max-width: 680px; width: calc(100% - 28px);
+      background: var(--bg-surface); color: var(--text-primary);
+      border: 1px solid var(--border-subtle); border-radius: 16px;
+      padding: 22px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.52);
+    }
+    dialog.ob-dialog::backdrop { background: rgba(10, 11, 14, 0.72); backdrop-filter: blur(4px); }
+    .ob-steps { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .ob-step-pill { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border-subtle); color: var(--text-muted); }
+    .ob-step-pill.active { border-color: var(--accent-blue); color: var(--text-primary); background: var(--bg-elevated); }
+    .ob-step-pill.done { border-color: var(--ok); color: var(--ok); }
+    .ob-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 680px) { .ob-grid { grid-template-columns: 1fr; } }
+    .ob-choice {
+      text-align: left; padding: 12px; border-radius: 12px;
+      border: 1px solid var(--border-subtle); background: var(--bg-elevated);
+      cursor: pointer; display: flex; flex-direction: column; gap: 6px;
+      transition: border-color 0.16s ease;
+    }
+    .ob-choice:hover, .ob-choice.active { border-color: var(--accent-blue); }
+    .ob-checklist { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 820px) { .ob-checklist { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 520px) { .ob-checklist { grid-template-columns: 1fr; } }
+    .ob-check-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 9px;
+      border: 1px solid var(--border-subtle); background: var(--bg-canvas);
+      font-size: 12px;
+    }
+    .ob-check-item.done { border-color: var(--ok); color: var(--ok); }
+    .ob-banner { border-color: var(--accent-blue); margin-bottom: 12px; }
   </style>
 </head>
 <body>
@@ -308,6 +340,7 @@ export function renderWorkspaceHtml(): string {
           <button type="button" id="simpleModeBtn" class="active">Simple view</button>
           <button type="button" id="devModeBtn">Developer details</button>
         </div>
+        <button type="button" class="btn sm" id="openOnboardingBtn">Setup guide</button>
         <button type="button" class="btn sm" id="themeToggleBtn" title="Toggle light or dark theme">Light mode</button>
         <button type="button" class="btn sm" id="toggleInspectorBtn">See what gets sent</button>
       </div>
@@ -356,6 +389,23 @@ export function renderWorkspaceHtml(): string {
 
       <!-- Center Main Content -->
       <main class="main">
+        <!-- Guided First-Task Checklist Banner (shown during Step 4 until finished/dismissed) -->
+        <section id="onboardingChecklistBanner" class="card ob-banner stack hidden" aria-label="Getting started checklist" style="gap:10px;">
+          <div class="row between">
+            <div>
+              <strong style="font-size:14px;">First five minutes checklist</strong>
+              <div class="muted" id="obChecklistProgress">0 of 6 completed</div>
+            </div>
+            <div class="row">
+              <button type="button" class="btn sm" id="obRunSampleBtn">Run harmless sample</button>
+              <button type="button" class="btn sm" id="obResetDemoBtn">Reset demo</button>
+              <button type="button" class="btn primary sm" id="obFinishBtn">Finish setup</button>
+            </div>
+          </div>
+          <div class="ob-checklist" id="obChecklistGrid"></div>
+          <div class="small" style="color:var(--text-muted);">Boundary: direct pastes into external AI web apps outside Open Tuck are not covered.</div>
+        </section>
+
         <!-- VIEW: CHAT & DISPATCH -->
         <section id="view-chat" class="stack" style="gap:14px;">
           <div class="card row between" style="gap:10px;">
@@ -675,6 +725,79 @@ export function renderWorkspaceHtml(): string {
     </div>
   </div>
 
+  <dialog id="onboardingDialog" class="ob-dialog" aria-labelledby="obTitle">
+    <div class="row between" style="margin-bottom:10px;">
+      <div class="ob-steps" id="obStepPills" aria-label="Setup steps" style="margin-bottom:0;">
+        <span class="ob-step-pill" data-ob-pill="welcome">1. Welcome</span>
+        <span class="ob-step-pill" data-ob-pill="mode">2. Start mode</span>
+        <span class="ob-step-pill" data-ob-pill="project">3. First project</span>
+      </div>
+      <button type="button" class="btn sm" id="obSkipBtn">Skip for now</button>
+    </div>
+
+    <!-- Step 1: Welcome -->
+    <div id="obStep-welcome" class="stack" style="gap:12px;">
+      <h2 id="obTitle" style="margin:0;font-size:20px;">Welcome to Open Tuck</h2>
+      <p style="margin:0;color:var(--text-primary);font-size:14px;">
+        Open Tuck keeps project context and task handoffs organised across supported AI assistants, with local policy checks.
+      </p>
+      <div class="boundary-note">
+        <strong>What is local and what is not covered:</strong> Your projects, memories, checkpoints, and activity ledger stay locally in SQLite on this computer by default. Connected AI hosts decide when to call Open Tuck tools. Direct pastes or uploads into external AI web apps outside Open Tuck are not covered.
+      </div>
+      <div class="row between" style="margin-top:4px;">
+        <button type="button" class="btn" id="obExploreDemoBtn">Explore a safe demo</button>
+        <button type="button" class="btn primary" id="obStartSetupBtn">Set up Open Tuck</button>
+      </div>
+    </div>
+
+    <!-- Step 2: Choose how to start -->
+    <div id="obStep-mode" class="stack hidden" style="gap:12px;">
+      <h2 style="margin:0;font-size:19px;">Choose how to start</h2>
+      <p class="muted" style="margin:0;">You do not need an API key, account, or payment to create a project, save memories, checkpoint, resume, or inspect evidence.</p>
+      <div class="ob-grid">
+        <button type="button" class="ob-choice active" data-ob-mode="sandbox">
+          <span class="pill local" style="align-self:flex-start;">Recommended</span>
+          <strong>Try offline (Policy Sandbox)</strong>
+          <span class="muted">Zero API key, zero network call, zero cost. Best way to complete your first task safely.</span>
+        </button>
+        <button type="button" class="ob-choice" data-ob-mode="local">
+          <span class="pill" style="align-self:flex-start;">On-device / Self-hosted</span>
+          <strong>Connect a local model</strong>
+          <span class="muted">Ollama, LM Studio, or vLLM. Only loopback URLs stay on this device; remote URLs are external destinations.</span>
+        </button>
+        <button type="button" class="ob-choice" data-ob-mode="cloud">
+          <span class="pill cloud" style="align-self:flex-start;">API billing</span>
+          <strong>Connect a cloud API</strong>
+          <span class="muted">OpenAI, Gemini, or Anthropic API keys are separate from consumer ChatGPT, Gemini, or Claude subscriptions.</span>
+        </button>
+      </div>
+      <div class="row between" style="margin-top:4px;">
+        <button type="button" class="btn" id="obBackToWelcomeBtn">Back</button>
+        <button type="button" class="btn primary" id="obContinueModeBtn">Continue</button>
+      </div>
+    </div>
+
+    <!-- Step 3: Create first Project -->
+    <div id="obStep-project" class="stack hidden" style="gap:12px;">
+      <h2 style="margin:0;font-size:19px;">Create your first Project</h2>
+      <p class="muted" style="margin:0;">Each Project is a separate context boundary so notes from one client or task never mix into another.</p>
+      <div class="stack" style="gap:8px;">
+        <label class="label" for="obProjectName">Project name</label>
+        <input class="input" id="obProjectName" placeholder="For example: Website Launch or Client A" />
+        <label class="label" for="obProjectDesc">Short description (optional)</label>
+        <input class="input" id="obProjectDesc" placeholder="What work belongs in this project?" />
+      </div>
+      <div class="boundary-note" id="obProjectError" style="border-color:var(--err);color:var(--err);" hidden></div>
+      <div class="row between" style="margin-top:4px;">
+        <button type="button" class="btn" id="obBackToModeBtn">Back</button>
+        <div class="row">
+          <button type="button" class="btn" id="obUseSampleBtn">Use sample project</button>
+          <button type="button" class="btn primary" id="obCreateProjectBtn">Create &amp; start checklist</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
   <div id="toastBar" class="toast-bar hidden" role="status" aria-live="polite"></div>
 
   <script>
@@ -690,7 +813,22 @@ export function renderWorkspaceHtml(): string {
       editingMemoryId: null,
       taskVersion: 0,
       latestPacket: null,
-      inspectorOpen: false
+      inspectorOpen: false,
+      onboarding: {
+        completed: false,
+        dismissed: false,
+        mode: "sandbox",
+        step: "welcome",
+        created_scope_id: null,
+        checklist: {
+          saved_memory: false,
+          recalled_memory: false,
+          checkpointed: false,
+          resumed: false,
+          viewed_ledger: false,
+          viewed_report: false
+        }
+      }
     };
 
     const $ = id => document.getElementById(id);
@@ -1746,6 +1884,270 @@ export function renderWorkspaceHtml(): string {
       URL.revokeObjectURL(url);
     });
 
+    // First-run onboarding wizard & checklist
+    let obSelectedMode = "sandbox";
+
+    function slugifyProject(name) {
+      const cleaned = String(name || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 40);
+      return cleaned || "my-project";
+    }
+
+    function showOnboardingStep(step) {
+      ["welcome", "mode", "project"].forEach(s => {
+        const panel = $("obStep-" + s);
+        if (panel) panel.classList.toggle("hidden", s !== step);
+        const pill = document.querySelector("[data-ob-pill='" + s + "']");
+        if (pill) {
+          pill.classList.toggle("active", s === step);
+          const order = ["welcome", "mode", "project"];
+          pill.classList.toggle("done", order.indexOf(s) < order.indexOf(step));
+        }
+      });
+    }
+
+    function renderOnboardingChecklist() {
+      const ob = state.onboarding;
+      const banner = $("onboardingChecklistBanner");
+      const showBanner = ob && !ob.completed && !ob.dismissed && ob.step === "task";
+      banner.classList.toggle("hidden", !showBanner);
+      if (!showBanner) return;
+
+      const items = [
+        ["saved_memory", "1. Save a Memory", "memory"],
+        ["recalled_memory", "2. Recall Memory", "memory"],
+        ["checkpointed", "3. Save Checkpoint", "continuity"],
+        ["resumed", "4. Resume Task", "continuity"],
+        ["viewed_ledger", "5. Inspect Activity Ledger", "trust"],
+        ["viewed_report", "6. Preview Evidence Report", "trust"]
+      ];
+      const grid = $("obChecklistGrid");
+      clear(grid);
+      let doneCount = 0;
+      items.forEach(([key, label, targetView]) => {
+        const done = Boolean(ob.checklist && ob.checklist[key]);
+        if (done) doneCount += 1;
+        const row = el("div", { class: "ob-check-item" + (done ? " done" : "") });
+        row.appendChild(el("span", {}, (done ? "[Done] " : "") + label));
+        const btn = el("button", { type: "button", class: "btn sm" }, "Open");
+        btn.addEventListener("click", () => {
+          setView(targetView);
+          if (targetView === "trust") {
+            loadTrustLedger();
+            saveOnboarding({ checklist: { viewed_ledger: true } });
+          }
+        });
+        row.appendChild(btn);
+        grid.appendChild(row);
+      });
+      $("obChecklistProgress").textContent = doneCount + " of 6 completed in project " + (state.scopeId || "(select one)");
+    }
+
+    async function saveOnboarding(patch) {
+      const res = await api("/api/onboarding", {
+        method: "PATCH",
+        body: JSON.stringify(patch)
+      });
+      if (res.ok && res.data && res.data.onboarding) {
+        state.onboarding = res.data.onboarding;
+        renderOnboardingChecklist();
+      }
+      return res;
+    }
+
+    async function ensureSampleDemoProject() {
+      const existing = state.scopes.find(s => s.id === "sandbox-demo");
+      if (existing) {
+        state.scopeId = existing.id;
+        return existing;
+      }
+      const res = await api("/api/scopes", {
+        method: "POST",
+        body: JSON.stringify({
+          id: "sandbox-demo",
+          name: "Sample Sandbox Project",
+          description: "Harmless practice project created explicitly during setup."
+        })
+      });
+      if (res.ok && res.data && res.data.scope) {
+        await loadScopes();
+        state.scopeId = "sandbox-demo";
+        await loadTasks();
+        await loadMessages();
+        return res.data.scope;
+      }
+      return null;
+    }
+
+    async function loadOnboarding() {
+      const res = await api("/api/onboarding");
+      if (!res.ok || !res.data || !res.data.onboarding) return;
+      state.onboarding = res.data.onboarding;
+      obSelectedMode = state.onboarding.mode || "sandbox";
+      renderOnboardingChecklist();
+      if (!state.onboarding.completed && !state.onboarding.dismissed && state.onboarding.step !== "task") {
+        showOnboardingStep(state.onboarding.step === "done" ? "welcome" : state.onboarding.step);
+        const dlg = $("onboardingDialog");
+        if (dlg && typeof dlg.showModal === "function" && !dlg.open) {
+          dlg.showModal();
+        }
+      }
+    }
+
+    $("openOnboardingBtn").addEventListener("click", () => {
+      showOnboardingStep(state.onboarding.step === "task" ? "welcome" : state.onboarding.step);
+      $("onboardingDialog").showModal();
+    });
+    $("obSkipBtn").addEventListener("click", async () => {
+      await saveOnboarding({ dismissed: true });
+      $("onboardingDialog").close();
+    });
+    $("obStartSetupBtn").addEventListener("click", async () => {
+      await saveOnboarding({ step: "mode", dismissed: false });
+      showOnboardingStep("mode");
+    });
+    $("obBackToWelcomeBtn").addEventListener("click", () => showOnboardingStep("welcome"));
+    $("obBackToModeBtn").addEventListener("click", () => showOnboardingStep("mode"));
+
+    document.querySelectorAll("[data-ob-mode]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        obSelectedMode = btn.getAttribute("data-ob-mode") || "sandbox";
+        document.querySelectorAll("[data-ob-mode]").forEach(b => {
+          b.classList.toggle("active", b === btn);
+        });
+      });
+    });
+
+    $("obContinueModeBtn").addEventListener("click", async () => {
+      await saveOnboarding({ mode: obSelectedMode, step: "project" });
+      showOnboardingStep("project");
+    });
+
+    $("obExploreDemoBtn").addEventListener("click", async () => {
+      const demo = await ensureSampleDemoProject();
+      if (!demo) {
+        showToast("Could not create sample project.");
+        return;
+      }
+      await saveOnboarding({ mode: "sandbox", step: "task", created_scope_id: "sandbox-demo", dismissed: false });
+      $("onboardingDialog").close();
+      showToast("Ready in offline Policy Sandbox (no API key needed).");
+    });
+
+    $("obUseSampleBtn").addEventListener("click", async () => {
+      const demo = await ensureSampleDemoProject();
+      if (!demo) {
+        $("obProjectError").hidden = false;
+        $("obProjectError").textContent = "Could not create sample project.";
+        return;
+      }
+      await saveOnboarding({ step: "task", created_scope_id: "sandbox-demo", dismissed: false });
+      $("onboardingDialog").close();
+      showToast("Created harmless sample project.");
+    });
+
+    $("obCreateProjectBtn").addEventListener("click", async () => {
+      const name = $("obProjectName").value.trim();
+      const desc = $("obProjectDesc").value.trim();
+      const errBox = $("obProjectError");
+      if (!name) {
+        errBox.hidden = false;
+        errBox.textContent = "Please enter a plain-language project name (for example: Website Launch).";
+        return;
+      }
+      errBox.hidden = true;
+      const slug = slugifyProject(name);
+      const res = await api("/api/scopes", {
+        method: "POST",
+        body: JSON.stringify({ id: slug, name, description: desc })
+      });
+      if (!res.ok) {
+        errBox.hidden = false;
+        errBox.textContent = (res.data && res.data.error) || "Could not create project. Try a different name.";
+        return;
+      }
+      await loadScopes();
+      state.scopeId = res.data.scope.id;
+      await loadTasks();
+      await loadMessages();
+      await saveOnboarding({ step: "task", created_scope_id: res.data.scope.id, dismissed: false });
+      $("onboardingDialog").close();
+      if (obSelectedMode === "local" || obSelectedMode === "cloud") {
+        setView("providers");
+        showToast("Project created. Configure a provider below or stay in Policy Sandbox.");
+      } else {
+        showToast("Project created. Follow the first five minutes checklist above.");
+      }
+    });
+
+    $("obRunSampleBtn").addEventListener("click", async () => {
+      const targetScope = state.scopeId || (await ensureSampleDemoProject())?.id;
+      if (!targetScope) {
+        showToast("Create or select a project first.");
+        return;
+      }
+      // Run real harmless end-to-end Sandbox steps inside the active scope.
+      const mem = await api("/api/memories", {
+        method: "POST",
+        body: JSON.stringify({
+          scope_id: targetScope,
+          title: "Plain-English launch rule",
+          content: "Launch checklist stays in plain English for new readers.",
+          source: "ui-onboarding"
+        })
+      });
+      const rec = await api("/api/memories?scope_id=" + encodeURIComponent(targetScope) + "&query=checklist");
+      const cp = await api("/api/checkpoint", {
+        method: "POST",
+        body: JSON.stringify({
+          scope_id: targetScope,
+          task_id: "getting-started-task",
+          owner_id: "ui-onboarding",
+          expected_version: 0,
+          goal: "Verify Open Tuck locally with zero API key",
+          locked_decisions: ["Keep project notes isolated"],
+          last_completed: "Saved harmless sample memory",
+          open_steps: ["Preview Evidence Report"],
+          verification: "Completed via offline Policy Sandbox"
+        })
+      });
+      const resm = await api("/api/resume?scope_id=" + encodeURIComponent(targetScope) + "&task_id=getting-started-task");
+      const rep = await api("/api/evidence?scope_id=" + encodeURIComponent(targetScope));
+      await saveOnboarding({
+        checklist: {
+          saved_memory: mem.ok,
+          recalled_memory: rec.ok,
+          checkpointed: cp.ok,
+          resumed: resm.ok,
+          viewed_ledger: rep.ok,
+          viewed_report: rep.ok
+        }
+      });
+      await loadTasks();
+      await loadTrustLedger();
+      showToast("Completed sample workflow in " + targetScope + " (zero API key used).");
+    });
+
+    $("obResetDemoBtn").addEventListener("click", async () => {
+      const res = await api("/api/onboarding/reset-demo", { method: "POST" });
+      if (res.ok && res.data) {
+        state.onboarding = res.data.onboarding;
+        await loadScopes();
+        await loadTasks();
+        await loadMessages();
+        renderOnboardingChecklist();
+        showToast(res.data.deleted_demo ? "Sample demo data cleared. Real projects untouched." : "Setup checklist reset.");
+      }
+    });
+
+    $("obFinishBtn").addEventListener("click", async () => {
+      await saveOnboarding({ completed: true, step: "done" });
+      showToast("Setup complete. Reopen Setup guide anytime from the top bar.");
+    });
+
     // Bootstrap
     (async function init() {
       await loadHealth();
@@ -1753,6 +2155,7 @@ export function renderWorkspaceHtml(): string {
       await loadScopes();
       await loadTasks();
       await loadMessages();
+      await loadOnboarding();
     })();
   </script>
 </body>
