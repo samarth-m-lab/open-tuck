@@ -68,6 +68,10 @@ Destructive scope deletion/purge is authenticated UI/CLI-only and is never an ag
 
 Pre-PMF / active local-first implementation. No customer interviews, paid pilots, activation, retention or renewal evidence is represented as completed in this repository.
 
+## Open Core & Licensing
+
+The local-first Open Tuck core (CLI, SQLite/FTS5 memory, Tuck Continuity, Tuck Shield, Trust Evidence ledger, and six locked MCP tools) is open source under the [MIT License](LICENSE). Optional commercial extensions (such as team/remote governance, managed orchestration, and executive assistant modules) are developed and licensed separately outside this repository.
+
 ## Environment Variables & Development
 
 ```env

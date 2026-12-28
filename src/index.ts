@@ -75,10 +75,6 @@ function parseArgs(argv: string[]) {
     to: getFlag("--to"),
     action: getFlag("--action"),
     format: getFlag("--format") ?? "json",
-    windowMinutes: getFlag("--window") ? Number(getFlag("--window")) : undefined,
-    githubRepo: getFlag("--github-repo") ?? process.env.OPENTUCK_MASTER_TUCK_GITHUB_REPO,
-    includeNotion: args.includes("--notion") || process.env.OPENTUCK_MASTER_TUCK_NOTION === "1",
-    notionQuery: getFlag("--notion-query"),
     port: Number(getFlag("--port") ?? process.env.OPENTUCK_PORT ?? "3141"),
     host: getFlag("--host") ?? process.env.OPENTUCK_HOST ?? "127.0.0.1"
   };
@@ -220,40 +216,6 @@ if (parsed.subcommand === "ui") {
     console.error(err instanceof Error ? err.message : "Evidence export failed.");
     store.close();
     process.exit(1);
-  }
-  store.close();
-} else if (parsed.subcommand === "founder-brief") {
-  const { buildMasterTuckSummary, formatMasterTuckMarkdown, isMasterTuckEnabled } = await import("./master-tuck.js");
-  if (!isMasterTuckEnabled()) {
-    console.error("founder-brief is an internal founder preview. Set OPENTUCK_MASTER_TUCK=1 to enable.");
-    process.exit(1);
-  }
-  if (parsed.format !== "json" && parsed.format !== "md") {
-    console.error(`Unsupported --format "${parsed.format}". Use "json" or "md".`);
-    process.exit(1);
-  }
-  const store = new Store(dbPath, explicitScopes ?? ["demo-client"], {
-    loadPersistedScopes: !explicitScopes
-  });
-  let githubSignals = null;
-  if (parsed.githubRepo) {
-    const { fetchGitHubReadOnlySignals } = await import("./providers/github-readonly.js");
-    githubSignals = await fetchGitHubReadOnlySignals(parsed.githubRepo);
-  }
-  let notionSignals = null;
-  if (parsed.includeNotion) {
-    const { fetchNotionReadOnlySignals } = await import("./providers/notion-readonly.js");
-    notionSignals = await fetchNotionReadOnlySignals({ query: parsed.notionQuery });
-  }
-  const summary = buildMasterTuckSummary(store, {
-    decisionWindowMinutes: parsed.windowMinutes,
-    githubSignals,
-    notionSignals
-  });
-  if (parsed.format === "md") {
-    process.stdout.write(formatMasterTuckMarkdown(summary));
-  } else {
-    console.log(JSON.stringify(summary, null, 2));
   }
   store.close();
 } else if (parsed.subcommand === "mcp") {
