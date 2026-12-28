@@ -241,11 +241,17 @@
     .tech-note { font-size: 12px; color: var(--muted); border-top: 1px dashed var(--border); padding-top: 8px; margin-top: auto; }
 
     /* Walkthrough video */
-    .tour-shell { padding: 10px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 16px; }
-    .tour-video { width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: 10px; background: #0A0B0E; }
-    .chapter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    .chapter-btn { font-size: 12px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-elevated); cursor: pointer; color: var(--fg); }
+    .tour-layout { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 24px; align-items: center; }
+    .tour-meta { display: flex; flex-direction: column; gap: 10px; }
+    .tour-shell { width: 100%; max-width: 720px; justify-self: end; padding: 8px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 14px; }
+    .tour-video { width: 100%; height: auto; max-width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: 8px; background: #0A0B0E; object-fit: contain; }
+    .chapter-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
+    .chapter-btn { font-size: 12px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-elevated); cursor: pointer; color: var(--fg); text-align: left; }
     .chapter-btn:hover { border-color: var(--cobalt); }
+    @media (max-width: 900px) {
+      .tour-layout { grid-template-columns: 1fr; gap: 14px; }
+      .tour-shell { max-width: 100%; justify-self: stretch; padding: 6px; border-radius: 12px; }
+    }
 
     /* Interactive Preview */
     .preview-banner {
@@ -323,7 +329,7 @@
         <span>Open Tuck</span>
       </a>
       <nav class="links" aria-label="Primary navigation">
-        <a href="#tour">50s Tour</a>
+        <a href="#tour">Tour</a>
         <a href="#pillars">How it helps</a>
         <a href="#preview">Try it</a>
         <a href="#architecture">How it works</a>
@@ -348,7 +354,7 @@
         Stop pasting passwords into AI by accident, keep each client's notes separate, and pick up the exact same task when you switch between ChatGPT, Claude, Gemini, Cursor, or local AI.
       </p>
       <div class="row">
-        <a class="btn primary" href="#tour">Watch 50s tour</a>
+        <a class="btn primary" href="#tour">Watch narrated tour</a>
         <a class="btn" href="#preview">Try live sandbox</a>
         <a class="btn" href="https://github.com/samarth-m-lab/open-tuck" target="_blank" rel="noopener noreferrer">View source on GitHub</a>
       </div>
@@ -358,33 +364,35 @@
     </section>
 
     <section id="tour" class="block">
-      <div class="row between" style="margin-bottom:10px;">
-        <div>
-          <h2>See how Open Tuck works in 50 seconds</h2>
-          <p class="muted" style="margin:0;">One quick captioned walkthrough: safety check, clean tool handoff, and proof report.</p>
+      <div class="tour-layout">
+        <div class="tour-meta">
+          <h2 style="margin:0;">See how Open Tuck works in 78 seconds</h2>
+          <p class="muted" style="margin:0;">Narrated tour with burned-in captions: safety check, clean tool handoff, and proof report. Turn sound on to listen.</p>
+          <div class="chapter-bar" aria-label="Video chapters">
+            <button type="button" class="chapter-btn" data-seek="0">0:00 The problem</button>
+            <button type="button" class="chapter-btn" data-seek="18">0:18 Mask &amp; block secrets</button>
+            <button type="button" class="chapter-btn" data-seek="39">0:39 Switch AI cleanly</button>
+            <button type="button" class="chapter-btn" data-seek="57">0:57 Proof report</button>
+          </div>
+          <div style="margin-top:4px;">
+            <button type="button" class="btn sm" id="openReportModalBtn">Preview sample report</button>
+          </div>
         </div>
-        <button type="button" class="btn sm" id="openReportModalBtn">Preview sample report</button>
-      </div>
-      <div class="tour-shell">
-        <video
-          id="tourVideo"
-          class="tour-video"
-          controls
-          playsinline
-          preload="metadata"
-          poster="/walkthrough-poster.png"
-          width="1280"
-          height="720"
-          aria-label="50-second captioned walkthrough showing Open Tuck redacting emails, blocking API keys, handing off tasks between AI assistants, and verifying a tamper-evident report"
-        >
-          <source src="/open-tuck-walkthrough.mp4" type="video/mp4" />
-          Your browser does not support embedded video. Try the interactive sandbox below instead.
-        </video>
-        <div class="chapter-bar" aria-label="Video chapters">
-          <button type="button" class="chapter-btn" data-seek="0">0:00 The problem</button>
-          <button type="button" class="chapter-btn" data-seek="10">0:10 Mask &amp; block secrets</button>
-          <button type="button" class="chapter-btn" data-seek="26">0:26 Switch AI cleanly</button>
-          <button type="button" class="chapter-btn" data-seek="39">0:39 Proof report</button>
+        <div class="tour-shell">
+          <video
+            id="tourVideo"
+            class="tour-video"
+            controls
+            playsinline
+            preload="metadata"
+            poster="/walkthrough-poster.png"
+            width="1280"
+            height="720"
+            aria-label="78-second narrated and captioned walkthrough showing Open Tuck redacting emails, blocking API keys, handing off tasks between AI assistants, and verifying a tamper-evident report"
+          >
+            <source src="/open-tuck-walkthrough.mp4" type="video/mp4" />
+            Your browser does not support embedded video. Try the interactive sandbox below instead.
+          </video>
         </div>
       </div>
     </section>
