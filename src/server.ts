@@ -738,15 +738,39 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
       const buildCollabPayload = (scopeId: string, taskId: string) => {
         const entries = store.listCollabEntries(scopeId, taskId);
         const summary = summarizeCollabEntries(scopeId, taskId, entries);
-        const packet = store.resume(scopeId, taskId);
+        const rawPacket = store.resume(scopeId, taskId);
+        const packetSafe = rawPacket && scanText(JSON.stringify(rawPacket)).allowed;
+        if (rawPacket && !packetSafe) {
+          store.recordAuditEvent(scopeId, "ui", "tier_3_focused_gate", "collab_recall_blocked", {
+            task_id: taskId,
+            source: "checkpoint",
+            decision: "blocked"
+          });
+        }
+        const packet = packetSafe ? rawPacket : null;
         const query = summary.task_spec?.objective || packet?.goal || "";
-        const contextMemories = store
-          .recall(scopeId, query, 6)
-          .map(m => ({
+        const rawMemories = store.recall(scopeId, query, 6);
+        const contextMemories: Array<{ title: string; source: string; snippet: string }> = [];
+        let blockedMemoryCount = 0;
+        for (const m of rawMemories) {
+          if (!scanText(m.title + "\n" + m.content).allowed) {
+            blockedMemoryCount += 1;
+            continue;
+          }
+          contextMemories.push({
             title: m.title,
             source: m.source,
             snippet: m.content.replace(/\s+/g, " ").trim().slice(0, 180)
-          }));
+          });
+        }
+        if (blockedMemoryCount > 0) {
+          store.recordAuditEvent(scopeId, "ui", "tier_3_focused_gate", "collab_recall_blocked", {
+            task_id: taskId,
+            source: "memory",
+            blocked_count: blockedMemoryCount,
+            decision: "blocked"
+          });
+        }
         const brief_markdown = buildCollabBriefMarkdown({
           summary,
           checkpoint: packet
@@ -797,7 +821,11 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
         if (format === "json") {
           sendJson(res, 200, data);
         } else {
-          res.writeHead(200, { "Content-Type": "text/markdown; charset=utf-8" });
+          res.writeHead(200, {
+            "content-type": "text/markdown; charset=utf-8",
+            "x-content-type-options": "nosniff",
+            "cache-control": "no-store"
+          });
           res.end(data.brief_markdown);
         }
         return;
@@ -821,17 +849,33 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
           });
           return;
         }
-        assertScopeAccess(await resolvePrincipal(req), scopeId);
+        const principal = await resolvePrincipal(req);
+        assertScopeAccess(principal, scopeId);
+
+        // Scan task_id first so raw secrets in task_id never leak into DB or audit logs.
+        const taskIdScan = scanText(taskId);
+        if (!taskIdScan.allowed) {
+          store.recordAuditEvent(scopeId, "ui", "tier_3_focused_gate", "collab_blocked", {
+            task_id: "[blocked]",
+            kind,
+            decision: "blocked"
+          });
+          sendJson(res, 400, { error: taskIdScan.reason, blocked: true });
+          return;
+        }
 
         const validRoles: CollabRole[] = ["antigravity", "chatgpt", "gemini", "founder"];
         const requestedRole = String(body.role ?? "").trim().toLowerCase() as CollabRole;
-        const validRelays: CollabRelayMode[] = [
-          "manual_relay",
-          "local_ui",
-          "builder_session",
-          "mcp_tool"
-        ];
-        const requestedRelay = String(body.relay_mode ?? "").trim() as CollabRelayMode;
+        // HTTP/UI callers must never forge mcp_tool provenance.
+        const validHttpRelays: CollabRelayMode[] = ["manual_relay", "local_ui", "builder_session"];
+        const rawRelayInput = body.relay_mode !== undefined ? String(body.relay_mode).trim() : "";
+        if (rawRelayInput && !validHttpRelays.includes(rawRelayInput as CollabRelayMode)) {
+          sendJson(res, 400, {
+            error: "Invalid relay_mode for HTTP submission. Use manual_relay, local_ui, or builder_session."
+          });
+          return;
+        }
+        const requestedRelay = rawRelayInput as CollabRelayMode;
         const toList = (v: unknown): string[] =>
           Array.isArray(v)
             ? v.map(String).map(s => s.trim()).filter(Boolean)
@@ -843,13 +887,12 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
               : [];
 
         let role: CollabRole = validRoles.includes(requestedRole) ? requestedRole : "founder";
-        let relayMode: CollabRelayMode = validRelays.includes(requestedRelay)
-          ? requestedRelay
-          : "manual_relay";
+        let relayMode: CollabRelayMode = requestedRelay || "manual_relay";
         let agentName = String(body.agent_name ?? "").trim();
         let status: CollabStatus = "active";
         let refId: string | null = body.ref_id ? String(body.ref_id).trim() || null : null;
         let payload: Record<string, unknown> = {};
+        let rawTextForScan = "";
 
         if (kind === "task_spec") {
           const objective = String(body.objective ?? "").trim();
@@ -869,6 +912,7 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
           };
         } else if (kind === "agent_response") {
           const rawText = typeof body.raw_text === "string" ? body.raw_text : "";
+          rawTextForScan = rawText;
           const parsedReply = rawText.trim()
             ? parseAgentResponseInput(rawText)
             : {
@@ -885,7 +929,7 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
           }
           if (role === "founder") role = "chatgpt";
           // Never imply direct ChatGPT/Gemini integration when pasted via UI.
-          if (!validRelays.includes(requestedRelay)) {
+          if (!requestedRelay) {
             relayMode = role === "antigravity" ? "builder_session" : "manual_relay";
           }
           agentName =
@@ -901,7 +945,7 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
             sendJson(res, 400, { error: "topic and positions are required for disagreement." });
             return;
           }
-          if (!validRelays.includes(requestedRelay)) relayMode = "manual_relay";
+          if (!requestedRelay) relayMode = "manual_relay";
           agentName = agentName || role;
           status = "open";
           payload = {
@@ -910,6 +954,10 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
             impact: String(body.impact ?? "").trim()
           };
         } else if (kind === "founder_decision") {
+          if (hasCustomResolver && (!principal || principal.kind !== "local")) {
+            sendJson(res, 403, { error: "Founder decisions are restricted to the local workspace owner." });
+            return;
+          }
           const allowedDecisions = ["approved", "rejected", "deferred", "resolved_by_founder"];
           const decision = String(body.decision ?? "").trim();
           const summary = String(body.summary ?? "").trim();
@@ -932,7 +980,7 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
             return;
           }
           role = validRoles.includes(requestedRole) ? requestedRole : "antigravity";
-          relayMode = validRelays.includes(requestedRelay) ? requestedRelay : "builder_session";
+          relayMode = requestedRelay || "builder_session";
           agentName = agentName || "Antigravity";
           status = "active";
           const allowedCrit: CriterionStatus[] = ["pending", "met", "partial", "not_met"];
@@ -954,7 +1002,8 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
         }
 
         const serialized = JSON.stringify(payload);
-        const scan = scanText(serialized);
+        const scanTarget = `${agentName}\n${rawTextForScan}\n${serialized}`;
+        const scan = scanText(scanTarget);
         if (!scan.allowed) {
           store.recordAuditEvent(scopeId, "ui", "tier_3_focused_gate", "collab_blocked", {
             task_id: taskId,
@@ -966,7 +1015,7 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
         }
 
         if (kind === "agent_response" || kind === "disagreement") {
-          const injections = scanForPromptInjection(serialized);
+          const injections = scanForPromptInjection(scanTarget);
           if (injections.length > 0) {
             status = "quarantined";
           }

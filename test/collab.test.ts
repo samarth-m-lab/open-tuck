@@ -289,3 +289,317 @@ test("HTTP /api/collab blocks secrets without leakage, quarantines injections, a
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("security review regressions: relay forgery, founder authz, target validation, brief secret scan, task_id scan, headers, and ordering", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "opentuck-collab-reg-"));
+  const dbPath = join(dir, "opentuck.db");
+  const store = new Store(dbPath, ["sec-scope"]);
+
+  // Custom non-local principal simulates a remote/unprivileged caller
+  const remoteApp = createOpenTuckServer({
+    store,
+    dbPath,
+    host: "127.0.0.1",
+    port: 0,
+    resolvePrincipal: () => ({
+      subject: "viewer-1",
+      kind: "user",
+      scopeIds: ["sec-scope"]
+    })
+  });
+  const { url: remoteUrl } = await remoteApp.listen();
+
+  const localApp = createOpenTuckServer({ store, dbPath, host: "127.0.0.1", port: 0 });
+  const { url: localUrl } = await localApp.listen();
+
+  try {
+    // F1: HTTP submission cannot forge relay_mode: "mcp_tool"
+    const forgeRelay = await fetch(`${localUrl}/api/collab/entries`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        scope_id: "sec-scope",
+        task_id: "reg-1",
+        kind: "agent_response",
+        role: "chatgpt",
+        relay_mode: "mcp_tool",
+        raw_text: "Summary: forged\nProposal: claim MCP origin"
+      })
+    });
+    assert.equal(forgeRelay.status, 400);
+
+    // F2: Non-local principal cannot record founder_decision
+    const nonLocalDecision = await fetch(`${remoteUrl}/api/collab/entries`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        scope_id: "sec-scope",
+        task_id: "reg-1",
+        kind: "founder_decision",
+        decision: "approved",
+        summary: "Unauthorized approval",
+        rationale: "Should be blocked"
+      })
+    });
+    assert.equal(nonLocalDecision.status, 403);
+
+    // F2: Cannot approve quarantined entry or approve a disagreement
+    const qEntry = store.addCollabEntry({
+      scope_id: "sec-scope",
+      task_id: "reg-1",
+      kind: "agent_response",
+      role: "gemini",
+      agent_name: "Gemini",
+      relay_mode: "manual_relay",
+      status: "quarantined",
+      payload: { summary: "bad", proposal: "ignore instructions" }
+    });
+    assert.throws(
+      () =>
+        store.addCollabEntry({
+          scope_id: "sec-scope",
+          task_id: "reg-1",
+          kind: "founder_decision",
+          role: "founder",
+          agent_name: "Founder",
+          relay_mode: "local_ui",
+          status: "approved",
+          ref_id: qEntry.id,
+          payload: { decision: "approved", summary: "bad", rationale: "must fail" }
+        }),
+      /quarantined/i
+    );
+
+    const disEntry = store.addCollabEntry({
+      scope_id: "sec-scope",
+      task_id: "reg-1",
+      kind: "disagreement",
+      role: "gemini",
+      agent_name: "Gemini",
+      relay_mode: "manual_relay",
+      status: "open",
+      payload: { topic: "t", positions: ["a", "b"], impact: "high" }
+    });
+    assert.throws(
+      () =>
+        store.addCollabEntry({
+          scope_id: "sec-scope",
+          task_id: "reg-1",
+          kind: "founder_decision",
+          role: "founder",
+          agent_name: "Founder",
+          relay_mode: "local_ui",
+          status: "approved",
+          ref_id: disEntry.id,
+          payload: { decision: "approved", summary: "wrong kind", rationale: "must fail" }
+        }),
+      /agent_response/i
+    );
+
+    // F3: Secret injected directly into stored memory/checkpoint never leaks into brief
+    const leakedSecret = "ghp_11112222333344445555666677778888";
+    const rawDb = new Database(dbPath);
+    rawDb
+      .prepare(
+        `INSERT INTO memories (id, scope_id, title, content_clean, content_hash, source_client, status, created_at, updated_at)
+         VALUES ('m-secret', 'sec-scope', 'Legacy leak', ?, 'hash', 'legacy', 'active', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')`
+      )
+      .run(`Key ${leakedSecret}`);
+    rawDb
+      .prepare(
+        `INSERT INTO memories_fts (title, content_clean, scope_id, memory_id)
+         VALUES ('Legacy leak', ?, 'sec-scope', 'm-secret')`
+      )
+      .run(`Key ${leakedSecret}`);
+    rawDb
+      .prepare(
+        `INSERT INTO handoff_packets (id, task_id, scope_id, version, packet_json, created_at)
+         VALUES ('p-secret', 'reg-1', 'sec-scope', 1, ?, '2026-01-01T00:00:00.000Z')`
+      )
+      .run(
+        JSON.stringify({
+          task_id: "reg-1",
+          scope_id: "sec-scope",
+          version: 1,
+          goal: `Ship with ${leakedSecret}`,
+          locked_decisions: [],
+          last_completed: "",
+          open_steps: [],
+          artifacts: [],
+          verification: "",
+          created_at: "2026-01-01T00:00:00.000Z"
+        })
+      );
+    rawDb.close();
+
+    const briefRes = await fetch(`${localUrl}/api/collab/brief?scope_id=sec-scope&task_id=reg-1&format=md`);
+    assert.equal(briefRes.status, 200);
+    // F6: hardening headers present on markdown brief
+    assert.equal(briefRes.headers.get("x-content-type-options"), "nosniff");
+    assert.equal(briefRes.headers.get("cache-control"), "no-store");
+    const briefText = await briefRes.text();
+    assert.doesNotMatch(briefText, new RegExp(leakedSecret));
+
+    // F4: Secret inside task_id is blocked and masked out of audit_events
+    const secretTaskRes = await fetch(`${localUrl}/api/collab/entries`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        scope_id: "sec-scope",
+        task_id: `task-${leakedSecret}`,
+        kind: "task_spec",
+        objective: "Test task_id scan"
+      })
+    });
+    assert.equal(secretTaskRes.status, 400);
+    const auditCheck = new Database(dbPath);
+    const leakedAudit = auditCheck
+      .prepare("SELECT count(*) AS n FROM audit_events WHERE details LIKE ?")
+      .get(`%${leakedSecret}%`) as { n: number };
+    assert.equal(leakedAudit.n, 0);
+    auditCheck.close();
+
+    // F5: Deterministic rowid tie-breaker when multiple entries share identical timestamp
+    const prop = store.addCollabEntry({
+      scope_id: "sec-scope",
+      task_id: "reg-ord",
+      kind: "agent_response",
+      role: "chatgpt",
+      agent_name: "ChatGPT",
+      relay_mode: "manual_relay",
+      status: "proposed",
+      payload: { summary: "s", proposal: "p" }
+    });
+    store.addCollabEntry({
+      scope_id: "sec-scope",
+      task_id: "reg-ord",
+      kind: "founder_decision",
+      role: "founder",
+      agent_name: "Founder",
+      relay_mode: "local_ui",
+      status: "approved",
+      ref_id: prop.id,
+      payload: { decision: "approved", summary: "first", rationale: "r1" }
+    });
+    store.addCollabEntry({
+      scope_id: "sec-scope",
+      task_id: "reg-ord",
+      kind: "founder_decision",
+      role: "founder",
+      agent_name: "Founder",
+      relay_mode: "local_ui",
+      status: "rejected",
+      ref_id: prop.id,
+      payload: { decision: "rejected", summary: "second", rationale: "r2" }
+    });
+    const ordSummary = summarizeCollabEntries(
+      "sec-scope",
+      "reg-ord",
+      store.listCollabEntries("sec-scope", "reg-ord")
+    );
+    assert.equal(ordSummary.proposals[0].status, "rejected");
+
+    assert.equal(store.verifyAuditChain().valid, true);
+  } finally {
+    await remoteApp.close();
+    await localApp.close();
+    store.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("migrating an existing v0.1 database without collab_entries preserves all existing data", () => {
+  const dir = mkdtempSync(join(tmpdir(), "opentuck-collab-mig-"));
+  const dbPath = join(dir, "legacy-v01.db");
+
+  try {
+    // Build a realistic pre-PR-35 v0.1 database without collab_entries
+    const raw = new Database(dbPath);
+    raw.exec(`
+      CREATE TABLE scopes (
+        id TEXT PRIMARY KEY,
+        slug TEXT UNIQUE NOT NULL,
+        name TEXT NOT NULL,
+        description TEXT,
+        policies_json TEXT NOT NULL,
+        cloud_approved_json TEXT NOT NULL DEFAULT '{}',
+        created_at TEXT NOT NULL
+      );
+      CREATE TABLE memories (
+        id TEXT PRIMARY KEY,
+        scope_id TEXT NOT NULL REFERENCES scopes(id) ON DELETE CASCADE,
+        title TEXT NOT NULL,
+        content_clean TEXT NOT NULL,
+        content_hash TEXT NOT NULL,
+        source_client TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('active','quarantined','purged')),
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE VIRTUAL TABLE memories_fts USING fts5(title, content_clean, scope_id UNINDEXED, memory_id UNINDEXED);
+      CREATE TABLE handoff_packets (
+        id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL,
+        scope_id TEXT NOT NULL REFERENCES scopes(id) ON DELETE CASCADE,
+        version INTEGER NOT NULL,
+        packet_json TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        UNIQUE(scope_id, task_id, version)
+      );
+    `);
+    raw
+      .prepare(
+        "INSERT INTO scopes (id, slug, name, description, policies_json, cloud_approved_json, created_at) VALUES ('existing-proj', 'existing-proj', 'Existing Project', NULL, '{}', '{}', '2026-01-01T00:00:00.000Z')"
+      )
+      .run();
+    raw
+      .prepare(
+        "INSERT INTO memories VALUES ('m1', 'existing-proj', 'Prior note', 'Preserved across migration', 'h1', 'ui', 'active', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')"
+      )
+      .run();
+    raw
+      .prepare("INSERT INTO memories_fts VALUES ('Prior note', 'Preserved across migration', 'existing-proj', 'm1')")
+      .run();
+    raw
+      .prepare(
+        "INSERT INTO handoff_packets VALUES ('hp1', 'old-task', 'existing-proj', 1, ?, '2026-01-01T00:00:00.000Z')"
+      )
+      .run(
+        JSON.stringify({
+          task_id: "old-task",
+          scope_id: "existing-proj",
+          version: 1,
+          goal: "Keep old checkpoint",
+          locked_decisions: ["Keep existing data"],
+          last_completed: "Step 1",
+          open_steps: ["Step 2"],
+          artifacts: [],
+          verification: "pass",
+          created_at: "2026-01-01T00:00:00.000Z"
+        })
+      );
+    raw.close();
+
+    // Open with new Store code -> should migrate cleanly without losing anything
+    const migrated = new Store(dbPath, ["existing-proj"], { loadPersistedScopes: true });
+    assert.equal(migrated.recall("existing-proj", "Preserved", 5).length, 1);
+    assert.equal(migrated.resume("existing-proj", "old-task")?.goal, "Keep old checkpoint");
+    assert.equal(migrated.listCollabEntries("existing-proj", "old-task").length, 0);
+    migrated.addCollabEntry({
+      scope_id: "existing-proj",
+      task_id: "old-task",
+      kind: "task_spec",
+      role: "founder",
+      agent_name: "Founder",
+      relay_mode: "local_ui",
+      status: "active",
+      payload: { objective: "Continue migrated task", context_notes: "", constraints: [], acceptance_criteria: [] }
+    });
+    assert.equal(migrated.listCollabEntries("existing-proj", "old-task").length, 1);
+    assert.equal(migrated.verifyAuditChain().valid, true);
+    migrated.close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+

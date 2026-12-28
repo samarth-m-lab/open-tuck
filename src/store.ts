@@ -1680,10 +1680,27 @@ export class Store {
     const refId = input.ref_id ? String(input.ref_id).trim() || null : null;
     if (refId) {
       const target = this.db
-        .prepare("SELECT scope_id, task_id FROM collab_entries WHERE id = ?")
-        .get(refId) as { scope_id: string; task_id: string } | undefined;
+        .prepare("SELECT scope_id, task_id, kind, status FROM collab_entries WHERE id = ?")
+        .get(refId) as
+        | { scope_id: string; task_id: string; kind: CollabKind; status: CollabStatus }
+        | undefined;
       if (!target || target.scope_id !== input.scope_id || target.task_id !== taskId) {
         throw new Error("Referenced entry does not belong to this project scope and task.");
+      }
+      if (target.status === "quarantined") {
+        throw new Error("Cannot approve, reject, defer, or resolve a quarantined entry.");
+      }
+      if (input.kind === "founder_decision") {
+        const decision = String(input.payload.decision ?? input.status);
+        if (decision === "resolved_by_founder" && target.kind !== "disagreement") {
+          throw new Error("resolved_by_founder must reference a disagreement entry.");
+        }
+        if (
+          (decision === "approved" || decision === "rejected" || decision === "deferred") &&
+          target.kind !== "agent_response"
+        ) {
+          throw new Error("Proposal decisions must reference an agent_response entry.");
+        }
       }
     }
     const id = randomUUID();
@@ -1770,7 +1787,7 @@ export class Store {
         `SELECT id, scope_id, task_id, kind, role, agent_name, relay_mode, status, ref_id, payload_json, content_hash, created_at
          FROM collab_entries
          WHERE scope_id = ? AND task_id = ?
-         ORDER BY created_at ASC`
+         ORDER BY created_at ASC, rowid ASC`
       )
       .all(scope, trimmed) as Array<{
       id: string;
