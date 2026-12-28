@@ -152,3 +152,76 @@ test("GitHub read-only connector validates repo slug, handles unconfigured state
     if (prevRepo !== undefined) process.env.OPENTUCK_MASTER_TUCK_GITHUB_REPO = prevRepo;
   }
 });
+
+test("Notion read-only connector handles unconfigured state, mocked pages/databases, and honest error reporting", async () => {
+  const { fetchNotionReadOnlySignals } = await import("../src/providers/notion-readonly.js");
+  const prevKey = process.env.NOTION_API_KEY;
+  const prevTok = process.env.NOTION_TOKEN;
+  delete process.env.NOTION_API_KEY;
+  delete process.env.NOTION_TOKEN;
+  try {
+    const missing = await fetchNotionReadOnlySignals({ query: "Open Tuck" });
+    assert.equal(missing.status, "not_configured");
+    assert.equal(missing.items.length, 0);
+
+    const mockOk: typeof fetch = async (input, init) => {
+      assert.equal(String(input), "https://api.notion.com/v1/search");
+      assert.equal(init?.method, "POST");
+      return new Response(
+        JSON.stringify({
+          results: [
+            {
+              object: "page",
+              id: "p1",
+              url: "https://www.notion.so/p1",
+              last_edited_time: "2026-12-28T07:00:00.000Z",
+              properties: { Name: { type: "title", title: [{ plain_text: "Master Tuck Handoff" }] } }
+            },
+            {
+              object: "database",
+              id: "d1",
+              url: "https://www.notion.so/d1",
+              last_edited_time: "2026-12-28T06:00:00.000Z",
+              title: [{ plain_text: "Content Pipeline" }]
+            }
+          ]
+        }),
+        { status: 200 }
+      );
+    };
+
+    const ok = await fetchNotionReadOnlySignals({ token: "ntn_test", query: "Master Tuck", fetchFn: mockOk });
+    assert.equal(ok.status, "ok");
+    assert.equal(ok.items.length, 2);
+    assert.equal(ok.items[0].title, "Master Tuck Handoff");
+    assert.equal(ok.items[1].object, "database");
+    assert.equal(ok.items[1].title, "Content Pipeline");
+
+    const mockErr: typeof fetch = async () => new Response("Unauthorized", { status: 401 });
+    const errRes = await fetchNotionReadOnlySignals({ token: "ntn_bad", fetchFn: mockErr });
+    assert.equal(errRes.status, "error");
+    assert.match(errRes.error ?? "", /HTTP 401/);
+
+    const dir = mkdtempSync(join(tmpdir(), "ot-mt-notion-"));
+    const store = new Store(join(dir, "test.db"), ["alpha"]);
+    try {
+      const okSummary = buildMasterTuckSummary(store, { notionSignals: ok });
+      assert.match(okSummary.boundary_note, /Notion/);
+      const okMd = formatMasterTuckMarkdown(okSummary);
+      assert.match(okMd, /## Recent Notion Context/);
+      assert.match(okMd, /Master Tuck Handoff/);
+
+      const errSummary = buildMasterTuckSummary(store, { notionSignals: errRes });
+      assert.match(errSummary.boundary_note, /HTTP 401/);
+      const errMd = formatMasterTuckMarkdown(errSummary);
+      assert.match(errMd, /## Connector Warnings/);
+      assert.match(errMd, /Notion:/);
+    } finally {
+      store.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  } finally {
+    if (prevKey !== undefined) process.env.NOTION_API_KEY = prevKey;
+    if (prevTok !== undefined) process.env.NOTION_TOKEN = prevTok;
+  }
+});

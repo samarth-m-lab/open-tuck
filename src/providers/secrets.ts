@@ -12,12 +12,15 @@ import { dirname, join, resolve } from "node:path";
  * 2. Optional native OS keychain when OPENTUCK_KEYCHAIN != "off":
  *    - macOS: `security` (Keychain Services)
  *    - Linux: `secret-tool` (libsecret / Freedesktop Secret Service, stdin-piped)
+ *    - Windows: DPAPI (`System.Security.Cryptography.ProtectedData`, CurrentUser scope,
+ *      stdin-piped via PowerShell, storing only the encrypted blob in `.keystore.dpapi`)
  * 3. Fallback: `.keystore` file with mode 0600 beside the SQLite database.
  */
 const KEYCHAIN_SERVICE = "dev.opentuck.keystore";
 const KEYCHAIN_TIMEOUT_MS = 3000;
+const WIN_DPAPI_TIMEOUT_MS = 5000;
 
-export type KeychainBackend = "macos-keychain" | "linux-secret-tool" | "file-keystore";
+export type KeychainBackend = "macos-keychain" | "linux-secret-tool" | "windows-dpapi" | "file-keystore";
 
 export type KeychainAdapter = {
   platform: NodeJS.Platform;
@@ -40,6 +43,10 @@ function resolveKeystorePath(dbPath: string): string {
   return join(dirname(dbPath), ".keystore");
 }
 
+function resolveDpapiBlobPath(dbPath: string): string {
+  return join(dirname(dbPath), ".keystore.dpapi");
+}
+
 function resolveKeychainAccount(dbPath: string): string {
   const dirHash = createHash("sha256").update(resolve(dirname(dbPath))).digest("hex").slice(0, 16);
   return `db-${dirHash}`;
@@ -55,7 +62,70 @@ function isValidHexKey(raw: string | null | undefined): raw is string {
   return /^[0-9a-f]{64}$/i.test(trimmed);
 }
 
-function createDefaultKeychainAdapter(): KeychainAdapter {
+function createWindowsDpapiAdapter(dbPath: string): KeychainAdapter {
+  const blobPath = resolveDpapiBlobPath(dbPath);
+  const psProtect =
+    "$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.Security; " +
+    "$plain=[Console]::In.ReadToEnd().Trim(); " +
+    "$bytes=[Text.Encoding]::UTF8.GetBytes($plain); " +
+    "$enc=[Security.Cryptography.ProtectedData]::Protect($bytes,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser); " +
+    "[Console]::Out.Write([Convert]::ToBase64String($enc))";
+  const psUnprotect =
+    "$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.Security; " +
+    "$b64=[Console]::In.ReadToEnd().Trim(); " +
+    "$enc=[Convert]::FromBase64String($b64); " +
+    "$bytes=[Security.Cryptography.ProtectedData]::Unprotect($enc,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser); " +
+    "[Console]::Out.Write([Text.Encoding]::UTF8.GetString($bytes))";
+
+  return {
+    platform: "win32",
+    isAvailable() {
+      try {
+        const out = execFileSync(
+          "powershell.exe",
+          ["-NoProfile", "-NonInteractive", "-Command", "Add-Type -AssemblyName System.Security; 'ok'"],
+          { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: WIN_DPAPI_TIMEOUT_MS }
+        ).trim();
+        return out === "ok";
+      } catch {
+        return false;
+      }
+    },
+    get() {
+      if (!existsSync(blobPath)) return null;
+      try {
+        const b64 = readFileSync(blobPath, "utf8").trim();
+        if (!b64) return null;
+        // Pass encrypted blob via stdin so key bytes never appear in argv / process lists.
+        const out = execFileSync(
+          "powershell.exe",
+          ["-NoProfile", "-NonInteractive", "-Command", psUnprotect],
+          { input: b64, encoding: "utf8", stdio: ["pipe", "pipe", "ignore"], timeout: WIN_DPAPI_TIMEOUT_MS }
+        ).trim();
+        return isValidHexKey(out) ? out : null;
+      } catch {
+        return null;
+      }
+    },
+    set(_service, _account, value) {
+      try {
+        const encB64 = execFileSync(
+          "powershell.exe",
+          ["-NoProfile", "-NonInteractive", "-Command", psProtect],
+          { input: value, encoding: "utf8", stdio: ["pipe", "pipe", "ignore"], timeout: WIN_DPAPI_TIMEOUT_MS }
+        ).trim();
+        if (!encB64) return false;
+        mkdirSync(dirname(blobPath), { recursive: true });
+        writeFileSync(blobPath, encB64, { encoding: "utf8" });
+        return true;
+      } catch {
+        return false;
+      }
+    }
+  };
+}
+
+function createDefaultKeychainAdapter(dbPath: string): KeychainAdapter {
   const platform = process.platform;
   if (platform === "darwin") {
     return {
@@ -147,6 +217,10 @@ function createDefaultKeychainAdapter(): KeychainAdapter {
     };
   }
 
+  if (platform === "win32") {
+    return createWindowsDpapiAdapter(dbPath);
+  }
+
   return {
     platform,
     isAvailable: () => false,
@@ -158,13 +232,14 @@ function createDefaultKeychainAdapter(): KeychainAdapter {
 function backendNameForPlatform(platform: NodeJS.Platform): KeychainBackend {
   if (platform === "darwin") return "macos-keychain";
   if (platform === "linux") return "linux-secret-tool";
+  if (platform === "win32") return "windows-dpapi";
   return "file-keystore";
 }
 
 /** Inspect keystore backend, existence, and POSIX permissions without reading key bytes. */
 export function inspectKeystore(
   dbPath: string,
-  adapter: KeychainAdapter = createDefaultKeychainAdapter()
+  adapter: KeychainAdapter = createDefaultKeychainAdapter(dbPath)
 ): KeystoreInspection {
   const keyPath = resolveKeystorePath(dbPath);
   const keychainMode = resolveKeychainMode();
@@ -189,10 +264,14 @@ export function inspectKeystore(
     const account = resolveKeychainAccount(dbPath);
     const hasKeychainEntry = Boolean(adapter.get(KEYCHAIN_SERVICE, account));
     const backend = backendNameForPlatform(adapter.platform);
+    const path =
+      backend === "windows-dpapi"
+        ? resolveDpapiBlobPath(dbPath)
+        : `keychain://${KEYCHAIN_SERVICE}/${account}`;
     return {
       exists: hasKeychainEntry,
-      path: `keychain://${KEYCHAIN_SERVICE}/${account}`,
-      mode: "os-keychain",
+      path,
+      mode: backend === "windows-dpapi" ? "win32-dpapi" : "os-keychain",
       world_or_group_readable: false,
       backend,
       keychain_mode: keychainMode,
@@ -213,7 +292,7 @@ export function inspectKeystore(
 
 export function getOrCreateMasterKey(
   dbPath: string,
-  adapter: KeychainAdapter = createDefaultKeychainAdapter()
+  adapter: KeychainAdapter = createDefaultKeychainAdapter(dbPath)
 ): { key: Buffer; backend: KeychainBackend } {
   const keyPath = resolveKeystorePath(dbPath);
   // 1. Preserve existing .keystore file so upgrading never orphans encrypted keys.
@@ -228,7 +307,7 @@ export function getOrCreateMasterKey(
   const account = resolveKeychainAccount(dbPath);
   const candidateBackend = backendNameForPlatform(adapter.platform);
 
-  // 2. Check optional OS keychain when enabled and available.
+  // 2. Check optional OS keychain / DPAPI when enabled and available.
   if (keychainMode === "auto" && adapter.isAvailable()) {
     const existing = adapter.get(KEYCHAIN_SERVICE, account);
     if (existing && isValidHexKey(existing)) {

@@ -58,13 +58,14 @@ Resolved since initial 2026-12-26 audit:
 - **Design polish & AI discovery merged (PR #18-#20):** `llms.txt`, `Organization`/`FAQPage` schema, `theme-color` dedupe, canonical `package.json` homepage, and live `/sitemap.xml` + `/robots.txt` verified HTTP 200.
 - **Gemini default model updated:** `gemini-2.0-flash` shut down June 1, 2026 (caught via Gemini API docs MCP). Updated default fallback in `src/providers/registry.ts` to `gemini-3.6-flash`.
 - **Lighthouse audit fixes (Chrome DevTools MCP):** Live desktop/mobile audit initially scored Accessibility 96 (`color-contrast` on cobalt/indigo buttons and dark pillar tag), Best Practices 100, SEO 100, Agentic Browsing 67 (`llms.txt` lacked Markdown links). Fixed button/tag contrast and `demo/llms.txt` Markdown links.
-- **OS keychain integration:** Added optional native macOS Keychain (`security`) and Linux libsecret (`secret-tool`, stdin-piped) backends with `OPENTUCK_KEYCHAIN=auto|off` and safe fallback to 0600 `.keystore` (env vars always take priority).
-- **Master Tuck Phase 2 preview (`OPENTUCK_MASTER_TUCK=1` only):** Added ranked decision scheduler with configurable 2-hour window, zero-additional-cost provider posture, Markdown briefing formatter, and strictly opt-in read-only GitHub signals (`src/providers/github-readonly.ts`).
+- **OS keychain integration:** Added optional native macOS Keychain (`security`), Linux libsecret (`secret-tool`, stdin-piped), and Windows DPAPI (`ProtectedData`, CurrentUser scope, stdin-piped via PowerShell to `.keystore.dpapi`) backends with `OPENTUCK_KEYCHAIN=auto|off` and safe fallback to 0600 `.keystore` (env vars always take priority).
+- **Master Tuck Phase 2 & 3 preview (`OPENTUCK_MASTER_TUCK=1` only):** Ranked decision scheduler with configurable 2-hour window, zero-additional-cost provider posture, Markdown briefing formatter, opt-in read-only GitHub signals (`src/providers/github-readonly.ts`), and opt-in read-only Notion signals (`src/providers/notion-readonly.ts`). Connector errors surface honestly in `boundary_note` and `## Connector Warnings`.
+- **Reproducible installs & release readiness:** Committed `package-lock.json`, switched CI to `npm ci` with npm caching, added tag-triggered/dry-run `.github/workflows/release.yml`, and documented `docs/NPM_RELEASE_CHECKLIST.md`.
+- **Live Lighthouse & GSC (2026-12-28):** After PR #21 merged (`521d99b`), live `https://www.opentuck.com/` scored Accessibility **100**, Best Practices **100**, SEO **100**, Agentic Browsing **100** (desktop & mobile, 53 passed, 0 failed). `https://www.opentuck.com/sitemap.xml` submitted and read in Google Search Console.
 
 Still open / external:
-1. **Google Search Console submission:** Submit `https://www.opentuck.com/sitemap.xml` manually (GSC is not connected here). Note: Semrush MCP is loaded but reported zero remaining API units on the account.
-2. **Live multi-provider dogfooding:** Run real end-to-end tasks across Ollama, Gemini (`gemini-3.6-flash`), OpenAI, and Antigravity/Claude MCP stdio.
-3. **Remote Mode (separately versioned):** PostgreSQL + Drizzle + RLS + OAuth + Streamable HTTP MCP endpoint (deferred until founder approves hosting/cost gate).
-4. **npm publication:** Verify `opentuck` package ownership and publish `v0.1.0` when ready.
-5. **Master Tuck Phase 3 (deferred):** Read-only Notion connector, cloud control-plane scheduling, Windows local companion, and revenue integrations.
+1. **Live multi-provider dogfooding:** Run real end-to-end tasks across Ollama, Gemini (`gemini-3.6-flash`), OpenAI, and Antigravity/Claude MCP stdio.
+2. **Remote Mode (separately versioned):** PostgreSQL + Drizzle + RLS + OAuth + Streamable HTTP MCP endpoint (deferred until founder approves hosting/cost gate).
+3. **npm publication:** Claim `opentuck` (checked unclaimed `E404` on 2026-12-28) and publish `v0.1.0` following `docs/NPM_RELEASE_CHECKLIST.md`.
+4. **Master Tuck deferred:** Revenue/billing connectors, cloud control-plane scheduling, and Windows local companion.
 

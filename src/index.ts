@@ -77,6 +77,8 @@ function parseArgs(argv: string[]) {
     format: getFlag("--format") ?? "json",
     windowMinutes: getFlag("--window") ? Number(getFlag("--window")) : undefined,
     githubRepo: getFlag("--github-repo") ?? process.env.OPENTUCK_MASTER_TUCK_GITHUB_REPO,
+    includeNotion: args.includes("--notion") || process.env.OPENTUCK_MASTER_TUCK_NOTION === "1",
+    notionQuery: getFlag("--notion-query"),
     port: Number(getFlag("--port") ?? process.env.OPENTUCK_PORT ?? "3141"),
     host: getFlag("--host") ?? process.env.OPENTUCK_HOST ?? "127.0.0.1"
   };
@@ -238,9 +240,15 @@ if (parsed.subcommand === "ui") {
     const { fetchGitHubReadOnlySignals } = await import("./providers/github-readonly.js");
     githubSignals = await fetchGitHubReadOnlySignals(parsed.githubRepo);
   }
+  let notionSignals = null;
+  if (parsed.includeNotion) {
+    const { fetchNotionReadOnlySignals } = await import("./providers/notion-readonly.js");
+    notionSignals = await fetchNotionReadOnlySignals({ query: parsed.notionQuery });
+  }
   const summary = buildMasterTuckSummary(store, {
     decisionWindowMinutes: parsed.windowMinutes,
-    githubSignals
+    githubSignals,
+    notionSignals
   });
   if (parsed.format === "md") {
     process.stdout.write(formatMasterTuckMarkdown(summary));

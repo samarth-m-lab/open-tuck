@@ -132,3 +132,31 @@ test("unavailable keychain gracefully falls back to 0600 .keystore and maskSecre
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("Windows DPAPI adapter stores encrypted blob key without creating plain .keystore", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ot-keychain-win-"));
+  const prev = process.env.OPENTUCK_KEYCHAIN;
+  delete process.env.OPENTUCK_KEYCHAIN;
+  try {
+    const dbPath = join(dir, "opentuck.db");
+    const adapter = makeMemoryAdapter("win32", true);
+
+    const before = inspectKeystore(dbPath, adapter);
+    assert.equal(before.exists, false);
+    assert.equal(before.backend, "windows-dpapi");
+    assert.equal(before.mode, "win32-dpapi");
+    assert.ok(before.path.endsWith(".keystore.dpapi"));
+
+    const enc = encryptLocalSecret(dbPath, "win-secret-4321", adapter);
+    assert.equal(existsSync(join(dir, ".keystore")), false);
+    assert.equal(decryptLocalSecret(dbPath, enc, adapter), "win-secret-4321");
+
+    const after = inspectKeystore(dbPath, adapter);
+    assert.equal(after.exists, true);
+    assert.equal(after.backend, "windows-dpapi");
+    assert.equal(after.world_or_group_readable, false);
+  } finally {
+    if (prev !== undefined) process.env.OPENTUCK_KEYCHAIN = prev;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
