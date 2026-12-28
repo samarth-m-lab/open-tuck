@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -755,6 +756,31 @@ export function createOpenTuckServer(options: OpenTuckServerOptions) {
           }),
           secret_storage_note:
             "Environment variables are preferred. Optional UI-entered keys are encrypted locally using AES-256-GCM; master key uses native OS keychain (macOS Keychain / Linux secret-tool / Windows DPAPI) when available and OPENTUCK_KEYCHAIN != off, falling back to a 0600 .keystore file beside the SQLite database."
+        });
+        return;
+      }
+
+      if (method === "POST" && pathname === "/api/mcp/selftest") {
+        requirePrincipal(await resolvePrincipal(req));
+        const entrypointExists = existsSync(MCP_ENTRYPOINT);
+        const lockedTools = [
+          "vouch_list_scopes",
+          "vouch_recall",
+          "vouch_save",
+          "vouch_checkpoint",
+          "vouch_resume",
+          "vouch_flag_status"
+        ];
+        sendJson(res, 200, {
+          ok: entrypointExists,
+          transport: "stdio",
+          platform: process.platform,
+          node_version: process.version,
+          entrypoint_exists: entrypointExists,
+          locked_tools: lockedTools,
+          message: entrypointExists
+            ? `MCP stdio entrypoint found (${process.platform}, Node ${process.version}). ${lockedTools.length} locked tools available. Note: MCP connectivity is separate from model API keys.`
+            : "MCP stdio entrypoint missing. Run npm run build before connecting a host."
         });
         return;
       }

@@ -652,8 +652,16 @@ export type McpClientGuide = {
   id: string;
   name: string;
   integration_class: "MCP stdio client" | "MCP Remote (planned)";
+  transport: "stdio";
+  verification_status: string;
   status: string;
   config_path_hint: string;
+  platform_paths: {
+    macos: string;
+    windows: string;
+    linux: string;
+  };
+  troubleshooting: string;
   config_json: string;
   note: string;
 };
@@ -678,20 +686,19 @@ export function buildMcpClientConfigs(opts: {
 
   return [
     {
-      id: "antigravity",
-      name: "Antigravity",
-      integration_class: "MCP stdio client",
-      status: "Local stdio ready (Remote Streamable HTTP planned for Remote Mode)",
-      config_path_hint: "Antigravity MCP settings",
-      config_json: pretty,
-      note: "Uses Open Tuck's 6 locked vouch_* tools over stdio. Does not proxy Antigravity logins or inspect unconnected prompts."
-    },
-    {
       id: "claude-desktop",
       name: "Claude Desktop",
       integration_class: "MCP stdio client",
-      status: "Local stdio ready",
+      transport: "stdio",
+      verification_status: "Automated stdio test passed; manual desktop host check pending",
+      status: "Local stdio configured (separate from Claude API keys)",
       config_path_hint: "claude_desktop_config.json",
+      platform_paths: {
+        macos: "~/Library/Application Support/Claude/claude_desktop_config.json",
+        windows: "%APPDATA%\\Claude\\claude_desktop_config.json",
+        linux: "~/.config/Claude/claude_desktop_config.json (if supported by build)"
+      },
+      troubleshooting: "Fully quit and reopen Claude Desktop after saving. Confirm node is on PATH and check MCP logs if tools do not appear.",
       config_json: pretty,
       note: "Claude Desktop reads only scopes listed in OPENTUCK_SCOPES. Destructive deletion stays dashboard-only."
     },
@@ -699,17 +706,50 @@ export function buildMcpClientConfigs(opts: {
       id: "cursor",
       name: "Cursor",
       integration_class: "MCP stdio client",
-      status: "Local stdio ready",
+      transport: "stdio",
+      verification_status: "Automated stdio test passed; manual desktop host check pending",
+      status: "Local stdio configured (separate from model API keys)",
       config_path_hint: ".cursor/mcp.json",
+      platform_paths: {
+        macos: "~/.cursor/mcp.json (or project .cursor/mcp.json)",
+        windows: "%USERPROFILE%\\.cursor\\mcp.json (or project .cursor\\mcp.json)",
+        linux: "~/.cursor/mcp.json (or project .cursor/mcp.json)"
+      },
+      troubleshooting: "Restart Cursor or click Refresh in MCP settings after editing. Verify the absolute path to dist/index.js has no typos.",
       config_json: pretty,
-      note: "Restart Cursor MCP tools after editing config. All writes pass Tuck Shield secret scanning."
+      note: "All saves and checkpoints pass Tuck Shield secret scanning before storage."
+    },
+    {
+      id: "antigravity",
+      name: "Antigravity",
+      integration_class: "MCP stdio client",
+      transport: "stdio",
+      verification_status: "Automated stdio test passed; manual desktop host check pending",
+      status: "Local stdio configured (remote Streamable HTTP not in v0.1)",
+      config_path_hint: "Antigravity MCP settings",
+      platform_paths: {
+        macos: "Antigravity Settings > MCP Servers",
+        windows: "Antigravity Settings > MCP Servers",
+        linux: "~/.gemini/antigravity/mcp_config.json"
+      },
+      troubleshooting: "Ensure Node.js 20.19+ is installed and reload the MCP host after updating config.",
+      config_json: pretty,
+      note: "Uses Open Tuck's 6 locked vouch_* tools over stdio. Does not proxy logins or inspect unconnected prompts."
     },
     {
       id: "generic-mcp",
       name: "Other MCP-compatible clients",
       integration_class: "MCP stdio client",
+      transport: "stdio",
+      verification_status: "Automated stdio protocol suite passed (compatibility varies by host)",
       status: "Local stdio ready",
       config_path_hint: "Client MCP JSON config",
+      platform_paths: {
+        macos: "See host documentation for stdio MCP JSON location",
+        windows: "See host documentation for stdio MCP JSON location",
+        linux: "See host documentation for stdio MCP JSON location"
+      },
+      troubleshooting: "Confirm the host supports local stdio MCP transport (remote-only MCP hosts are not supported in v0.1).",
       config_json: pretty,
       note: "Any host speaking MCP over stdio can connect to the six locked tools: vouch_list_scopes, vouch_recall, vouch_save, vouch_checkpoint, vouch_resume, vouch_flag_status."
     }
