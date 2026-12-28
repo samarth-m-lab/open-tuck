@@ -196,7 +196,19 @@ export class Store {
   constructor(path: string, scopes: string[], options: StoreOptions = {}) {
     const absolute = expandDbPath(path);
     mkdirSync(dirname(absolute), { recursive: true });
-    this.db = new Database(absolute);
+    try {
+      this.db = new Database(absolute);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (/Could not locate the bindings file|better_sqlite3\.node|NODE_MODULE_VERSION/i.test(msg)) {
+        throw new Error(
+          "Open Tuck's local SQLite addon (better-sqlite3) is not built for this Node.js version. " +
+            "On npm 12+, install scripts are blocked by default. " +
+            "Fix: run `npm rebuild better-sqlite3` (or add \"allowScripts\": { \"better-sqlite3\": true } to package.json and reinstall)."
+        );
+      }
+      throw new Error(`Could not open Open Tuck SQLite database at ${absolute}: ${msg}`);
+    }
     this.db.pragma("journal_mode = WAL");
     this.db.pragma("foreign_keys = ON");
     this.db.pragma("synchronous = FULL");
