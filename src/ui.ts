@@ -605,6 +605,88 @@ export function renderWorkspaceHtml(): string {
               <div class="muted">Select or resume a task to inspect immutable version history.</div>
             </div>
           </div>
+
+          <div class="card stack" id="collabPanel" style="gap:12px;">
+            <div class="row between" style="flex-wrap:wrap;gap:8px;">
+              <div>
+                <strong style="font-size:15px;">3-Agent Collaboration Record (Human-Relayed)</strong>
+                <div class="muted">One driver (Antigravity), two reviewers (ChatGPT &amp; Gemini), Founder approves. No direct API or web-app contact.</div>
+              </div>
+              <div class="row" style="flex-wrap:wrap;">
+                <button type="button" class="btn sm" id="collabLoadBtn">Refresh record</button>
+                <button type="button" class="btn sm" id="collabCopyBriefBtn">Copy 3-Agent Brief</button>
+                <button type="button" class="btn sm" id="collabCopyTemplateBtn">Copy reply template</button>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="stack" style="gap:6px;">
+                <span class="label">1. Shared Task Record (Objective / Constraints / Criteria)</span>
+                <textarea class="input" id="collabObjectiveInput" style="min-height:48px;" placeholder="Objective: what are we trying to achieve?"></textarea>
+                <textarea class="input" id="collabConstraintsInput" style="min-height:48px;" placeholder="Constraints (one per line: what must not change)"></textarea>
+                <textarea class="input" id="collabCriteriaInput" style="min-height:48px;" placeholder="Acceptance criteria (one per line)"></textarea>
+                <div class="row between">
+                  <span class="muted" id="collabSpecMsg">Linked to active Task ID above.</span>
+                  <button type="button" class="btn sm" id="collabSaveSpecBtn">Save task record</button>
+                </div>
+              </div>
+
+              <div class="stack" style="gap:6px;">
+                <span class="label">2. Submit Relayed Agent Response</span>
+                <div class="row">
+                  <select class="input sm" id="collabRoleSelect" style="width:auto;" aria-label="Agent role">
+                    <option value="chatgpt">ChatGPT (architect · manual_relay)</option>
+                    <option value="gemini">Gemini (reviewer · manual_relay)</option>
+                    <option value="antigravity">Antigravity (builder · builder_session)</option>
+                  </select>
+                  <span class="pill" id="collabRelayPill">manual_relay</span>
+                </div>
+                <textarea class="input" id="collabRawReplyInput" style="min-height:110px;" placeholder="Paste the reply from ChatGPT or Gemini using the compact template (Markdown, JSON, or plain text). Scanned by Tuck Shield; always saved as PROPOSED, never auto-approved."></textarea>
+                <div class="row between">
+                  <span class="muted" id="collabReplyMsg"></span>
+                  <button type="button" class="btn primary sm" id="collabSubmitReplyBtn">Submit response</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="stack" style="gap:6px;">
+                <span class="label">Proposals (Awaiting Founder Approval)</span>
+                <div id="collabProposalsList" class="stack" style="gap:6px;">
+                  <div class="muted">No proposals recorded for this task yet.</div>
+                </div>
+              </div>
+              <div class="stack" style="gap:6px;">
+                <span class="label">Disagreements &amp; Founder Decisions</span>
+                <div id="collabDisagreementsList" class="stack" style="gap:6px;">
+                  <div class="muted">No disagreements recorded.</div>
+                </div>
+                <div id="collabDecisionsList" class="stack" style="gap:6px;"></div>
+              </div>
+            </div>
+
+            <div class="stack" style="gap:6px;border-top:1px solid var(--border-subtle);padding-top:10px;">
+              <span class="label">Record Disagreement or Execution Evidence</span>
+              <div class="grid-2">
+                <div class="stack" style="gap:6px;">
+                  <input class="input sm" id="collabDisTopicInput" placeholder="Disagreement topic (kept OPEN until founder resolves)" />
+                  <textarea class="input" id="collabDisPosInput" style="min-height:46px;" placeholder="Positions (one per line, e.g. ChatGPT: ... / Gemini: ...)"></textarea>
+                  <button type="button" class="btn sm" id="collabAddDisBtn">Record disagreement</button>
+                </div>
+                <div class="stack" style="gap:6px;">
+                  <input class="input sm" id="collabEvSummaryInput" placeholder="Execution summary (what actually changed)" />
+                  <div class="row">
+                    <input class="input sm" id="collabEvRefInput" placeholder="PR or commit SHA" style="flex:1;" />
+                    <input class="input sm" id="collabEvTestsInput" placeholder="Tests run (e.g. 57/57 pass)" style="flex:1;" />
+                  </div>
+                  <button type="button" class="btn sm" id="collabAddEvBtn">Record evidence</button>
+                </div>
+              </div>
+              <div id="collabEvidenceList" class="stack" style="gap:6px;"></div>
+            </div>
+
+            <div id="collabQuarantineNote" class="muted hidden"></div>
+          </div>
         </section>
 
         <!-- VIEW: PROVIDERS & MCP -->
@@ -1374,6 +1456,7 @@ export function renderWorkspaceHtml(): string {
         if (v.verification) box.appendChild(el("div", { class: "muted" }, "Verification: " + v.verification));
         hist.appendChild(box);
       });
+      await loadCollab(taskId);
     }
 
     async function loadPolicies() {
@@ -1886,6 +1969,246 @@ export function renderWorkspaceHtml(): string {
       if (!state.latestPacket) { showToast("Resume a task first."); return; }
       navigator.clipboard?.writeText(JSON.stringify(state.latestPacket, null, 2));
       showToast("Copied versioned handoff packet JSON.");
+    });
+
+    let lastCollabData = null;
+    function currentCollabTaskId() {
+      return $("cpTaskIdInput").value.trim() || (state.latestPacket && state.latestPacket.task_id) || "task-1";
+    }
+    function renderCollab(data) {
+      lastCollabData = data;
+      const s = data.summary;
+      if (s.task_spec) {
+        $("collabObjectiveInput").value = s.task_spec.objective || "";
+        $("collabConstraintsInput").value = (s.task_spec.constraints || []).join("\\n");
+        $("collabCriteriaInput").value = (s.task_spec.acceptance_criteria || []).join("\\n");
+        $("collabSpecMsg").textContent = "Saved " + s.task_spec.updated_at;
+      } else {
+        $("collabSpecMsg").textContent = "Linked to task '" + s.task_id + "' (not saved yet).";
+      }
+
+      const pList = $("collabProposalsList");
+      clear(pList);
+      if (!s.proposals.length) {
+        pList.appendChild(el("div", { class: "muted" }, "No proposals recorded for this task yet."));
+      } else {
+        s.proposals.forEach(p => {
+          const box = el("div", { class: "list-item stack", style: "gap:4px;" });
+          const head = el("div", { class: "row between", style: "gap:6px;flex-wrap:wrap;" });
+          head.appendChild(el("strong", {}, p.agent_name + " (" + p.role + ")"));
+          head.appendChild(el("span", { class: "pill " + (p.status === "approved" ? "local" : p.status === "rejected" ? "block" : "indigo") }, p.status.toUpperCase() + " · " + p.relay_mode));
+          box.appendChild(head);
+          if (p.summary) box.appendChild(el("div", {}, p.summary));
+          if (p.proposal && p.proposal !== p.summary) box.appendChild(el("div", { class: "muted" }, p.proposal));
+          if (p.risks && p.risks.length) box.appendChild(el("div", { class: "muted" }, "Risks: " + p.risks.join("; ")));
+          if (p.founder_resolution) {
+            box.appendChild(el("div", { class: "muted" }, "Founder (" + p.founder_resolution.decision + "): " + p.founder_resolution.rationale));
+          } else {
+            const btns = el("div", { class: "row", style: "gap:6px;margin-top:4px;" });
+            ["approved", "rejected", "deferred"].forEach(dec => {
+              const btn = el("button", { type: "button", class: "btn sm" }, dec === "approved" ? "Approve" : dec === "rejected" ? "Reject" : "Defer");
+              btn.addEventListener("click", async () => {
+                const rationale = window.prompt("Founder rationale to mark this proposal as " + dec.toUpperCase() + ":", "");
+                if (rationale === null) return;
+                const res = await api("/api/collab/entries", {
+                  method: "POST",
+                  body: JSON.stringify({
+                    scope_id: state.scopeId,
+                    task_id: currentCollabTaskId(),
+                    kind: "founder_decision",
+                    decision: dec,
+                    ref_id: p.id,
+                    summary: p.agent_name + ": " + (p.summary || p.proposal.slice(0, 80)),
+                    rationale: rationale.trim() || ("Marked " + dec + " by founder.")
+                  })
+                });
+                if (!res.ok) { showToast(res.data.error || "Could not record decision."); return; }
+                renderCollab(res.data);
+                showToast("Recorded founder decision: " + dec);
+              });
+              btns.appendChild(btn);
+            });
+            box.appendChild(btns);
+          }
+          pList.appendChild(box);
+        });
+      }
+
+      const dList = $("collabDisagreementsList");
+      clear(dList);
+      if (!s.disagreements.length) {
+        dList.appendChild(el("div", { class: "muted" }, "No disagreements recorded."));
+      } else {
+        s.disagreements.forEach(d => {
+          const box = el("div", { class: "list-item stack", style: "gap:4px;" });
+          const head = el("div", { class: "row between", style: "gap:6px;flex-wrap:wrap;" });
+          head.appendChild(el("strong", {}, d.topic));
+          head.appendChild(el("span", { class: "pill " + (d.status === "open" ? "block" : "local") }, d.status.toUpperCase()));
+          box.appendChild(head);
+          box.appendChild(el("div", { class: "muted" }, (d.positions || []).join(" | ")));
+          if (d.status === "open") {
+            const btn = el("button", { type: "button", class: "btn sm" }, "Founder resolve");
+            btn.addEventListener("click", async () => {
+              const rationale = window.prompt("Founder rationale to resolve disagreement '" + d.topic + "':", "");
+              if (!rationale || !rationale.trim()) return;
+              const res = await api("/api/collab/entries", {
+                method: "POST",
+                body: JSON.stringify({
+                  scope_id: state.scopeId,
+                  task_id: currentCollabTaskId(),
+                  kind: "founder_decision",
+                  decision: "resolved_by_founder",
+                  ref_id: d.id,
+                  summary: "Resolved disagreement: " + d.topic,
+                  rationale: rationale.trim()
+                })
+              });
+              if (!res.ok) { showToast(res.data.error || "Could not resolve disagreement."); return; }
+              renderCollab(res.data);
+              showToast("Disagreement resolved by founder.");
+            });
+            box.appendChild(btn);
+          } else if (d.resolution) {
+            box.appendChild(el("div", { class: "muted" }, "Resolved: " + d.resolution.rationale));
+          }
+          dList.appendChild(box);
+        });
+      }
+
+      const fdList = $("collabDecisionsList");
+      clear(fdList);
+      s.founder_decisions.forEach(fd => {
+        fdList.appendChild(el("div", { class: "muted" }, "[FOUNDER " + fd.decision.toUpperCase() + "] " + fd.summary + (fd.rationale ? " - " + fd.rationale : "")));
+      });
+
+      const evList = $("collabEvidenceList");
+      clear(evList);
+      s.execution_evidence.forEach(ev => {
+        evList.appendChild(
+          el("div", { class: "list-item muted" },
+            ev.agent_name + " (" + ev.relay_mode + "): " + ev.summary +
+            (ev.pr_or_commit ? " · ref: " + ev.pr_or_commit : "") +
+            (ev.tests_run ? " · tests: " + ev.tests_run : "")
+          )
+        );
+      });
+
+      const qNote = $("collabQuarantineNote");
+      if (s.quarantined && s.quarantined.length) {
+        qNote.textContent = s.quarantined.length + " relayed item(s) quarantined due to prompt-injection indicators and excluded from active brief.";
+        qNote.classList.remove("hidden");
+      } else {
+        qNote.classList.add("hidden");
+      }
+    }
+    async function loadCollab(taskId) {
+      if (!state.scopeId) return;
+      const tid = taskId || currentCollabTaskId();
+      const { ok, data } = await api("/api/collab?scope_id=" + encodeURIComponent(state.scopeId) + "&task_id=" + encodeURIComponent(tid));
+      if (ok) renderCollab(data);
+    }
+    $("collabRoleSelect").addEventListener("change", () => {
+      $("collabRelayPill").textContent = $("collabRoleSelect").value === "antigravity" ? "builder_session" : "manual_relay";
+    });
+    $("collabLoadBtn").addEventListener("click", () => loadCollab());
+    $("collabCopyBriefBtn").addEventListener("click", async () => {
+      if (!state.scopeId) return;
+      const { ok, data } = await api("/api/collab?scope_id=" + encodeURIComponent(state.scopeId) + "&task_id=" + encodeURIComponent(currentCollabTaskId()));
+      if (!ok) { showToast("Could not build 3-agent brief."); return; }
+      navigator.clipboard?.writeText(data.brief_markdown);
+      showToast("Copied compact 3-agent Markdown brief.");
+    });
+    $("collabCopyTemplateBtn").addEventListener("click", () => {
+      if (!lastCollabData || !lastCollabData.reply_template) { showToast("Refresh record first."); return; }
+      navigator.clipboard?.writeText(lastCollabData.reply_template);
+      showToast("Copied structured reply template.");
+    });
+    $("collabSaveSpecBtn").addEventListener("click", async () => {
+      const objective = $("collabObjectiveInput").value.trim();
+      if (!objective || !state.scopeId) { $("collabSpecMsg").textContent = "Objective is required."; return; }
+      const res = await api("/api/collab/entries", {
+        method: "POST",
+        body: JSON.stringify({
+          scope_id: state.scopeId,
+          task_id: currentCollabTaskId(),
+          kind: "task_spec",
+          objective,
+          constraints: $("collabConstraintsInput").value.split("\\n").map(s => s.trim()).filter(Boolean),
+          acceptance_criteria: $("collabCriteriaInput").value.split("\\n").map(s => s.trim()).filter(Boolean)
+        })
+      });
+      if (!res.ok) { $("collabSpecMsg").textContent = res.data.error || "Could not save task record."; return; }
+      renderCollab(res.data);
+      showToast("Saved shared task record.");
+    });
+    $("collabSubmitReplyBtn").addEventListener("click", async () => {
+      const raw = $("collabRawReplyInput").value.trim();
+      if (!raw || !state.scopeId) { $("collabReplyMsg").textContent = "Paste a reply first."; return; }
+      const role = $("collabRoleSelect").value;
+      const res = await api("/api/collab/entries", {
+        method: "POST",
+        body: JSON.stringify({
+          scope_id: state.scopeId,
+          task_id: currentCollabTaskId(),
+          kind: "agent_response",
+          role,
+          agent_name: role === "chatgpt" ? "ChatGPT" : role === "gemini" ? "Gemini" : "Antigravity",
+          relay_mode: role === "antigravity" ? "builder_session" : "manual_relay",
+          raw_text: raw
+        })
+      });
+      if (!res.ok) { $("collabReplyMsg").textContent = res.data.error || "Blocked or invalid reply."; return; }
+      $("collabRawReplyInput").value = "";
+      $("collabReplyMsg").textContent = res.data.quarantined ? "Quarantined (injection indicator)." : "Recorded as PROPOSED.";
+      renderCollab(res.data);
+      showToast(res.data.quarantined ? "Reply quarantined for review." : "Recorded agent response (proposed).");
+    });
+    $("collabAddDisBtn").addEventListener("click", async () => {
+      const topic = $("collabDisTopicInput").value.trim();
+      const positions = $("collabDisPosInput").value.split("\\n").map(s => s.trim()).filter(Boolean);
+      if (!topic || !positions.length || !state.scopeId) return;
+      const res = await api("/api/collab/entries", {
+        method: "POST",
+        body: JSON.stringify({
+          scope_id: state.scopeId,
+          task_id: currentCollabTaskId(),
+          kind: "disagreement",
+          role: "founder",
+          agent_name: "Founder",
+          relay_mode: "local_ui",
+          topic,
+          positions
+        })
+      });
+      if (!res.ok) { showToast(res.data.error || "Could not record disagreement."); return; }
+      $("collabDisTopicInput").value = "";
+      $("collabDisPosInput").value = "";
+      renderCollab(res.data);
+      showToast("Disagreement recorded (OPEN).");
+    });
+    $("collabAddEvBtn").addEventListener("click", async () => {
+      const summary = $("collabEvSummaryInput").value.trim();
+      if (!summary || !state.scopeId) return;
+      const res = await api("/api/collab/entries", {
+        method: "POST",
+        body: JSON.stringify({
+          scope_id: state.scopeId,
+          task_id: currentCollabTaskId(),
+          kind: "execution_evidence",
+          role: "antigravity",
+          agent_name: "Antigravity",
+          relay_mode: "builder_session",
+          summary,
+          pr_or_commit: $("collabEvRefInput").value.trim(),
+          tests_run: $("collabEvTestsInput").value.trim()
+        })
+      });
+      if (!res.ok) { showToast(res.data.error || "Could not record evidence."); return; }
+      $("collabEvSummaryInput").value = "";
+      $("collabEvRefInput").value = "";
+      $("collabEvTestsInput").value = "";
+      renderCollab(res.data);
+      showToast("Execution evidence recorded.");
     });
 
     async function loadMessages() {

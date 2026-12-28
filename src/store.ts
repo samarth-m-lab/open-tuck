@@ -12,6 +12,13 @@ import {
   type PolicyAction,
   type PolicyMatrix
 } from "./policy.js";
+import type {
+  CollabEntryRow,
+  CollabKind,
+  CollabRelayMode,
+  CollabRole,
+  CollabStatus
+} from "./collab.js";
 
 export type ScopeRow = {
   id: string;
@@ -350,6 +357,35 @@ export class Store {
       BEFORE DELETE ON audit_events
       BEGIN
         SELECT RAISE(ABORT, 'audit_events are append-only');
+      END;
+
+      CREATE TABLE IF NOT EXISTS collab_entries (
+        id TEXT PRIMARY KEY,
+        scope_id TEXT NOT NULL REFERENCES scopes(id) ON DELETE CASCADE,
+        task_id TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('task_spec','agent_response','disagreement','founder_decision','execution_evidence')),
+        role TEXT NOT NULL CHECK (role IN ('antigravity','chatgpt','gemini','founder')),
+        agent_name TEXT NOT NULL,
+        relay_mode TEXT NOT NULL CHECK (relay_mode IN ('manual_relay','local_ui','builder_session','mcp_tool')),
+        status TEXT NOT NULL CHECK (status IN ('active','quarantined','proposed','approved','rejected','deferred','open','resolved_by_founder')),
+        ref_id TEXT,
+        payload_json TEXT NOT NULL,
+        content_hash TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS collab_entries_scope_task_idx
+        ON collab_entries(scope_id, task_id, created_at);
+
+      CREATE TRIGGER IF NOT EXISTS collab_entries_no_update
+      BEFORE UPDATE ON collab_entries
+      BEGIN
+        SELECT RAISE(ABORT, 'collab_entries are append-only');
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS collab_entries_no_delete
+      BEFORE DELETE ON collab_entries
+      BEGIN
+        SELECT RAISE(ABORT, 'collab_entries are append-only');
       END;
 
       CREATE TABLE IF NOT EXISTS app_state (
@@ -1624,6 +1660,146 @@ export class Store {
       }
     });
     return { deleted_demo: deletedDemo, onboarding };
+  }
+
+  addCollabEntry(input: {
+    scope_id: string;
+    task_id: string;
+    kind: CollabKind;
+    role: CollabRole;
+    agent_name: string;
+    relay_mode: CollabRelayMode;
+    status: CollabStatus;
+    ref_id?: string | null;
+    payload: Record<string, unknown>;
+  }): CollabEntryRow {
+    this.assertScope(input.scope_id);
+    const taskId = input.task_id.trim();
+    if (!taskId) throw new Error("task_id is required.");
+    const agentName = input.agent_name.trim().slice(0, 80) || input.role;
+    const refId = input.ref_id ? String(input.ref_id).trim() || null : null;
+    if (refId) {
+      const target = this.db
+        .prepare("SELECT scope_id, task_id FROM collab_entries WHERE id = ?")
+        .get(refId) as { scope_id: string; task_id: string } | undefined;
+      if (!target || target.scope_id !== input.scope_id || target.task_id !== taskId) {
+        throw new Error("Referenced entry does not belong to this project scope and task.");
+      }
+    }
+    const id = randomUUID();
+    const createdAt = new Date().toISOString();
+    const payloadJson = JSON.stringify(input.payload);
+    const contentHash = sha256(
+      JSON.stringify([
+        input.scope_id,
+        taskId,
+        input.kind,
+        input.role,
+        agentName,
+        input.relay_mode,
+        input.status,
+        refId,
+        payloadJson,
+        createdAt
+      ])
+    );
+
+    const tx = this.db.transaction(() => {
+      this.db
+        .prepare(
+          `INSERT INTO collab_entries
+            (id, scope_id, task_id, kind, role, agent_name, relay_mode, status, ref_id, payload_json, content_hash, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .run(
+          id,
+          input.scope_id,
+          taskId,
+          input.kind,
+          input.role,
+          agentName,
+          input.relay_mode,
+          input.status,
+          refId,
+          payloadJson,
+          contentHash,
+          createdAt
+        );
+
+      const action =
+        input.status === "quarantined"
+          ? "collab_quarantined"
+          : input.kind === "founder_decision"
+            ? "collab_decision"
+            : "collab_recorded";
+      this.recordAuditEvent(input.scope_id, "ui", "tier_1_ambient", action, {
+        task_id: taskId,
+        entry_id: id,
+        kind: input.kind,
+        role: input.role,
+        relay_mode: input.relay_mode,
+        status: input.status,
+        ref_id: refId,
+        decision: input.status
+      });
+    });
+    tx();
+
+    return {
+      id,
+      scope_id: input.scope_id,
+      task_id: taskId,
+      kind: input.kind,
+      role: input.role,
+      agent_name: agentName,
+      relay_mode: input.relay_mode,
+      status: input.status,
+      ref_id: refId,
+      payload: input.payload,
+      content_hash: contentHash,
+      created_at: createdAt
+    };
+  }
+
+  listCollabEntries(scope: string, taskId: string): CollabEntryRow[] {
+    this.assertScope(scope);
+    const trimmed = taskId.trim();
+    if (!trimmed) return [];
+    const rows = this.db
+      .prepare(
+        `SELECT id, scope_id, task_id, kind, role, agent_name, relay_mode, status, ref_id, payload_json, content_hash, created_at
+         FROM collab_entries
+         WHERE scope_id = ? AND task_id = ?
+         ORDER BY created_at ASC`
+      )
+      .all(scope, trimmed) as Array<{
+      id: string;
+      scope_id: string;
+      task_id: string;
+      kind: CollabKind;
+      role: CollabRole;
+      agent_name: string;
+      relay_mode: CollabRelayMode;
+      status: CollabStatus;
+      ref_id: string | null;
+      payload_json: string;
+      content_hash: string;
+      created_at: string;
+    }>;
+    return rows.map(r => ({
+      id: r.id,
+      scope_id: r.scope_id,
+      task_id: r.task_id,
+      kind: r.kind,
+      role: r.role,
+      agent_name: r.agent_name,
+      relay_mode: r.relay_mode,
+      status: r.status,
+      ref_id: r.ref_id,
+      payload: JSON.parse(r.payload_json) as Record<string, unknown>,
+      content_hash: r.content_hash,
+      created_at: r.created_at
+    }));
   }
 
   private assertScope(scope: string) {
