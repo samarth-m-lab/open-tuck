@@ -97,4 +97,12 @@ node dist/index.js export --scope demo-client --format md
 
 `doctor` / `status` exits with code `1` if the Node runtime is below `20.19.0`, SQLite FTS5 is unavailable, the hash-chained audit ledger fails verification, or `.keystore` is group/world readable.
 
-> **Note on npm 12 & native bindings:** `better-sqlite3` uses native install scripts (`prebuild-install || node-gyp rebuild --release`). On npm 12, approve its install script via `npm install-scripts approve better-sqlite3 esbuild` if blocked.
+> **Note on npm 12 & native bindings:** `better-sqlite3` uses native install scripts (`prebuild-install || node-gyp rebuild --release`). On npm 12, approve its install script via `npm rebuild better-sqlite3` or `"allowScripts": { "better-sqlite3": true }` in `package.json`.
+
+## Documentation
+
+- [Getting Started (v0.1)](docs/GETTING_STARTED.md) - First five minutes in offline Policy Sandbox, no API key required.
+- [MCP Compatibility Matrix](docs/MCP_COMPATIBILITY.md) - Verified transport status, OS config paths, and honest host test status.
+- [Privacy & Data Lifecycle](docs/PRIVACY_AND_DATA_LIFECYCLE.md) - Local storage, API key storage, retention, backup, and deletion.
+- [Troubleshooting](docs/TROUBLESHOOTING.md) - Exact errors and recovery steps (including npm 12+ SQLite bindings).
+- [Security Policy](SECURITY.md) - Vulnerability reporting and local `owner_id` scope note.
