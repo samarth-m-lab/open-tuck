@@ -285,10 +285,13 @@ export function buildMasterTuckSummary(
     return ranked;
   });
 
-  const connectorNote =
-    githubSignals && githubSignals.status === "ok" && githubSignals.repo
+  const connectorNote = !githubSignals
+    ? "Local Open Tuck SQLite records only; no external connector queried."
+    : githubSignals.status === "ok" && githubSignals.repo
       ? `Includes read-only GitHub signals from ${githubSignals.repo} (GET only; zero mutations).`
-      : "Local Open Tuck SQLite records only; no external connector queried.";
+      : githubSignals.status === "error"
+        ? `Read-only GitHub connector for ${githubSignals.repo ?? "unknown"} failed (${githubSignals.error ?? "unknown error"}); showing local Open Tuck SQLite records only.`
+        : "GitHub read-only connector not configured; showing local Open Tuck SQLite records only.";
 
   return {
     generated_at: new Date().toISOString(),
@@ -319,10 +322,17 @@ export function formatMasterTuckMarkdown(summary: MasterTuckPortfolioSummary): s
     `- **Blocked / conflict events:** ${summary.total_blocked_events}`,
     "",
     `> ${summary.boundary_note}`,
-    "",
-    "## Scheduled Today",
     ""
   ];
+  if (summary.github_signals?.status === "error") {
+    lines.push(
+      "## Connector Warnings",
+      "",
+      `- **GitHub (${summary.github_signals.repo ?? "unconfigured"}):** ${summary.github_signals.error ?? "request failed"} (authenticated: ${summary.github_signals.authenticated ? "yes" : "no"})`,
+      ""
+    );
+  }
+  lines.push("## Scheduled Today", "");
   if (summary.scheduled_today.length === 0) {
     lines.push("- No meaningful decisions queued right now.");
   } else {

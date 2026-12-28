@@ -126,6 +126,24 @@ test("GitHub read-only connector validates repo slug, handles unconfigured state
       assert.equal(summary.decision_queue[0].kind, "github_ci_failure");
       assert.equal(summary.decision_queue[1].kind, "github_pr");
       assert.equal(summary.decision_queue[2].kind, "github_issue");
+
+      // Failed connector must be disclosed honestly instead of silently hidden.
+      const failedSummary = buildMasterTuckSummary(store, {
+        githubSignals: {
+          status: "error",
+          repo: "o/r",
+          checked_at: "2026-12-28T00:00:00Z",
+          authenticated: false,
+          open_prs: [],
+          open_issues: [],
+          latest_workflow_runs: [],
+          error: "GitHub API returned HTTP 403."
+        }
+      });
+      assert.match(failedSummary.boundary_note, /HTTP 403/);
+      const failedMd = formatMasterTuckMarkdown(failedSummary);
+      assert.match(failedMd, /## Connector Warnings/);
+      assert.match(failedMd, /HTTP 403/);
     } finally {
       store.close();
       rmSync(dir, { recursive: true, force: true });
