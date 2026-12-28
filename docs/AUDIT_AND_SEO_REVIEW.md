@@ -1,7 +1,7 @@
 # Open Tuck: Consolidated Audit, Hardening, Brand & SEO Review
 
 **Date:** 2026-12-26
-**Scope:** PR #14 implementation review, architecture and security hardening, brand/logo refresh, Master Tuck evaluation, and live `opentuck.com` SEO review.
+**Scope:** PR #14 implementation review, architecture and security hardening, brand/logo refresh, open-core boundary, and live `opentuck.com` SEO review.
 **Status:** Follow-up branch `feat/audit-hardening-brand-seo` (no merge or production deployment performed without founder approval).
 
 ## 1. PR #14 Review & Vision Conformance
@@ -28,15 +28,9 @@ Independent audit against Master Specification v1.0, Vision v1.1, and the PMF br
 - Aligned `demo/index.html` with the locked Carbon and Zinc + Cobalt/Indigo/Yellow token palette and safe DOM rendering (no `innerHTML` injection).
 - Tightened the Chat & Dispatch header layout and added `Ctrl+Enter` / `Cmd+Enter` send shortcut.
 
-## 3. Master Tuck Evaluation
+## 3. Open Core Split
 
-The isolated `src/master-tuck.ts` foundation properly stays behind `OPENTUCK_MASTER_TUCK=1` (`404` by default) and never alters core v0.1 UI or navigation.
-
-Enhancements added in this pass (zero additional cost):
-- Structured `decision_queue` surfacing real quarantined memories, active leases blocking handoff, and open-step tasks across projects.
-- Gated `opentuck founder-brief` CLI subcommand outputting real SQLite portfolio status as JSON.
-
-What remains deferred (requires separate approval): automated multi-venture connectors (Notion/GitHub/billing APIs), cloud control-plane scheduling, and the Windows local companion.
+Proprietary executive-orchestration extensions and connectors were moved out of this public MIT repository into a separate private commercial repository. Open Tuck remains strictly focused on the local-first MIT core (CLI, SQLite/FTS5 memory, Tuck Continuity, Tuck Shield, Trust Evidence ledger, and six locked MCP tools).
 
 ## 4. Live Website (`opentuck.com`) & SEO Findings
 
@@ -59,7 +53,7 @@ Resolved since initial 2026-12-26 audit:
 - **Gemini default model updated:** `gemini-2.0-flash` shut down June 1, 2026 (caught via Gemini API docs MCP). Updated default fallback in `src/providers/registry.ts` to `gemini-3.6-flash`.
 - **Lighthouse audit fixes (Chrome DevTools MCP):** Live desktop/mobile audit initially scored Accessibility 96 (`color-contrast` on cobalt/indigo buttons and dark pillar tag), Best Practices 100, SEO 100, Agentic Browsing 67 (`llms.txt` lacked Markdown links). Fixed button/tag contrast and `demo/llms.txt` Markdown links.
 - **OS keychain integration:** Added optional native macOS Keychain (`security`), Linux libsecret (`secret-tool`, stdin-piped), and Windows DPAPI (`ProtectedData`, CurrentUser scope, stdin-piped via PowerShell to `.keystore.dpapi`) backends with `OPENTUCK_KEYCHAIN=auto|off` and safe fallback to 0600 `.keystore` (env vars always take priority).
-- **Master Tuck Phase 2 & 3 preview (`OPENTUCK_MASTER_TUCK=1` only):** Ranked decision scheduler with configurable 2-hour window, zero-additional-cost provider posture, Markdown briefing formatter, opt-in read-only GitHub signals (`src/providers/github-readonly.ts`), and opt-in read-only Notion signals (`src/providers/notion-readonly.ts`). Connector errors surface honestly in `boundary_note` and `## Connector Warnings`.
+- **Open Core split:** Commercial/executive extensions moved out of this public MIT repository to a separate private repository.
 - **Reproducible installs & release readiness:** Committed `package-lock.json`, switched CI to `npm ci` with npm caching, added tag-triggered/dry-run `.github/workflows/release.yml`, and documented `docs/NPM_RELEASE_CHECKLIST.md`.
 - **Live Lighthouse & GSC (2026-12-28):** After PR #21 merged (`521d99b`), live `https://www.opentuck.com/` scored Accessibility **100**, Best Practices **100**, SEO **100**, Agentic Browsing **100** (desktop & mobile, 53 passed, 0 failed). `https://www.opentuck.com/sitemap.xml` submitted and read in Google Search Console.
 
@@ -67,5 +61,4 @@ Still open / external:
 1. **Live multi-provider dogfooding:** Run real end-to-end tasks across Ollama, Gemini (`gemini-3.6-flash`), OpenAI, and Antigravity/Claude MCP stdio.
 2. **Remote Mode (separately versioned):** PostgreSQL + Drizzle + RLS + OAuth + Streamable HTTP MCP endpoint (deferred until founder approves hosting/cost gate).
 3. **npm publication:** Claim `opentuck` (checked unclaimed `E404` on 2026-12-28) and publish `v0.1.0` following `docs/NPM_RELEASE_CHECKLIST.md`.
-4. **Master Tuck deferred:** Revenue/billing connectors, cloud control-plane scheduling, and Windows local companion.
 

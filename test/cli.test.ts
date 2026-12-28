@@ -93,7 +93,7 @@ test("doctor reports healthy status and exits 1 on tampered audit chain or permi
   }
 });
 
-test("export outputs reconciled JSON and Markdown, enforces scope isolation, and gates founder-brief", () => {
+test("export outputs reconciled JSON and Markdown and enforces scope isolation", () => {
   const dir = mkdtempSync(join(tmpdir(), "opentuck-cli-export-"));
   const dbPath = join(dir, "opentuck.db");
   try {
@@ -144,16 +144,6 @@ test("export outputs reconciled JSON and Markdown, enforces scope isolation, and
     const missing = runCli(CLI_BIN, ["export", "--db", dbPath]);
     assert.equal(missing.status, 1);
     assert.match(missing.stderr, /--scope/);
-
-    // founder-brief gated behind OPENTUCK_MASTER_TUCK=1
-    const gated = runCli(CLI_BIN, ["founder-brief", "--db", dbPath], { OPENTUCK_MASTER_TUCK: "" });
-    assert.equal(gated.status, 1);
-    assert.match(gated.stderr, /OPENTUCK_MASTER_TUCK=1/);
-
-    const allowed = runCli(CLI_BIN, ["founder-brief", "--db", dbPath], { OPENTUCK_MASTER_TUCK: "1" });
-    assert.equal(allowed.status, 0, allowed.stderr);
-    const brief = JSON.parse(allowed.stdout) as { projects?: unknown[]; enabled?: boolean };
-    assert.ok(brief && typeof brief === "object");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
