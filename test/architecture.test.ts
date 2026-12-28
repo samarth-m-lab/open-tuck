@@ -122,12 +122,21 @@ test("Vercel web demo is self-contained, SEO-complete, rebranded, and blocks GPT
   assert.match(demoHtml, /name="twitter:card"/);
   assert.match(demoHtml, /application\/ld\+json/);
   assert.match(demoHtml, /Trust every context\./);
+  assert.equal([...demoHtml.matchAll(/name="theme-color"/gi)].length, 1, "Expected exactly one theme-color meta tag");
+
+  const llms = readFileSync(join(ROOT, "demo", "llms.txt"), "utf8");
+  assert.doesNotMatch(llms, /gymnastics/i);
+  assert.match(llms, /Trust every context\. Continue every task\./);
+
+  const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { homepage?: string };
+  assert.equal(pkg.homepage, "https://www.opentuck.com/");
 });
 
 test("repository source, demo, tests, and docs contain zero em dash characters", () => {
   const targets = [
     ...readSourceFiles().map(f => ({ rel: "src/" + f.rel, content: f.content })),
     { rel: "demo/index.html", content: readFileSync(join(ROOT, "demo", "index.html"), "utf8") },
+    { rel: "demo/llms.txt", content: readFileSync(join(ROOT, "demo", "llms.txt"), "utf8") },
     { rel: "README.md", content: readFileSync(join(ROOT, "README.md"), "utf8") },
     ...readdirSync(join(ROOT, "docs"))
       .filter(f => f.endsWith(".md"))
