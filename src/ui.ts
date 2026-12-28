@@ -1096,21 +1096,56 @@ export function renderWorkspaceHtml(): string {
 
       const mList = $("mcpClientsList");
       clear(mList);
+      mList.appendChild(
+        el(
+          "div",
+          { class: "boundary-note" },
+          "Important: Connecting an AI host over MCP is separate from adding a model API key above. Adding an API key does not connect a consumer ChatGPT, Gemini, or Claude web app."
+        )
+      );
       state.mcpClients.forEach(c => {
         const card = el("div", { class: "card stack" });
         const head = el("div", { class: "row between" });
         head.appendChild(el("strong", {}, c.name));
-        head.appendChild(el("span", { class: "pill indigo" }, c.integration_class));
+        head.appendChild(el("span", { class: "pill indigo" }, c.integration_class + " (" + (c.transport || "stdio") + ")"));
         card.appendChild(head);
-        card.appendChild(el("div", { class: "muted" }, c.status + " · Config: " + c.config_path_hint));
+        card.appendChild(el("div", { class: "muted" }, c.verification_status || c.status));
+        if (c.platform_paths) {
+          const pBox = el("div", { class: "small mono", style: "line-height:1.6;" });
+          pBox.textContent =
+            "macOS: " + c.platform_paths.macos + "\n" +
+            "Windows: " + c.platform_paths.windows + "\n" +
+            "Linux: " + c.platform_paths.linux;
+          card.appendChild(pBox);
+        }
         card.appendChild(el("pre", { class: "code" }, c.config_json));
+        if (c.troubleshooting) {
+          card.appendChild(el("div", { class: "small" }, "Troubleshooting: " + c.troubleshooting));
+        }
         card.appendChild(el("div", { class: "muted" }, c.note));
+        const btnRow = el("div", { class: "row" });
         const copyBtn = el("button", { type: "button", class: "btn sm" }, "Copy config JSON");
         copyBtn.addEventListener("click", () => {
           navigator.clipboard?.writeText(c.config_json);
           showToast("Copied MCP config for " + c.name);
         });
-        card.appendChild(copyBtn);
+        const checkBtn = el("button", { type: "button", class: "btn sm" }, "Check MCP readiness");
+        const checkOut = el("div", { class: "small mono hidden" });
+        checkBtn.addEventListener("click", async () => {
+          const res = await api("/api/mcp/selftest", { method: "POST" });
+          checkOut.classList.remove("hidden");
+          if (res.ok && res.data) {
+            checkOut.style.color = res.data.entrypoint_exists ? "var(--ok)" : "var(--warn)";
+            checkOut.textContent = res.data.message;
+          } else {
+            checkOut.style.color = "var(--err)";
+            checkOut.textContent = (res.data && res.data.error) || "Check failed.";
+          }
+        });
+        btnRow.appendChild(copyBtn);
+        btnRow.appendChild(checkBtn);
+        card.appendChild(btnRow);
+        card.appendChild(checkOut);
         mList.appendChild(card);
       });
     }
