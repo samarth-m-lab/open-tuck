@@ -1,3 +1,34 @@
+# TIME-BOXED EXECUTION OVERRIDE — ONE-WEEK SPRINT
+
+This section overrides any interpretation of the longer checklist that would delay a usable release candidate. The founder has one week for this sprint. Work at high pace, keep PRs small, and report blockers immediately with a workaround.
+
+## Sprint rules
+1. Do not redesign the product, replace the architecture, or refactor working code without a demonstrated defect.
+2. Do not wait for founder input on engineering decisions that can be safely made within the locked spec.
+3. Do not attempt to finish every enterprise/security roadmap item. Focus on the minimum complete first-user journey and release blockers.
+4. Reuse current UI components, dependencies, tests and the existing visual system.
+5. No paid services, hosted dependencies, telemetry, or new recurring cost.
+6. Preserve `main`, existing user data, the six MCP tool identifiers, local-first defaults and the public/private code boundary.
+7. Never merge a PR with failing tests or unverified security claims. Keep changes isolated and reversible.
+8. Send a concise daily report: merged PRs, open PRs, test evidence, blockers, and next day's concrete target.
+
+## Seven-day order
+- **Day 1:** Audit actual local workspace journey and identify hard blockers. Implement the smallest complete onboarding path: launch → Sandbox → create project → save/recall memory → checkpoint/resume → evidence preview. Do not spend the day polishing the public site.
+- **Day 2:** Finish onboarding states, empty/error/recovery states, first-run copy and persistence/resume. Test with a genuinely fresh database.
+- **Day 3:** MCP setup guide and compatibility matrix. Verify at least two practical hosts end-to-end where test access exists. Mark all untested hosts as unverified; do not fabricate support.
+- **Day 4:** Provider setup clarity and connection diagnostics. Keep Sandbox usable without keys. Verify API keys are masked and not logged.
+- **Day 5:** Critical security regressions only: scope isolation, ASK/BLOCK zero-outbound, checkpoint concurrency, audit integrity, loopback binding and secret leakage. Fix any real defects found.
+- **Day 6:** Clean tarball installation, supported OS/Node CI matrix where practical, Getting Started and troubleshooting. Resolve release-blocking defects.
+- **Day 7:** Full acceptance run, real local-workspace demo recording, final GO / CONDITIONAL GO / NO-GO report and founder-only checklist.
+
+## Scope cut if time becomes tight
+The non-negotiable deliverable is a reliable offline first-use journey and a truthful, tested install path. If the week is at risk, defer provider UI polish, unverified host integrations, broad documentation expansion and non-critical accessibility refinements. Do not defer fixes to data isolation, outbound policy enforcement, data loss, broken install or misleading security claims.
+
+## Founder availability
+Ask the founder only for a decision or account action that cannot be completed safely without them. Batch those requests into one short list; do not interrupt for routine approvals or preference questions. Do not publish the package or merge risky changes without explicit approval.
+
+---
+
 # AG Implementation Handoff: First-Run Onboarding & Working-Product Readiness
 
 **Product:** Open Tuck  
