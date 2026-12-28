@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Open Tuck: Trust every context. Continue every task.</title>
-  <meta name="description" content="Open Tuck is a local-first, governed AI memory and work-continuity layer for ChatGPT, Claude, Gemini, Antigravity, and Cursor. Isolate project context, checkpoint tasks, enforce sharing rules, and keep auditable evidence." />
+  <meta name="description" content="Open Tuck keeps each AI project separate, masks emails and blocks API keys before they leave your device, and helps you continue tasks across ChatGPT, Claude, Gemini, Cursor, and local AI." />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <meta name="theme-color" content="#0A0B0E" />
   <link rel="canonical" href="https://www.opentuck.com/" />
@@ -14,7 +14,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Open Tuck" />
   <meta property="og:title" content="Open Tuck: Trust every context. Continue every task." />
-  <meta property="og:description" content="Governed AI memory, versioned task handoffs, policy enforcement, and auditable evidence across multiple AI assistants and coding agents." />
+  <meta property="og:description" content="Keep AI project notes separate, block passwords before sending, and hand off tasks cleanly between AI tools. Free, local-first, MIT open source." />
   <meta property="og:url" content="https://www.opentuck.com/" />
   <meta property="og:image" content="https://www.opentuck.com/og-image.png" />
   <meta property="og:image:width" content="1200" />
@@ -23,7 +23,7 @@
 
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Open Tuck: Trust every context. Continue every task." />
-  <meta name="twitter:description" content="Local-first AI memory, versioned task handoffs, policy enforcement, and hash-chained evidence across AI tools." />
+  <meta name="twitter:description" content="Local-first AI memory, safe pre-send checks, versioned task handoffs, and tamper-evident logs across AI tools." />
   <meta name="twitter:image" content="https://www.opentuck.com/og-image.png" />
   <link rel="alternate" type="text/plain" href="https://www.opentuck.com/llms.txt" title="Open Tuck summary for LLMs" />
 
@@ -159,12 +159,12 @@
       font-size: 12px;
       font-variant-numeric: slashed-zero tabular-nums;
     }
-    blockquote, .quote { hanging-punctuation: first allow-end; }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
     .muted { color: var(--muted); font-size: 13px; }
+    .small { font-size: 12px; color: var(--muted); }
     .hidden { display: none !important; }
     .dev-only { display: none; }
     body.dev-mode .dev-only { display: block; }
@@ -222,12 +222,13 @@
     .dot.warn { background: var(--warn); }
     .dot.err { background: var(--err); }
 
-    .hero { padding: 60px 0 42px; text-align: left; }
+    .hero { padding: 54px 0 32px; text-align: left; }
     .hero h1 { font-size: clamp(32px, 5vw, 54px); line-height: 1.08; letter-spacing: -0.03em; margin: 16px 0 14px; max-width: 820px; }
     .hero h1 span { color: var(--yellow); }
-    .hero p.lead { font-size: clamp(16px, 2vw, 19px); color: var(--muted); max-width: 720px; margin: 0 0 24px; }
+    .hero p.lead { font-size: clamp(16px, 2vw, 19px); color: var(--muted); max-width: 720px; margin: 0 0 22px; }
+    .hero-tech { margin-top: 14px; font-size: 12.5px; color: var(--muted); }
 
-    section.block { padding: 32px 0; }
+    section.block { padding: 30px 0; }
     h2 { font-size: 24px; letter-spacing: -0.02em; margin: 0 0 8px; }
     .card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
     .card.elevated { background: var(--bg-elevated); }
@@ -237,6 +238,14 @@
     @media (max-width: 560px) { .grid-4 { grid-template-columns: 1fr; } }
     .label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
     .pillar-tag { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+    .tech-note { font-size: 12px; color: var(--muted); border-top: 1px dashed var(--border); padding-top: 8px; margin-top: auto; }
+
+    /* Walkthrough video */
+    .tour-shell { padding: 10px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 16px; }
+    .tour-video { width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: 10px; background: #0A0B0E; }
+    .chapter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .chapter-btn { font-size: 12px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-elevated); cursor: pointer; color: var(--fg); }
+    .chapter-btn:hover { border-color: var(--cobalt); }
 
     /* Interactive Preview */
     .preview-banner {
@@ -244,7 +253,7 @@
       border: 1px solid var(--border); background: var(--bg-elevated); font-size: 12.5px;
     }
     .grid-ws { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 14px; align-items: start; }
-    .grid-ws.with-drawer { grid-template-columns: 244px minmax(0, 1fr) 320px; }
+    .grid-ws.with-drawer { grid-template-columns: 244px minmax(0, 1fr) 330px; }
     @media (max-width: 960px) { .grid-ws, .grid-ws.with-drawer { grid-template-columns: 1fr; } }
     .scope-btn {
       width: 100%; text-align: left; padding: 9px 11px; border-radius: 10px;
@@ -267,10 +276,26 @@
     .msg.user { background: var(--bg-canvas); border-left: 3px solid var(--cobalt); }
     .msg.ai { border-left: 3px solid var(--indigo); }
     .list-item { padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg-canvas); font-size: 12px; }
-    pre.payload { margin: 0; padding: 11px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg-canvas); font-size: 12px; white-space: pre-wrap; word-break: break-word; }
+    pre.payload { margin: 0; padding: 11px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg-canvas); font-size: 12px; white-space: pre-wrap; word-break: break-word; overflow-x: auto; }
     .seg { display: inline-flex; padding: 2px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg-canvas); gap: 2px; }
     .seg button { font-size: 12px; padding: 4px 9px; border: 0; border-radius: 7px; background: transparent; cursor: pointer; color: var(--muted); font-weight: 500; }
     .seg button.active { background: var(--bg-elevated); color: var(--fg); }
+
+    /* Diagram & code cards */
+    .flow-diagram { width: 100%; height: auto; display: block; }
+    .code-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .packet-card { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--indigo); background: var(--bg-canvas); font-size: 12px; }
+
+    /* Sample Report Dialog */
+    dialog.report-modal {
+      width: min(760px, 94vw); max-height: 88vh; overflow: auto;
+      border: 1px solid var(--border); border-radius: 16px;
+      background: var(--bg-surface); color: var(--fg); padding: 22px;
+    }
+    dialog.report-modal::backdrop { background: rgba(0, 0, 0, 0.72); }
+    table.mini { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    table.mini th, table.mini td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+    table.mini .num { text-align: right; font-variant-numeric: tabular-nums; }
 
     details.faq { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
     details.faq summary { cursor: pointer; font-weight: 600; font-size: 14px; }
@@ -298,10 +323,11 @@
         <span>Open Tuck</span>
       </a>
       <nav class="links" aria-label="Primary navigation">
-        <a href="#pillars">Pillars</a>
-        <a href="#preview">Interactive Preview</a>
-        <a href="#architecture">Architecture</a>
-        <a href="#boundaries">Boundaries</a>
+        <a href="#tour">50s Tour</a>
+        <a href="#pillars">How it helps</a>
+        <a href="#preview">Try it</a>
+        <a href="#architecture">How it works</a>
+        <a href="#boundaries">Honest limits</a>
         <a href="#faq">FAQ</a>
       </nav>
       <div class="row">
@@ -314,42 +340,82 @@
   <main class="container">
     <section class="hero">
       <div class="row">
-        <span class="pill local"><span class="dot"></span>Local-First · MIT Open Source</span>
-        <span class="pill">TypeScript · SQLite FTS5 · MCP</span>
+        <span class="pill local"><span class="dot"></span>Free · Runs on your computer</span>
+        <span class="pill">MIT Open Source</span>
       </div>
       <h1>Trust every context.<br /><span>Continue every task.</span></h1>
       <p class="lead">
-        Open Tuck is a governed AI memory and work-continuity layer for people working across multiple AI assistants and coding agents, including ChatGPT, Claude, Gemini, Antigravity, and Cursor.
+        Stop pasting passwords into AI by accident, keep each client's notes separate, and pick up the exact same task when you switch between ChatGPT, Claude, Gemini, Cursor, or local AI.
       </p>
       <div class="row">
-        <a class="btn primary" href="#preview">Try interactive preview</a>
-        <a class="btn" href="https://github.com/samarth-m-lab/open-tuck" target="_blank" rel="noopener noreferrer">View source &amp; run locally</a>
+        <a class="btn primary" href="#tour">Watch 50s tour</a>
+        <a class="btn" href="#preview">Try live sandbox</a>
+        <a class="btn" href="https://github.com/samarth-m-lab/open-tuck" target="_blank" rel="noopener noreferrer">View source on GitHub</a>
+      </div>
+      <p class="hero-tech">
+        Plain words first, technical details when you want them. Under the hood: TypeScript, one local SQLite file, and 6 MCP tools.
+      </p>
+    </section>
+
+    <section id="tour" class="block">
+      <div class="row between" style="margin-bottom:10px;">
+        <div>
+          <h2>See how Open Tuck works in 50 seconds</h2>
+          <p class="muted" style="margin:0;">One quick captioned walkthrough: safety check, clean tool handoff, and proof report.</p>
+        </div>
+        <button type="button" class="btn sm" id="openReportModalBtn">Preview sample report</button>
+      </div>
+      <div class="tour-shell">
+        <video
+          id="tourVideo"
+          class="tour-video"
+          controls
+          playsinline
+          preload="metadata"
+          poster="/walkthrough-poster.png"
+          width="1280"
+          height="720"
+          aria-label="50-second captioned walkthrough showing Open Tuck redacting emails, blocking API keys, handing off tasks between AI assistants, and verifying a tamper-evident report"
+        >
+          <source src="/open-tuck-walkthrough.mp4" type="video/mp4" />
+          Your browser does not support embedded video. Try the interactive sandbox below instead.
+        </video>
+        <div class="chapter-bar" aria-label="Video chapters">
+          <button type="button" class="chapter-btn" data-seek="0">0:00 The problem</button>
+          <button type="button" class="chapter-btn" data-seek="10">0:10 Mask &amp; block secrets</button>
+          <button type="button" class="chapter-btn" data-seek="26">0:26 Switch AI cleanly</button>
+          <button type="button" class="chapter-btn" data-seek="39">0:39 Proof report</button>
+        </div>
       </div>
     </section>
 
     <section id="pillars" class="block">
-      <h2>Four core pillars</h2>
-      <p class="muted" style="margin-top:0;margin-bottom:14px;">One local workspace and MCP layer that separates project context, tracks explicit handoffs, enforces sharing rules, and records verifiable evidence.</p>
+      <h2>Four simple jobs Open Tuck does for you</h2>
+      <p class="muted" style="margin-top:0;margin-bottom:14px;">Every plain-English promise below maps directly to a real technical safeguard you can inspect on GitHub.</p>
       <div class="grid-4">
         <article class="card stack" style="gap:8px;">
           <span class="pillar-tag" style="color:var(--cobalt);">Tuck Memory</span>
-          <strong>Project-scoped context</strong>
-          <p class="muted" style="margin:0;">Inspectable, provenance-tracked notes stored in local SQLite with FTS5. Retrieval stays bound to the explicitly selected project scope.</p>
+          <strong>Separate folders for every project</strong>
+          <p class="muted" style="margin:0;">Client A's notes stay inside Client A. Client B never sees them, even when you ask the same AI assistant.</p>
+          <p class="tech-note"><strong>Under the hood:</strong> one local SQLite file with fast built-in search (FTS5), locked to the selected project.</p>
         </article>
         <article class="card stack" style="gap:8px;">
           <span class="pillar-tag" style="color:var(--indigo-text);">Tuck Continuity</span>
-          <strong>Versioned handoff packets</strong>
-          <p class="muted" style="margin:0;">Immutable task checkpoints with goals, locked decisions, open steps, verification status, and separate transactional leases to reject stale writes.</p>
+          <strong>Pick up where you left off</strong>
+          <p class="muted" style="margin:0;">Save a clean summary card before switching from Claude to Gemini so you don't re-explain your work from scratch.</p>
+          <p class="tech-note"><strong>Under the hood:</strong> numbered handoff snapshots plus a lock (lease) so two tools don't overwrite each other.</p>
         </article>
         <article class="card stack" style="gap:8px;">
           <span class="pillar-tag" style="color:var(--yellow);">Tuck Shield</span>
-          <strong>Mandatory policy gate</strong>
-          <p class="muted" style="margin:0;">ALLOW, ASK, REDACT, and hard BLOCK checks run through one <span class="mono">dispatchThroughPolicyEngine</span> chokepoint before model calls.</p>
+          <strong>Safety check before anything leaves</strong>
+          <p class="muted" style="margin:0;">Hides emails automatically, pauses to ask on ID numbers, and hard-stops passwords or API keys completely.</p>
+          <p class="tech-note"><strong>Under the hood:</strong> every outgoing message goes through one gate (<span class="mono">dispatchThroughPolicyEngine</span>).</p>
         </article>
         <article class="card stack" style="gap:8px;">
           <span class="pillar-tag" style="color:var(--ok);">Trust Centre</span>
-          <strong>Hash-chained evidence</strong>
-          <p class="muted" style="margin:0;">Append-only SHA-256 event ledger covering routed Open Tuck actions, with reconciled reports and zero raw blocked secrets stored.</p>
+          <strong>A receipt you can prove wasn't edited</strong>
+          <p class="muted" style="margin:0;">Shows what was sent, masked, or blocked, without ever saving the blocked password itself.</p>
+          <p class="tech-note"><strong>Under the hood:</strong> SHA-256 hash-chained log where each line links mathematically to the line before it.</p>
         </article>
       </div>
     </section>
@@ -357,26 +423,26 @@
     <section id="preview" class="block">
       <div class="row between" style="margin-bottom:10px;">
         <div>
-          <h2>Interactive browser preview</h2>
-          <p class="muted" style="margin:0;">Test project isolation, policy decisions, and checkpoints right here in your browser.</p>
+          <h2>Try it yourself (safe browser sandbox)</h2>
+          <p class="muted" style="margin:0;">Click any sample button below. The right panel opens automatically so you can see exactly what gets changed or blocked.</p>
         </div>
         <div class="row">
           <div class="seg" role="group" aria-label="Display mode">
             <button type="button" id="simpleModeBtn" class="active">Simple view</button>
-            <button type="button" id="devModeBtn">Developer details</button>
+            <button type="button" id="devModeBtn">Tech details</button>
           </div>
           <button type="button" class="btn sm" id="toggleInspectorBtn">See what gets sent</button>
         </div>
       </div>
 
       <div class="preview-banner row between" style="margin-bottom:12px;">
-        <span><strong>Client-side simulation:</strong> This preview runs 100% inside your browser. Zero messages leave your device and no server stores data.</span>
-        <a href="https://github.com/samarth-m-lab/open-tuck" target="_blank" rel="noopener noreferrer" class="btn sm">Run real local workspace -&gt;</a>
+        <span><strong>Zero risk:</strong> This sandbox runs 100% inside your browser. Nothing is sent to any server or stored anywhere.</span>
+        <a href="#quickstart" class="btn sm">Run real app locally &rarr;</a>
       </div>
 
       <div class="card elevated" style="padding:11px 14px;margin-bottom:12px;">
         <div class="row between">
-          <span class="muted"><strong style="color:var(--fg);">Try a sample:</strong> click one to test the policy gate</span>
+          <span class="muted"><strong style="color:var(--fg);">Click a test message:</strong> watch the shield catch it live</span>
           <div class="row">
             <button type="button" class="btn sm chip" data-sample="safe">Safe message</button>
             <button type="button" class="btn sm chip" data-sample="email">Contains email</button>
@@ -389,7 +455,7 @@
       <div class="grid-ws" id="mainGrid">
         <aside class="stack">
           <div class="card stack" style="gap:8px;">
-            <div class="row between"><span class="label">Projects</span><span class="muted">Isolated</span></div>
+            <div class="row between"><span class="label">Projects</span><span class="muted">Kept separate</span></div>
             <button type="button" class="scope-btn active" data-scope="acme-launch">
               <strong>Acme Website Launch</strong>
               <div class="muted">2 saved notes · isolated</div>
@@ -397,14 +463,14 @@
             </button>
             <button type="button" class="scope-btn" data-scope="personal-finance">
               <strong>Personal Finance</strong>
-              <div class="muted">1 saved note · locked out</div>
+              <div class="muted">1 saved note · separate</div>
               <div class="dev-only mono muted">scope_id: personal-finance</div>
             </button>
           </div>
 
           <div class="card stack" style="gap:8px;">
-            <div class="row between"><span class="label">Continuity</span><span class="muted mono" id="stepBadge">v1</span></div>
-            <div class="muted">Save an explicit task snapshot to switch supported AI clients cleanly.</div>
+            <div class="row between"><span class="label">Switch AI cleanly</span><span class="muted mono" id="stepBadge">v1</span></div>
+            <div class="muted">Save a summary card of this task so another AI tool can pick right up.</div>
             <div class="row">
               <select class="input" id="clientSelect" style="flex:1;" aria-label="Target client">
                 <option value="Claude">Claude</option>
@@ -413,10 +479,11 @@
                 <option value="Antigravity">Antigravity</option>
                 <option value="Cursor">Cursor</option>
               </select>
-              <button type="button" class="btn indigo sm" id="checkpointBtn">Checkpoint</button>
+              <button type="button" class="btn indigo sm" id="checkpointBtn">Save snapshot</button>
             </div>
-            <button type="button" class="btn sm" id="resumeBtn">Resume latest</button>
+            <button type="button" class="btn sm" id="resumeBtn">Open latest snapshot</button>
             <div class="muted" id="continuityMsg" style="color:var(--ok);"></div>
+            <div id="packetPreview" class="packet-card hidden"></div>
             <div class="dev-only mono muted" id="continuityDev">handoff_packets: task-1 v1 · lease: Claude</div>
           </div>
         </aside>
@@ -428,23 +495,23 @@
                 <strong id="activeScopeTitle">Acme Website Launch</strong>
                 <span class="pill local" id="flowPill"><span class="dot" id="flowDot"></span><span id="flowText">Protected &amp; ready</span></span>
               </div>
-              <div class="muted" id="destSubtitle">Local model preview: nothing leaves this device.</div>
+              <div class="muted" id="destSubtitle">Local AI preview: nothing leaves this computer.</div>
             </div>
-            <select class="input" id="destSelect" style="width:auto;" aria-label="Destination">
-              <option value="local">Local runtime (Ollama)</option>
-              <option value="cloud">External Cloud API</option>
+            <select class="input" id="destSelect" style="width:auto;" aria-label="Where to send">
+              <option value="local">Local AI (on device)</option>
+              <option value="cloud">External Cloud AI</option>
             </select>
           </div>
 
           <div id="messagesArea" class="stack" style="min-height:140px;">
             <div class="muted" id="emptyState">
-              Type a message below or click a sample above. Switch destination to <strong>External Cloud API</strong> to see emails auto-redacted, IDs paused for ASK approval, and secret keys hard-blocked.
+              Pick one of the sample buttons above (like <strong>Contains email</strong> or <strong>Contains API key</strong>) or type your own message below to see how Open Tuck protects it before sending.
             </div>
           </div>
 
           <div id="autoRedactBanner" class="card elevated row between hidden" style="padding:10px 12px;border-color:var(--warn);">
-            <span><strong>Sensitive fields redacted</strong> before simulated cloud dispatch.</span>
-            <button type="button" class="btn sm" id="bannerInspectBtn">Inspect outgoing text</button>
+            <span><strong>Email or phone hidden automatically</strong> before simulated cloud send.</span>
+            <button type="button" class="btn sm" id="bannerInspectBtn">View exact text sent</button>
           </div>
 
           <div id="safetyCard" class="safety-card hidden">
@@ -464,59 +531,110 @@
           </div>
 
           <div class="stack" style="border-top:1px solid var(--border);padding-top:10px;">
-            <textarea class="input" id="promptInput" placeholder="Write a message (try an email, phone, PAN ID ABCDE1234F, or fake API key)..."></textarea>
+            <textarea class="input" id="promptInput" aria-label="Message to test" placeholder="Try typing an email (jane@example.com), an ID (ABCDE1234F), or a fake key (ghp_1234567890abcdefghij1234567890)..."></textarea>
             <div class="row between">
-              <span class="muted">Zero-server preview <span class="dev-only mono">(mirrors src/policy.ts dispatchThroughPolicyEngine)</span></span>
+              <span class="muted">Safe browser simulation <span class="dev-only mono">(mirrors src/policy.ts dispatchThroughPolicyEngine)</span></span>
               <div class="row">
-                <button type="button" class="btn sm" id="saveNoteBtn">Save memory</button>
+                <button type="button" class="btn sm" id="saveNoteBtn">Save note</button>
                 <button type="button" class="btn primary sm" id="sendBtn">Send through shield</button>
               </div>
             </div>
           </div>
 
           <div class="dev-only mono muted" style="border-top:1px solid var(--border);padding-top:8px;">
-            Locked MCP tools: vouch_list_scopes · vouch_recall · vouch_save · vouch_checkpoint · vouch_resume · vouch_flag_status
+            Stable v0.1 MCP tool names: vouch_list_scopes · vouch_recall · vouch_save · vouch_checkpoint · vouch_resume · vouch_flag_status
           </div>
         </div>
 
         <aside class="card stack hidden" id="inspectorDrawer">
           <div class="row between" style="border-bottom:1px solid var(--border);padding-bottom:8px;">
             <div>
-              <strong>Payload Inspector</strong>
-              <div class="muted">Exact text checked by shield</div>
+              <strong>What actually gets sent</strong>
+              <div class="muted">Exact text after the safety check</div>
             </div>
             <button type="button" class="btn sm" id="closeInspectorBtn">Close</button>
           </div>
           <div class="stack" style="gap:6px;">
-            <div class="row between"><span class="label">Outgoing payload</span><span class="muted" id="inspectorStatus">Ready</span></div>
-            <pre class="payload mono" role="region" aria-label="Inspected policy payload" tabindex="0"><code id="inspectorPayload">Send a message to inspect the exact policy-checked text.</code></pre>
+            <div class="row between"><span class="label">Checked message</span><span class="muted" id="inspectorStatus">Ready</span></div>
+            <pre class="payload mono" role="region" aria-label="Inspected policy payload" tabindex="0"><code id="inspectorPayload">Click a sample button or send a message to inspect the exact text.</code></pre>
           </div>
           <div class="stack" style="gap:6px;">
-            <div class="row between"><span class="label">Project memories</span><span class="muted" id="notesCount">0</span></div>
+            <div class="row between"><span class="label">Project notes</span><span class="muted" id="notesCount">0</span></div>
             <div id="memoriesList" class="stack" style="gap:6px;"></div>
           </div>
           <div class="stack" style="gap:6px;">
-            <div class="row between"><span class="label">Activity log (SHA-256)</span><span class="muted" id="chainBadge">Verified</span></div>
+            <div class="row between"><span class="label">Receipt log (tamper-evident)</span><span class="muted" id="chainBadge">Verified</span></div>
             <div id="auditList" class="stack" style="gap:6px;"></div>
-            <div class="muted">Raw blocked secrets are never persisted in the log.</div>
+            <div class="muted">Blocked passwords/keys are never saved in the log.</div>
           </div>
         </aside>
       </div>
     </section>
 
     <section id="architecture" class="block">
-      <h2>Local-first architecture</h2>
-      <div class="grid-2">
-        <div class="card stack" style="gap:8px;">
-          <strong>Core runtime &amp; storage</strong>
-          <p class="muted" style="margin:0;">TypeScript, Node.js 20+, SQLite with FTS5 full-text search, localhost workspace bound strictly to <span class="mono">127.0.0.1:3141</span>, and an MCP stdio server. No cloud account or API key is required for local operation.</p>
-          <div class="label" style="margin-top:6px;">Six locked MCP tools</div>
-          <p class="mono muted" style="margin:0;">vouch_list_scopes · vouch_recall · vouch_save · vouch_checkpoint · vouch_resume · vouch_flag_status</p>
+      <h2>How it works (one glance)</h2>
+      <p class="muted" style="margin-top:0;margin-bottom:12px;">Every note, file, or prompt routed through Open Tuck passes through one local checkpoint before it can touch an AI model. Built for teams handling confidential client data under DPDP, GDPR, or SOC 2 workflows (Open Tuck is a control helper, not a certification).</p>
+      <div class="card">
+        <svg class="flow-diagram" viewBox="0 0 960 220" role="img" aria-label="Trust boundary diagram: Your project notes and prompts pass through Open Tuck local shield before reaching local AI or masked cloud AI, while direct web pastes bypass Open Tuck.">
+          <rect x="14" y="20" width="230" height="122" rx="12" fill="var(--bg-elevated)" stroke="var(--border)" stroke-width="1.5"/>
+          <text x="129" y="50" text-anchor="middle" fill="var(--fg)" font-size="15" font-weight="700">1. Your Computer</text>
+          <text x="129" y="76" text-anchor="middle" fill="var(--muted)" font-size="13">Project A notes (isolated)</text>
+          <text x="129" y="98" text-anchor="middle" fill="var(--muted)" font-size="13">Project B notes (isolated)</text>
+          <text x="129" y="120" text-anchor="middle" fill="var(--muted)" font-size="13">Files &amp; typed prompts</text>
+
+          <line x1="244" y1="81" x2="328" y2="81" stroke="var(--cobalt)" stroke-width="2.5"/>
+          <polygon points="328,74 342,81 328,88" fill="var(--cobalt)"/>
+
+          <rect x="344" y="14" width="272" height="134" rx="12" fill="var(--bg-elevated)" stroke="var(--yellow)" stroke-width="2"/>
+          <text x="480" y="46" text-anchor="middle" fill="var(--fg)" font-size="15" font-weight="700">2. Open Tuck Shield (Local)</text>
+          <text x="480" y="72" text-anchor="middle" fill="var(--ok)" font-size="13" font-weight="600">Normal text -> Allowed</text>
+          <text x="480" y="94" text-anchor="middle" fill="var(--warn)" font-size="13" font-weight="600">Email / Phone -> Masked</text>
+          <text x="480" y="116" text-anchor="middle" fill="var(--err)" font-size="13" font-weight="600">API Keys / Secrets -> Hard BLOCK</text>
+          <text x="480" y="136" text-anchor="middle" fill="var(--muted)" font-size="11.5">Writes tamper-evident receipt (no raw secrets)</text>
+
+          <line x1="616" y1="54" x2="700" y2="54" stroke="var(--ok)" stroke-width="2.5"/>
+          <polygon points="700,47 714,54 700,61" fill="var(--ok)"/>
+          <rect x="716" y="20" width="230" height="58" rx="12" fill="var(--bg-elevated)" stroke="var(--ok)" stroke-width="1.5"/>
+          <text x="831" y="46" text-anchor="middle" fill="var(--fg)" font-size="14" font-weight="700">3a. Local AI (Ollama)</text>
+          <text x="831" y="66" text-anchor="middle" fill="var(--muted)" font-size="12">Never leaves your device</text>
+
+          <line x1="616" y1="112" x2="700" y2="112" stroke="var(--warn)" stroke-width="2.5"/>
+          <polygon points="700,105 714,112 700,119" fill="var(--warn)"/>
+          <rect x="716" y="88" width="230" height="58" rx="12" fill="var(--bg-elevated)" stroke="var(--warn)" stroke-width="1.5"/>
+          <text x="831" y="114" text-anchor="middle" fill="var(--fg)" font-size="14" font-weight="700">3b. Cloud AI (Masked)</text>
+          <text x="831" y="134" text-anchor="middle" fill="var(--muted)" font-size="12">OpenAI, Gemini, or Anthropic API</text>
+
+          <rect x="14" y="168" width="932" height="38" rx="10" fill="none" stroke="var(--border)" stroke-width="1.5" stroke-dasharray="6 4"/>
+          <text x="480" y="192" text-anchor="middle" fill="var(--muted)" font-size="12.5">Honest boundary: text pasted directly into ChatGPT, Claude, or Gemini web apps bypasses Open Tuck completely.</text>
+        </svg>
+      </div>
+
+      <div id="quickstart" class="grid-2" style="margin-top:14px;">
+        <div class="card stack" style="gap:10px;">
+          <div class="code-head">
+            <strong>For technical reviewers: run locally in 3 lines</strong>
+            <button type="button" class="btn sm" data-copy="quickstartCode">Copy</button>
+          </div>
+          <pre class="payload mono" id="quickstartCode">git clone https://github.com/samarth-m-lab/open-tuck.git
+cd open-tuck && npm ci && npm run build
+node dist/index.js ui</pre>
+          <p class="small" style="margin:0;">Runs strictly on <span class="mono">127.0.0.1:3141</span>. Requires Node.js 20.19+. Zero cloud account or API key needed for local sandbox or Ollama.</p>
         </div>
-        <div class="card stack" style="gap:8px;">
-          <strong>Supported integrations</strong>
-          <p class="muted" style="margin:0;">Model inference adapters (OpenAI API, Google Gemini API, Anthropic API, Ollama, LM Studio, and vLLM) are kept separate from MCP coding-agent integrations (Antigravity, Claude Desktop, Cursor, and other compatible stdio MCP clients).</p>
-          <p class="muted" style="margin:0;">Open Tuck does not proxy consumer web logins or claim unverified provider retention policies.</p>
+        <div class="card stack" style="gap:10px;">
+          <div class="code-head">
+            <strong>Connect Claude Desktop, Cursor, or Antigravity (MCP)</strong>
+            <button type="button" class="btn sm" data-copy="mcpCode">Copy</button>
+          </div>
+          <pre class="payload mono" id="mcpCode">{
+  "mcpServers": {
+    "opentuck": {
+      "command": "node",
+      "args": ["/path/to/open-tuck/dist/index.js", "mcp"],
+      "env": { "OPENTUCK_SCOPES": "client-a,client-b" }
+    }
+  }
+}</pre>
+          <p class="small" style="margin:0;">Why <span class="mono">vouch_*</span> tool names? Open Tuck started under the codename Vouch; the 6 v0.1 tool names (<span class="mono">vouch_list_scopes</span>, <span class="mono">vouch_recall</span>, <span class="mono">vouch_save</span>, <span class="mono">vouch_checkpoint</span>, <span class="mono">vouch_resume</span>, <span class="mono">vouch_flag_status</span>) stay fixed so existing configs never break.</p>
         </div>
       </div>
     </section>
@@ -527,19 +645,19 @@
         <div class="card stack" style="gap:8px;border-color:var(--ok);">
           <strong style="color:var(--ok);">Open Tuck is</strong>
           <ul class="muted" style="margin:0;padding-left:18px;">
-            <li>A governed, project-scoped memory and work-continuity layer.</li>
-            <li>Explicit versioned handoff packets with separate transactional leases.</li>
-            <li>A single policy chokepoint for routed dispatches and connected MCP tools.</li>
-            <li>A tamper-evident SHA-256 audit log of recorded Open Tuck events.</li>
+            <li>Separate, inspectable folders for every AI project.</li>
+            <li>Clear task summary cards to switch supported AI tools honestly.</li>
+            <li>A local safety gate that masks emails and blocks secrets before send.</li>
+            <li>A tamper-evident receipt log covering actions routed through Open Tuck.</li>
           </ul>
         </div>
         <div class="card stack" style="gap:8px;border-color:var(--warn);">
           <strong style="color:var(--warn);">Open Tuck is not</strong>
           <ul class="muted" style="margin:0;padding-left:18px;">
-            <li>Not another chatbot, model router, or automatic failover service.</li>
-            <li>Not a universal DLP firewall or transparent proxy for every app.</li>
-            <li>Not a way to restore hidden provider conversation state automatically.</li>
-            <li>Not a compliance certification or guarantee of downstream provider retention.</li>
+            <li>Not another chatbot, model router, or auto-failover proxy.</li>
+            <li>Not a magical firewall for every app or tab on your laptop.</li>
+            <li>Not a way to copy another AI app's hidden chat history.</li>
+            <li>Not a compliance certificate or guarantee of a provider's retention rules.</li>
           </ul>
         </div>
       </div>
@@ -554,15 +672,43 @@
         </details>
         <details class="faq">
           <summary>Does switching tools restore another provider's hidden chat history?</summary>
-          <p>No. Tuck Continuity creates explicit, versioned Handoff Packets containing the task goal, locked decisions, completed work, open steps, artifacts, and verification status so another supported client can inspect and continue honestly.</p>
+          <p>No. Tuck Continuity creates explicit, numbered Handoff Packets containing the task goal, locked decisions, completed work, open steps, and verification status so another supported client can continue honestly.</p>
         </details>
         <details class="faq">
           <summary>Do I need paid subscriptions or API credits to try Open Tuck?</summary>
-          <p>No. The core local workspace is MIT-licensed and runs on SQLite with FTS5 and a built-in dry-run Policy Sandbox, or with free local runtimes such as Ollama and LM Studio.</p>
+          <p>No. The core local workspace is MIT-licensed and runs on one local SQLite file with a built-in dry-run Policy Sandbox, or with free local AI runtimes like Ollama and LM Studio.</p>
         </details>
       </div>
     </section>
   </main>
+
+  <dialog id="reportModal" class="report-modal" aria-labelledby="reportModalTitle">
+    <div class="row between" style="border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:14px;">
+      <div>
+        <div class="label">Sample Printable Report (Client / Auditor View)</div>
+        <h2 id="reportModalTitle" style="margin:4px 0 0;">Project: Acme Website Launch</h2>
+        <div class="small">Window: Dec 1 to Dec 28, 2026 · Generated locally from SQLite</div>
+      </div>
+      <button type="button" class="btn sm" id="closeReportModalBtn">Close</button>
+    </div>
+    <div class="grid-4" style="margin-bottom:14px;">
+      <div class="card elevated" style="padding:10px;"><div class="label">Events</div><strong style="font-size:20px;">14</strong></div>
+      <div class="card elevated" style="padding:10px;"><div class="label">Totals match</div><strong style="font-size:18px;color:var(--ok);">Exact</strong></div>
+      <div class="card elevated" style="padding:10px;"><div class="label">Log integrity</div><strong style="font-size:18px;color:var(--ok);">Verified</strong></div>
+      <div class="card elevated" style="padding:10px;"><div class="label">Raw secrets saved</div><strong style="font-size:20px;">0</strong></div>
+    </div>
+    <table class="mini" style="margin-bottom:14px;">
+      <thead><tr><th>#</th><th>Time (UTC)</th><th>Destination</th><th>Action</th><th>Chain Hash</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">#14</td><td class="mono">2026-12-28 08:10Z</td><td>cloud (gemini)</td><td>blocked (api key, 0 bytes sent)</td><td class="mono">9f4a21bc...</td></tr>
+        <tr><td class="mono">#13</td><td class="mono">2026-12-28 08:04Z</td><td>cloud (gemini)</td><td>sent_redacted (email masked)</td><td class="mono">4e19c08d...</td></tr>
+        <tr><td class="mono">#12</td><td class="mono">2026-12-28 07:58Z</td><td>mcp (claude)</td><td>checkpoint_v2 (leased)</td><td class="mono">7a01bd32...</td></tr>
+      </tbody>
+    </table>
+    <div class="card elevated" style="padding:11px;border-color:var(--warn);font-size:12.5px;">
+      <strong>Honest coverage boundary:</strong> This report covers only operations routed through Open Tuck. Direct prompts pasted into external websites outside Open Tuck are not included.
+    </div>
+  </dialog>
 
   <footer>
     <div class="container row between">
@@ -584,7 +730,7 @@
         label: "Acme Website Launch",
         notes: [
           { title: "Launch date", content: "Target launch is Friday." },
-          { title: "Design goal", content: "Simple view first, Developer details one click away." }
+          { title: "Tone", content: "Simple words first, technical details one click away." }
         ]
       },
       "personal-finance": {
@@ -615,7 +761,8 @@
       inspectorOpen: false,
       prevHash: "GENESIS",
       seq: 0,
-      events: []
+      events: [],
+      devMode: false
     };
 
     const $ = id => document.getElementById(id);
@@ -709,6 +856,35 @@
       });
     }
 
+    function renderPacketPreview(actionLabel) {
+      const box = $("packetPreview");
+      box.classList.remove("hidden");
+      clear(box);
+      const packet = {
+        task_id: "task-1",
+        scope_id: state.scopeId,
+        version: state.version,
+        active_client: state.activeClient,
+        goal: "Ship Friday launch checklist",
+        locked_decisions: ["Keep copy plain English"],
+        open_steps: ["Review final preview"]
+      };
+      box.appendChild(makeEl("strong", "", actionLabel + " (v" + state.version + " · " + state.activeClient + ")"));
+      if (state.devMode) {
+        const pre = makeEl("pre", "payload mono");
+        pre.style.marginTop = "6px";
+        pre.textContent = JSON.stringify(packet, null, 2);
+        box.appendChild(pre);
+      } else {
+        const lines = [
+          "Goal: " + packet.goal,
+          "Locked: " + packet.locked_decisions.join(", "),
+          "Next step: " + packet.open_steps.join(", ")
+        ];
+        lines.forEach(line => box.appendChild(makeEl("div", "small", line)));
+      }
+    }
+
     function addBubble(text, who) {
       $("emptyState").classList.add("hidden");
       $("messagesArea").appendChild(makeEl("div", "msg " + (who === "user" ? "user" : "ai"), text));
@@ -723,14 +899,14 @@
       $("safetyBadge").textContent = blocked ? "Hard BLOCK" : "ASK review";
       $("safetyTitle").textContent = blocked
         ? "Blocked before leaving your device"
-        : "Confirm or mask sensitive fields";
+        : "Confirm or hide sensitive fields";
       $("safetyWhat").textContent = labels.join(", ");
-      $("safetyWhere").textContent = destLabel + (blocked ? " (0 bytes dispatched)" : " (leaves device)");
+      $("safetyWhere").textContent = destLabel + (blocked ? " (0 bytes sent)" : " (leaves your device)");
       $("safetyHow").textContent = blocked
-        ? "Remove the secret first or switch to a local runtime."
-        : "Mask detected fields and send, send once, or cancel.";
+        ? "Remove the secret first or switch to Local AI."
+        : "Hide detected fields and send, send once, or cancel.";
       $("safetyFootnote").textContent = blocked
-        ? "Raw blocked secrets are never persisted."
+        ? "Blocked passwords/keys are never saved."
         : "Nothing has been sent yet.";
 
       const btns = $("safetyButtons");
@@ -757,7 +933,7 @@
     async function dispatch(promptText, jitDecision) {
       if (!promptText.trim()) return;
       const destType = $("destSelect").value;
-      const destLabel = destType === "local" ? "Local runtime (Ollama)" : "External Cloud API";
+      const destLabel = destType === "local" ? "Local AI (on device)" : "External Cloud AI";
       $("safetyCard").classList.add("hidden");
       $("autoRedactBanner").classList.add("hidden");
 
@@ -767,18 +943,20 @@
       const asks = detections.filter(d => d.category === "financial_id");
 
       if (destType === "cloud" && secrets.length > 0) {
-        $("inspectorPayload").textContent = "[BLOCKED: Nothing left your device]";
+        $("inspectorPayload").textContent = "[BLOCKED: 0 bytes left your device]";
         $("inspectorStatus").textContent = "Blocked";
         setFlow("Blocked by shield", "err");
+        setInspector(true);
         await logEvent("blocked (no raw secret)", "tier_3");
         showSafetyCard("BLOCKED", secrets.map(d => d.label), destLabel, promptText);
         return;
       }
 
       if (destType === "cloud" && asks.length > 0 && !jitDecision) {
-        $("inspectorPayload").textContent = "(Paused: waiting for your decision before sending)";
+        $("inspectorPayload").textContent = "(Paused: waiting for your OK before sending)";
         $("inspectorStatus").textContent = "Waiting";
         setFlow("Waiting for review", "warn");
+        setInspector(true);
         await logEvent("jit_paused_ask", "tier_3");
         showSafetyCard("ASK", asks.map(d => d.label), destLabel, promptText);
         return;
@@ -792,8 +970,8 @@
       addBubble(promptText, "user");
       addBubble(
         destType === "local"
-          ? "Simulated local reply (" + destLabel + "). Policy-checked payload: \"" + outgoing + "\""
-          : "Simulated cloud reply (" + destLabel + "). Policy-checked payload: \"" + outgoing + "\"",
+          ? "Simulated Local AI reply. Checked message: \"" + outgoing + "\""
+          : "Simulated Cloud AI reply. What actually left your device: \"" + outgoing + "\"",
         "ai"
       );
       $("promptInput").value = "";
@@ -801,8 +979,9 @@
 
       if (toRedact.length > 0) {
         $("autoRedactBanner").classList.remove("hidden");
-        $("inspectorStatus").textContent = "Redacted & sent";
+        $("inspectorStatus").textContent = "Masked & sent";
         setFlow("Auto-masked · Sent", "warn");
+        setInspector(true);
         await logEvent("sent_redacted", "tier_2");
       } else {
         $("inspectorStatus").textContent = "Sent";
@@ -816,11 +995,12 @@
         const s = SAMPLES[btn.dataset.sample];
         $("destSelect").value = s.dest;
         $("destSubtitle").textContent = s.dest === "local"
-          ? "Local model preview: nothing leaves this device."
-          : "External Cloud API preview: secrets blocked, emails/phones redacted, IDs paused for ASK.";
+          ? "Local AI preview: nothing leaves this computer."
+          : "External Cloud AI preview: secrets blocked, emails/phones hidden, IDs ask first.";
         $("promptInput").value = s.text;
         document.querySelectorAll("[data-sample]").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
+        setInspector(true);
         dispatch(s.text);
       });
     });
@@ -840,14 +1020,14 @@
       if (!content) return;
       if (detect(content).some(d => d.category === "api_keys_secrets")) {
         setFlow("Blocked: secret not saved", "err");
-        $("continuityMsg").textContent = "Secret key detected: not saved to memories.";
+        $("continuityMsg").textContent = "Secret key spotted: not saved to project notes.";
         await logEvent("save_blocked", "tier_3");
         return;
       }
       SCOPES[state.scopeId].notes.unshift({ title: content.slice(0, 28), content });
       $("promptInput").value = "";
-      $("continuityMsg").textContent = "Saved memory in " + SCOPES[state.scopeId].label + ".";
-      setFlow("Memory saved", "ok");
+      $("continuityMsg").textContent = "Saved note in " + SCOPES[state.scopeId].label + ".";
+      setFlow("Note saved", "ok");
       renderNotes();
       await logEvent("memory_save", "tier_1");
     });
@@ -856,35 +1036,41 @@
       state.version += 1;
       state.activeClient = $("clientSelect").value;
       $("stepBadge").textContent = "v" + state.version;
-      $("continuityMsg").textContent = "Checkpointed v" + state.version + " for " + state.activeClient + ".";
+      $("continuityMsg").textContent = "Saved snapshot v" + state.version + " for " + state.activeClient + ".";
       $("continuityDev").textContent = "handoff_packets: task-1 v" + state.version + " · lease: " + state.activeClient;
+      renderPacketPreview("Saved snapshot");
       await logEvent("checkpoint_v" + state.version, "tier_1");
     });
 
     $("resumeBtn").addEventListener("click", async () => {
       state.activeClient = $("clientSelect").value;
-      $("continuityMsg").textContent = "Resumed v" + state.version + " snapshot in " + state.activeClient + ".";
+      $("continuityMsg").textContent = "Opened v" + state.version + " snapshot in " + state.activeClient + ".";
       $("continuityDev").textContent = "handoff_packets: task-1 v" + state.version + " · lease: " + state.activeClient;
+      renderPacketPreview("Resumed snapshot");
       await logEvent("resume_" + state.activeClient.toLowerCase(), "tier_1");
     });
 
     $("destSelect").addEventListener("change", () => {
       $("destSubtitle").textContent = $("destSelect").value === "local"
-        ? "Local model preview: nothing leaves this device."
-        : "External Cloud API preview: secrets blocked, emails/phones redacted, IDs paused for ASK.";
+        ? "Local AI preview: nothing leaves this computer."
+        : "External Cloud AI preview: secrets blocked, emails/phones hidden, IDs ask first.";
     });
     $("toggleInspectorBtn").addEventListener("click", () => setInspector(!state.inspectorOpen));
     $("closeInspectorBtn").addEventListener("click", () => setInspector(false));
     $("bannerInspectBtn").addEventListener("click", () => setInspector(true));
     $("simpleModeBtn").addEventListener("click", () => {
+      state.devMode = false;
       document.body.classList.remove("dev-mode");
       $("simpleModeBtn").classList.add("active");
       $("devModeBtn").classList.remove("active");
+      if (!$("packetPreview").classList.contains("hidden")) renderPacketPreview("Snapshot");
     });
     $("devModeBtn").addEventListener("click", () => {
+      state.devMode = true;
       document.body.classList.add("dev-mode");
       $("devModeBtn").classList.add("active");
       $("simpleModeBtn").classList.remove("active");
+      if (!$("packetPreview").classList.contains("hidden")) renderPacketPreview("Snapshot");
     });
     $("themeToggleBtn").addEventListener("click", () => {
       const html = document.documentElement;
@@ -893,8 +1079,40 @@
       $("themeToggleBtn").textContent = next === "dark" ? "Light mode" : "Dark mode";
     });
 
+    // Video chapters
+    document.querySelectorAll("[data-seek]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const video = $("tourVideo");
+        video.currentTime = Number(btn.dataset.seek);
+        video.play().catch(() => {});
+      });
+    });
+
+    // Sample report modal
+    $("openReportModalBtn").addEventListener("click", () => $("reportModal").showModal());
+    $("closeReportModalBtn").addEventListener("click", () => $("reportModal").close());
+    $("reportModal").addEventListener("click", e => {
+      if (e.target === $("reportModal")) $("reportModal").close();
+    });
+
+    // Copy buttons
+    document.querySelectorAll("[data-copy]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const target = $(btn.dataset.copy);
+        if (!target) return;
+        try {
+          await navigator.clipboard.writeText(target.textContent || "");
+          const orig = btn.textContent;
+          btn.textContent = "Copied";
+          setTimeout(() => { btn.textContent = orig; }, 1400);
+        } catch {
+          btn.textContent = "Select & copy";
+        }
+      });
+    });
+
     renderNotes();
-    logEvent("workspace_ready", "tier_1");
+    renderAudit();
   </script>
 </body>
 </html>
