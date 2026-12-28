@@ -75,6 +75,8 @@ function parseArgs(argv: string[]) {
     to: getFlag("--to"),
     action: getFlag("--action"),
     format: getFlag("--format") ?? "json",
+    windowMinutes: getFlag("--window") ? Number(getFlag("--window")) : undefined,
+    githubRepo: getFlag("--github-repo") ?? process.env.OPENTUCK_MASTER_TUCK_GITHUB_REPO,
     port: Number(getFlag("--port") ?? process.env.OPENTUCK_PORT ?? "3141"),
     host: getFlag("--host") ?? process.env.OPENTUCK_HOST ?? "127.0.0.1"
   };
@@ -93,7 +95,7 @@ Usage:
   opentuck                 Start the 6-tool MCP stdio server (default)
   opentuck mcp             Start the 6-tool MCP stdio server
   opentuck ui              Start the local workspace UI on 127.0.0.1:3141
-  opentuck status          Verify Node, FTS5, keystore perms, scopes, and audit chain
+  opentuck status          Verify Node, FTS5, keystore/keychain, scopes, and audit chain
   opentuck doctor          Alias for status (exits 1 if any integrity check fails)
   opentuck export          Export scope-isolated, hash-chained evidence report
 
@@ -104,7 +106,7 @@ Options:
   --from <iso>             Optional start timestamp filter for export
   --to <iso>               Optional end timestamp filter for export
   --action <name>          Optional event action filter for export
-  --format <json|md>       Export format (default: json)
+  --format <json|md>       Export/brief format (default: json)
   --port <num>             UI port (default: 3141)
   --host <addr>            UI loopback host (default: 127.0.0.1)
   -v, --version            Show version number
@@ -219,15 +221,32 @@ if (parsed.subcommand === "ui") {
   }
   store.close();
 } else if (parsed.subcommand === "founder-brief") {
-  const { buildMasterTuckSummary, isMasterTuckEnabled } = await import("./master-tuck.js");
+  const { buildMasterTuckSummary, formatMasterTuckMarkdown, isMasterTuckEnabled } = await import("./master-tuck.js");
   if (!isMasterTuckEnabled()) {
     console.error("founder-brief is an internal founder preview. Set OPENTUCK_MASTER_TUCK=1 to enable.");
+    process.exit(1);
+  }
+  if (parsed.format !== "json" && parsed.format !== "md") {
+    console.error(`Unsupported --format "${parsed.format}". Use "json" or "md".`);
     process.exit(1);
   }
   const store = new Store(dbPath, explicitScopes ?? ["demo-client"], {
     loadPersistedScopes: !explicitScopes
   });
-  console.log(JSON.stringify(buildMasterTuckSummary(store), null, 2));
+  let githubSignals = null;
+  if (parsed.githubRepo) {
+    const { fetchGitHubReadOnlySignals } = await import("./providers/github-readonly.js");
+    githubSignals = await fetchGitHubReadOnlySignals(parsed.githubRepo);
+  }
+  const summary = buildMasterTuckSummary(store, {
+    decisionWindowMinutes: parsed.windowMinutes,
+    githubSignals
+  });
+  if (parsed.format === "md") {
+    process.stdout.write(formatMasterTuckMarkdown(summary));
+  } else {
+    console.log(JSON.stringify(summary, null, 2));
+  }
   store.close();
 } else if (parsed.subcommand === "mcp") {
   // For MCP least-privilege isolation, honor OPENTUCK_SCOPES strictly when provided.

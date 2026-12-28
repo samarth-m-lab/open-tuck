@@ -127,6 +127,10 @@ test("Vercel web demo is self-contained, SEO-complete, rebranded, and blocks GPT
   const llms = readFileSync(join(ROOT, "demo", "llms.txt"), "utf8");
   assert.doesNotMatch(llms, /gymnastics/i);
   assert.match(llms, /Trust every context\. Continue every task\./);
+  assert.match(llms, /\[[^\]]+\]\(https:\/\/[^)]+\)/, "Expected Markdown links in demo/llms.txt for llmstxt.org compliance");
+
+  const registryTs = readFileSync(join(SRC_DIR, "providers", "registry.ts"), "utf8");
+  assert.doesNotMatch(registryTs, /gemini-2\.0-flash/, "Default Gemini model must not use shut-down gemini-2.0-flash");
 
   const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { homepage?: string };
   assert.equal(pkg.homepage, "https://www.opentuck.com/");

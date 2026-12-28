@@ -49,12 +49,22 @@ Verified live against `https://opentuck.com` on 2026-12-26:
 5. **Missing social/structured metadata:** Added Open Graph, Twitter Card (`summary_large_image`), `apple-touch-icon`, `theme-color`, and JSON-LD (`WebSite` + `SoftwareApplication`).
 6. **Why AI Overview reported no indexed site:** `site:opentuck.com` returned 0 indexed pages during audit. The site is only a few days old (deployed 2026-12-23), lacked a sitemap/canonical/JSON-LD, had thin SPA-like copy, and has minimal external backlinks. Google Search Console is not connected in this environment, so indexing status should be verified and submitted manually after deployment.
 
-## 5. Independent Remaining Workstreams
+## 5. Independent Remaining Workstreams (Updated 2026-12-28)
 
-1. **Domain & Vercel cleanup:** Remove duplicate `open-tuck-yv8r` project (after verifying domain assignment), decide apex vs `www`, deploy approved SEO update, and submit `sitemap.xml` in Google Search Console.
-2. **Document extraction:** Add safe local PDF/DOCX text extraction with strict size/timeout limits and zero paid services.
-3. **OS keychain integration:** Replace `.keystore` fallback on macOS/Windows/Linux with optional OS keychain bindings while preserving env var priority.
-4. **Live multi-provider dogfooding:** Run real end-to-end tasks across Ollama, Gemini, OpenAI, and Antigravity/Claude MCP stdio.
-5. **Remote Mode (separately versioned):** PostgreSQL + Drizzle + RLS + OAuth + Streamable HTTP MCP endpoint for remote clients (deferred until founder approves hosting/cost gate).
-6. **npm publication:** Verify `opentuck` package ownership and publish `v0.1.0` when ready.
-7. **Master Tuck Phase 2:** Add read-only GitHub/Notion connectors strictly behind `OPENTUCK_MASTER_TUCK=1` using existing free allowances.
+Resolved since initial 2026-12-26 audit:
+- **Duplicate Vercel project resolved:** Only `open-tuck-yv8r` (`prj_o4OsWaWJcOdFHAFj3putNqAuiEEH`) remains and serves both `opentuck.com` (308 to `www.opentuck.com`) and `www.opentuck.com` (verified).
+- **Document extraction merged (PR #16):** Safe zero-dependency local PDF/DOCX extraction with strict size limits and CI typecheck.
+- **CLI doctor & evidence export merged (PR #17):** `opentuck doctor`, `opentuck export`, and `opentuck-ui` flags with CLI tests.
+- **Design polish & AI discovery merged (PR #18-#20):** `llms.txt`, `Organization`/`FAQPage` schema, `theme-color` dedupe, canonical `package.json` homepage, and live `/sitemap.xml` + `/robots.txt` verified HTTP 200.
+- **Gemini default model updated:** `gemini-2.0-flash` shut down June 1, 2026 (caught via Gemini API docs MCP). Updated default fallback in `src/providers/registry.ts` to `gemini-3.6-flash`.
+- **Lighthouse audit fixes (Chrome DevTools MCP):** Live desktop/mobile audit initially scored Accessibility 96 (`color-contrast` on cobalt/indigo buttons and dark pillar tag), Best Practices 100, SEO 100, Agentic Browsing 67 (`llms.txt` lacked Markdown links). Fixed button/tag contrast and `demo/llms.txt` Markdown links.
+- **OS keychain integration:** Added optional native macOS Keychain (`security`) and Linux libsecret (`secret-tool`, stdin-piped) backends with `OPENTUCK_KEYCHAIN=auto|off` and safe fallback to 0600 `.keystore` (env vars always take priority).
+- **Master Tuck Phase 2 preview (`OPENTUCK_MASTER_TUCK=1` only):** Added ranked decision scheduler with configurable 2-hour window, zero-additional-cost provider posture, Markdown briefing formatter, and strictly opt-in read-only GitHub signals (`src/providers/github-readonly.ts`).
+
+Still open / external:
+1. **Google Search Console submission:** Submit `https://www.opentuck.com/sitemap.xml` manually (GSC is not connected here). Note: Semrush MCP is loaded but reported zero remaining API units on the account.
+2. **Live multi-provider dogfooding:** Run real end-to-end tasks across Ollama, Gemini (`gemini-3.6-flash`), OpenAI, and Antigravity/Claude MCP stdio.
+3. **Remote Mode (separately versioned):** PostgreSQL + Drizzle + RLS + OAuth + Streamable HTTP MCP endpoint (deferred until founder approves hosting/cost gate).
+4. **npm publication:** Verify `opentuck` package ownership and publish `v0.1.0` when ready.
+5. **Master Tuck Phase 3 (deferred):** Read-only Notion connector, cloud control-plane scheduling, Windows local companion, and revenue integrations.
+
