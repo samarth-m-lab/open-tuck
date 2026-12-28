@@ -20,7 +20,7 @@ The host retains control over when and how it invokes MCP tools. Direct prompts/
 7. **Shield / JIT policy service**: secret, PII and injection detection; category/project/destination policy; redact, ask or block.
 8. **Provider adapters**: local and cloud providers; callable only from the policy dispatch engine.
 9. **Activity ledger**: append-only SHA-256 hash-chained event records, excluding raw blocked secrets.
-10. **Vouch Report**: one-page, time-bounded export that describes only recorded Open Tuck events.
+10. **Tuck Report**: one-page, time-bounded export that describes only recorded Open Tuck events.
 
 ## 3. Single outbound chokepoint
 
@@ -68,12 +68,12 @@ SQLite FTS queries must always include the explicit scope constraint. FTS releva
 ## 6. MCP v0.1 surface
 
 The locked tool identifiers are:
-- `vouch_list_scopes`
-- `vouch_recall`
-- `vouch_save`
-- `vouch_checkpoint`
-- `vouch_resume`
-- `vouch_flag_status`
+- `tuck_list_scopes`
+- `tuck_recall`
+- `tuck_save`
+- `tuck_checkpoint`
+- `tuck_resume`
+- `tuck_flag_status`
 
 All handlers use shared application services. None may bypass the scope resolver, policy engine or required audit handling. Destructive purge is UI/CLI-only.
 

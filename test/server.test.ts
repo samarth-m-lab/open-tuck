@@ -289,7 +289,7 @@ test("blocks cross-origin CSRF mutations, enforces policy invariants, and genera
     assert.match(dispatched.outgoing, /\[REDACTED:email_address\]/);
     assert.doesNotMatch(dispatched.outgoing, /ops@betastudio\.example/);
 
-    // Printable HTML Vouch Report renders reconciled event count & boundary note
+    // Printable HTML Tuck Report renders reconciled event count & boundary note
     const reportRes = await fetch(url + "/api/report?scope_id=beta-studio");
     assert.equal(reportRes.status, 200);
     const reportHtml = await reportRes.text();

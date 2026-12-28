@@ -69,12 +69,12 @@ The defaults are configurable per category, project and destination type. Scanne
 ## 7. Initial MCP tool contracts
 
 The locked v0.1 tool identifiers are:
-1. `vouch_list_scopes`: list only scopes the active session may discover.
-2. `vouch_recall`: FTS5 search within one explicit scope; scan retrieved output before returning.
-3. `vouch_save`: run secret/PII/injection checks; return saved, sanitized, quarantined or blocked.
-4. `vouch_checkpoint`: save a monotonic packet version under a separate transactional lease; stale lease returns 409.
-5. `vouch_resume`: load the latest verified packet plus authorised scoped context.
-6. `vouch_flag_status`: report whether a prior write was approved, sanitized, quarantined or blocked.
+1. `tuck_list_scopes`: list only scopes the active session may discover.
+2. `tuck_recall`: FTS5 search within one explicit scope; scan retrieved output before returning.
+3. `tuck_save`: run secret/PII/injection checks; return saved, sanitized, quarantined or blocked.
+4. `tuck_checkpoint`: save a monotonic packet version under a separate transactional lease; stale lease returns 409.
+5. `tuck_resume`: load the latest verified packet plus authorised scoped context.
+6. `tuck_flag_status`: report whether a prior write was approved, sanitized, quarantined or blocked.
 
 All tools require validated identity/session, explicit scope resolution, input validation, policy evaluation and audit handling. Destructive scope purge is authenticated UI/CLI-only, never an agent-callable tool in v0.1.
 

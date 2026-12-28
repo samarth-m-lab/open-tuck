@@ -734,7 +734,7 @@ export function buildMcpClientConfigs(opts: {
       },
       troubleshooting: "Ensure Node.js 20.19+ is installed and reload the MCP host after updating config.",
       config_json: pretty,
-      note: "Uses Open Tuck's 6 locked vouch_* tools over stdio. Does not proxy logins or inspect unconnected prompts."
+      note: "Uses Open Tuck's 6 locked tuck_* tools over stdio. Does not proxy logins or inspect unconnected prompts."
     },
     {
       id: "generic-mcp",
@@ -751,7 +751,7 @@ export function buildMcpClientConfigs(opts: {
       },
       troubleshooting: "Confirm the host supports local stdio MCP transport (remote-only MCP hosts are not supported in v0.1).",
       config_json: pretty,
-      note: "Any host speaking MCP over stdio can connect to the six locked tools: vouch_list_scopes, vouch_recall, vouch_save, vouch_checkpoint, vouch_resume, vouch_flag_status."
+      note: "Any host speaking MCP over stdio can connect to the six locked tools: tuck_list_scopes, tuck_recall, tuck_save, tuck_checkpoint, tuck_resume, tuck_flag_status."
     }
   ];
 }

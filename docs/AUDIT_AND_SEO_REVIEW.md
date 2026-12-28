@@ -6,7 +6,7 @@
 
 ## 1. PR #14 Review & Vision Conformance
 
-PR #14 moved Open Tuck from a basic prototype to a working local-first workspace backed by SQLite, FTS5, six locked MCP stdio tools (`vouch_*`), a single outbound `dispatchThroughPolicyEngine` chokepoint, real provider adapters, and a Carbon and Zinc workspace UI.
+PR #14 moved Open Tuck from a basic prototype to a working local-first workspace backed by SQLite, FTS5, six locked MCP stdio tools (`tuck_*`), a single outbound `dispatchThroughPolicyEngine` chokepoint, real provider adapters, and a Carbon and Zinc workspace UI.
 
 Independent audit against Master Specification v1.0, Vision v1.1, and the PMF brief uncovered and fixed the following concrete gaps:
 
@@ -14,11 +14,11 @@ Independent audit against Master Specification v1.0, Vision v1.1, and the PMF br
 - **Gemini API key in query string:** Moved Gemini calls from `?key=...` to the `x-goog-api-key` header so keys do not leak into proxy logs or URL-based diagnostics.
 - **Remembered rule scope drift:** `POST /api/dispatch` previously matched remembered exceptions on `destination_id` alone. Tightened to require both `destination_id` and `destination_type`, preventing a local exception from silently carrying over if a runtime URL is repointed to a remote host.
 - **Prompt-injection bypass on memory edit:** `PATCH /api/memories/:id` scanned for secrets but did not re-run `scanForPromptInjection`. Fixed to quarantine edited memories that introduce injection-like patterns.
-- **`vouch_flag_status` 100-row scan limit:** Replaced JS filtering over the last 100 scope events with a direct SQLite `json_extract(details, '$.task_id') = ?` query.
+- **`tuck_flag_status` 100-row scan limit:** Replaced JS filtering over the last 100 scope events with a direct SQLite `json_extract(details, '$.task_id') = ?` query.
 - **Missing cryptographic packet checksum:** Added deterministic SHA-256 `packet_hash` on handoff packets so receiving agents can verify snapshot integrity.
 - **Ephemeral chat history:** Added persistent, sanitized `messages` table scoped to `scope_id` (`GET /api/messages`, `DELETE /api/messages`, `persist_message: true` on `/api/dispatch`). Raw blocked secrets are never persisted.
 - **Destructive UI actions without confirmation:** Added explicit user confirmation on memory deletion, chat clear, and dashboard-only project deletion (`DELETE /api/scopes/:id`, which refuses to delete the last remaining scope).
-- **Evidence reconciliation proof:** Added `counts_reconciled` verification field to `exportEvidence()` and displayed it in the printable Vouch Report (`/api/report`).
+- **Evidence reconciliation proof:** Added `counts_reconciled` verification field to `exportEvidence()` and displayed it in the printable Tuck Report (`/api/report`).
 - **Consumer web handoff gap:** Added a one-click **Copy Markdown brief** button in Tuck Continuity alongside JSON export so work state can move into consumer chat apps without MCP.
 
 ## 2. Brand, Logo & UI Assessment

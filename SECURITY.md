@@ -14,6 +14,6 @@ Open Tuck currently governs only data accessed or written through its policy eng
 
 ## Known identity limitation (`owner_id`)
 
-In local stdio MCP mode, `vouch_checkpoint` accepts a caller-supplied `owner_id` string. This is used strictly for optimistic concurrency and lease hygiene across local tools/sessions; it is **not** authenticated cryptographic identity and must not be relied upon to defend against a malicious process running as the same local OS user.
+In local stdio MCP mode, `tuck_checkpoint` accepts a caller-supplied `owner_id` string. This is used strictly for optimistic concurrency and lease hygiene across local tools/sessions; it is **not** authenticated cryptographic identity and must not be relied upon to defend against a malicious process running as the same local OS user.
 
 For local storage, key protection, retention, and provider boundaries, see [docs/PRIVACY_AND_DATA_LIFECYCLE.md](docs/PRIVACY_AND_DATA_LIFECYCLE.md).

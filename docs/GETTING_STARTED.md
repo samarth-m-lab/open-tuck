@@ -42,7 +42,7 @@ Open `http://127.0.0.1:3141` in your browser. Open Tuck binds strictly to loopba
 
 These are two separate connections:
 
-- **MCP host connection (tools):** Lets Claude Desktop, Cursor, or Antigravity call Open Tuck's six locked `vouch_*` tools over local `stdio`. See [MCP_COMPATIBILITY.md](MCP_COMPATIBILITY.md).
+- **MCP host connection (tools):** Lets Claude Desktop, Cursor, or Antigravity call Open Tuck's six locked `tuck_*` tools over local `stdio`. See [MCP_COMPATIBILITY.md](MCP_COMPATIBILITY.md).
 - **Model API connection (generation):** Optional API endpoints for dispatching prompts from the Open Tuck UI.
   - **Policy Sandbox:** Offline, zero network calls.
   - **Local model (Ollama, LM Studio, vLLM):** Stays on your device only when the URL points to loopback (`127.0.0.1` / `localhost`). Remote self-hosted URLs are external destinations.

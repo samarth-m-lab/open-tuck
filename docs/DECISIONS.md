@@ -51,12 +51,19 @@ Append decisions with date, context, alternatives, outcome and consequences. Sup
 **Reason:** The locked Master Specification v1.0 explicitly freezes this local architecture.  
 **Consequence:** Earlier exploratory PostgreSQL/pgvector/Supabase suggestions are not v0.1 architecture. Reconsider only through a versioned product/architecture decision.
 
-## D-008: Preserve locked MCP tool identifiers
+## D-008: Preserve locked MCP tool identifiers (Superseded by D-010)
 **Date:** 2026-12-21  
-**Status:** Locked by Master Specification v1.0  
-**Decision:** v0.1 tool identifiers remain `vouch_list_scopes`, `vouch_recall`, `vouch_save`, `vouch_checkpoint`, `vouch_resume` and `vouch_flag_status`.  
-**Reason:** The technical tool surface is part of the locked API contract; product renaming does not silently change API identifiers.  
-**Consequence:** Any future API rename requires an explicit compatibility/versioning decision.
+**Status:** Superseded by D-010  
+**Decision:** Original v0.1 tool identifiers used the legacy prefix prior to the Tuck rename.  
+**Reason:** Originally preserved for backwards compatibility while renaming the product.  
+**Consequence:** Replaced by D-010 on 2026-12-28.
+
+## D-010: Rename MCP tool identifiers to `tuck_*`
+**Date:** 2026-12-28  
+**Status:** Active (breaking change accepted by founder)  
+**Decision:** The six locked MCP tool identifiers are now `tuck_list_scopes`, `tuck_recall`, `tuck_save`, `tuck_checkpoint`, `tuck_resume`, and `tuck_flag_status`. Report wording uses **Tuck Report** (alongside **Evidence Report** in the UI).  
+**Reason:** Align all user-facing and tool identifiers with the Open Tuck name.  
+**Consequence:** Breaking change for any existing MCP host prompts or configs expecting the old prefix. Legacy database path detection (`~/.openvouch/vouch.db` inside `resolveLegacyDbPath()` in `src/store.ts`) remains unchanged solely to avoid silently losing pre-release local databases.
 
 ## D-009: Maker–Checker is a future proposal, not v0.1 scope
 **Date:** 2026-12-21  

@@ -26,8 +26,8 @@ test("buildMcpClientConfigs includes OS paths, honest verification status, and e
   }
   const generic = guides.find(g => g.id === "generic-mcp");
   assert.ok(generic);
-  assert.match(generic.note, /vouch_list_scopes/);
-  assert.match(generic.note, /vouch_flag_status/);
+  assert.match(generic.note, /tuck_list_scopes/);
+  assert.match(generic.note, /tuck_flag_status/);
 });
 
 test("POST /api/mcp/selftest reports stdio readiness, enforces CSRF, and provider health check sends zero project content", async () => {

@@ -66,16 +66,16 @@ test("MCP server and UI never call provider adapters directly; server invokes on
   assert.match(serverTs, /dispatchThroughPolicyEngine\s*\(/);
 });
 
-test("MCP server registers the exact 6 locked vouch_* tools and no destructive delete tool", () => {
+test("MCP server registers the exact 6 locked tuck_* tools and no destructive delete tool", () => {
   const indexTs = readFileSync(join(SRC_DIR, "index.ts"), "utf8");
   const registered = [...indexTs.matchAll(/server\.tool\(\s*"([^"]+)"/g)].map(m => m[1]);
   assert.deepEqual(registered.sort(), [
-    "vouch_checkpoint",
-    "vouch_flag_status",
-    "vouch_list_scopes",
-    "vouch_recall",
-    "vouch_resume",
-    "vouch_save"
+    "tuck_checkpoint",
+    "tuck_flag_status",
+    "tuck_list_scopes",
+    "tuck_recall",
+    "tuck_resume",
+    "tuck_save"
   ]);
   assert.doesNotMatch(indexTs, /purgeMemory|delete_memory|purge_memory/);
 });
