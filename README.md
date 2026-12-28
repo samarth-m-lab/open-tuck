@@ -103,6 +103,7 @@ node dist/index.js export --scope demo-client --format md
 
 - [Getting Started (v0.1)](docs/GETTING_STARTED.md) - First five minutes in offline Policy Sandbox, no API key required.
 - [MCP Compatibility Matrix](docs/MCP_COMPATIBILITY.md) - Verified transport status, OS config paths, and honest host test status.
+- [Gemini + Antigravity Integration](docs/GEMINI_ANTIGRAVITY_MOBILE_INTEGRATION.md) - Local Antigravity MCP setup and Gemini mobile constraints.
 - [Privacy & Data Lifecycle](docs/PRIVACY_AND_DATA_LIFECYCLE.md) - Local storage, API key storage, retention, backup, and deletion.
 - [Troubleshooting](docs/TROUBLESHOOTING.md) - Exact errors and recovery steps (including npm 12+ SQLite bindings).
 - [Security Policy](SECURITY.md) - Vulnerability reporting and local `owner_id` scope note.
