@@ -2023,7 +2023,7 @@ export function renderWorkspaceHtml(): string {
                   })
                 });
                 if (!res.ok) { showToast(res.data.error || "Could not record decision."); return; }
-                renderCollab(res.data);
+                renderCollab(res.data); loadHealth();
                 showToast("Recorded founder decision: " + dec);
               });
               btns.appendChild(btn);
@@ -2064,7 +2064,7 @@ export function renderWorkspaceHtml(): string {
                 })
               });
               if (!res.ok) { showToast(res.data.error || "Could not resolve disagreement."); return; }
-              renderCollab(res.data);
+              renderCollab(res.data); loadHealth();
               showToast("Disagreement resolved by founder.");
             });
             box.appendChild(btn);
@@ -2138,7 +2138,7 @@ export function renderWorkspaceHtml(): string {
         })
       });
       if (!res.ok) { $("collabSpecMsg").textContent = res.data.error || "Could not save task record."; return; }
-      renderCollab(res.data);
+      renderCollab(res.data); loadHealth();
       showToast("Saved shared task record.");
     });
     $("collabSubmitReplyBtn").addEventListener("click", async () => {
@@ -2160,7 +2160,7 @@ export function renderWorkspaceHtml(): string {
       if (!res.ok) { $("collabReplyMsg").textContent = res.data.error || "Blocked or invalid reply."; return; }
       $("collabRawReplyInput").value = "";
       $("collabReplyMsg").textContent = res.data.quarantined ? "Quarantined (injection indicator)." : "Recorded as PROPOSED.";
-      renderCollab(res.data);
+      renderCollab(res.data); loadHealth();
       showToast(res.data.quarantined ? "Reply quarantined for review." : "Recorded agent response (proposed).");
     });
     $("collabAddDisBtn").addEventListener("click", async () => {
@@ -2183,7 +2183,7 @@ export function renderWorkspaceHtml(): string {
       if (!res.ok) { showToast(res.data.error || "Could not record disagreement."); return; }
       $("collabDisTopicInput").value = "";
       $("collabDisPosInput").value = "";
-      renderCollab(res.data);
+      renderCollab(res.data); loadHealth();
       showToast("Disagreement recorded (OPEN).");
     });
     $("collabAddEvBtn").addEventListener("click", async () => {
@@ -2207,7 +2207,7 @@ export function renderWorkspaceHtml(): string {
       $("collabEvSummaryInput").value = "";
       $("collabEvRefInput").value = "";
       $("collabEvTestsInput").value = "";
-      renderCollab(res.data);
+      renderCollab(res.data); loadHealth();
       showToast("Execution evidence recorded.");
     });
 

@@ -726,13 +726,13 @@ export function buildMcpClientConfigs(opts: {
       transport: "stdio",
       verification_status: "Automated stdio test passed; manual desktop host check pending",
       status: "Local stdio configured (remote Streamable HTTP not in v0.1)",
-      config_path_hint: "Antigravity MCP settings",
+      config_path_hint: "mcp_config.json",
       platform_paths: {
-        macos: "Antigravity Settings > MCP Servers",
-        windows: "Antigravity Settings > MCP Servers",
-        linux: "~/.gemini/antigravity/mcp_config.json"
+        macos: "~/.gemini/config/mcp_config.json (App: Plugins > Installed > MCP Servers)",
+        windows: "%USERPROFILE%\\.gemini\\config\\mcp_config.json (App: Plugins > Installed > MCP Servers)",
+        linux: "~/.gemini/config/mcp_config.json (CLI: /mcp)"
       },
-      troubleshooting: "Ensure Node.js 20.19+ is installed and reload the MCP host after updating config.",
+      troubleshooting: "Ensure Node.js 20.19+ is installed, escape Windows backslashes in JSON, and reload the MCP host after updating config.",
       config_json: pretty,
       note: "Uses Open Tuck's 6 locked tuck_* tools over stdio. Does not proxy logins or inspect unconnected prompts."
     },
